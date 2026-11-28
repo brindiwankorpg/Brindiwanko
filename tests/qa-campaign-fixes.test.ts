@@ -7,6 +7,7 @@
  * of the skill types list (9.1), and three faults of a 390 x 844 screen (9.3): the overlapping game frames
  * and hidden menu buttons without touch controls, the editor menus cut under the map name and a condition
  * field split from its label, and the link of the page shown after a kick, which neither a click nor Enter followed.
+ * Also the folded "Page settings" of an event, which did not look like something to tap (seen by the author).
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -339,4 +340,19 @@ test('the page shown after a kick: its link is followed with a click or with Ent
   // reached the message box instead.
   const css = readFileSync(join(PATHS.root, 'client', 'styles', 'game.css'), 'utf8');
   assert.match(css, /\.boot-message a \{ display: inline-block;/);
+});
+
+test('a folded section of the editor reads as a button: an arrow and a "Show" / "Hide" label (author feedback)', () => {
+  // On a phone, the conditions of an event page are folded under "Page settings", whose bare title looked like a heading.
+  const read = (...path: string[]) => readFileSync(join(PATHS.root, ...path), 'utf8');
+  assert.match(read('client', 'editor', 'dialogs.ts'), /export function foldSummary\(title: string\)[\s\S]*?t\('editor\.fold_show'\)[\s\S]*?t\('editor\.fold_hide'\)/);
+  assert.ok(read('client', 'editor', 'event-editor.ts').includes("foldSummary(t('ev.page_settings'))"), 'event page settings');
+  assert.ok(read('client', 'editor', 'tileset-editor.ts').includes("foldSummary(t('editor.tileset_sheets'"), 'tileset image sheets');
+  const css = read('client', 'styles', 'editor.css');
+  // The look of the editor buttons, the browser's own marker replaced by an arrow that turns once open.
+  assert.match(css, /\.page-settings-fold > summary, \.tileset-sheets > summary \{[^}]*background: linear-gradient\([^}]*list-style: none;/);
+  assert.match(css, /\.page-settings-fold > summary::before, \.tileset-sheets > summary::before \{ content: '▶';/);
+  assert.match(css, /\.page-settings-fold\[open\] > summary::before, \.tileset-sheets\[open\] > summary::before \{ transform: rotate\(90deg\); \}/);
+  // "Show" while folded, "Hide" while open.
+  assert.ok(css.includes('details[open] > .fold-summary > .fold-show, details:not([open]) > .fold-summary > .fold-hide { display: none; }'));
 });
