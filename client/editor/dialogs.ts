@@ -118,6 +118,19 @@ export function select(options: [string, string][], value: string): HTMLSelectEl
   return s;
 }
 
+/**
+ * Title of a folding section (`<summary>` of a `<details>`): an arrow, the title, and a "Show" / "Hide" label
+ * on the right, so it reads as something to tap. A bare title looked like a heading: on a phone, the
+ * conditions of an event page, folded under "Page settings", were not found.
+ */
+export function foldSummary(title: string): HTMLElement {
+  return el('summary', { className: 'fold-summary' }, [
+    el('span', { className: 'fold-title', text: title }),
+    el('span', { className: 'fold-action fold-show', text: t('editor.fold_show') }),
+    el('span', { className: 'fold-action fold-hide', text: t('editor.fold_hide') }),
+  ]);
+}
+
 /** Checkbox. */
 export function checkbox(checked: boolean): HTMLInputElement {
   const c = el('input', { attrs: { type: 'checkbox' } });

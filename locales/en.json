@@ -874,6 +874,8 @@
       "events": "Events — long press a cell: create or edit its event. Drag an event to move it."
     },
     "tileset_sheets": "Image sheets ({{count}} of {{total}} used)",
+    "fold_show": "Show",
+    "fold_hide": "Hide",
     "theme": {
       "actor": "Heroes",
       "boss": "Bosses",

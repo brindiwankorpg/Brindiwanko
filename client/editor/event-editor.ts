@@ -24,7 +24,7 @@ import { confirmDialog, noticeDialog } from '../ui/dialog.js';
 import { el } from '../ui/dom.js';
 import { isQuarantined, keepQuarantine, scriptSource } from '../../shared/quarantine.js';
 import { COMMAND_GROUPS, COMMAND_SPECS, QUEST_STATUS_OPTIONS, checkReferences, commandName, rowText, specOf, type CommandLookups } from './command-specs.js';
-import { checkbox, field, numberInput, openModal, select, textInput, type ModalButton } from './dialogs.js';
+import { checkbox, field, foldSummary, numberInput, openModal, select, textInput, type ModalButton } from './dialogs.js';
 import { editRoute } from './route-editor.js';
 import { pickCharacter } from './character-picker.js';
 
@@ -499,7 +499,7 @@ export function openEventEditor(ctx: EventEditorContext, x: number, y: number, i
     // Phones: the settings of the page fold away, so the list of commands comes right under the page tabs.
     pagePanel.replaceChildren(
       matchMedia('(max-width: 860px)').matches
-        ? el('details', { className: 'page-settings-fold' }, [el('summary', { text: t('ev.page_settings') }), settings])
+        ? el('details', { className: 'page-settings-fold' }, [foldSummary(t('ev.page_settings')), settings])
         : settings,
       commands.element,
     );

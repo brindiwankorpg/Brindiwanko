@@ -29,7 +29,7 @@ import { t } from '../i18n.js';
 import { confirmDialog } from '../ui/dialog.js';
 import { el } from '../ui/dom.js';
 import type { EditorApi } from './api.js';
-import { field, openModal, select, textInput } from './dialogs.js';
+import { field, foldSummary, openModal, select, textInput } from './dialogs.js';
 import { TilePalette, type FlagView } from './palette.js';
 
 const FLAG_VIEWS: FlagView[] = ['passage', 'passage4', 'ladder', 'bush', 'counter', 'damage', 'terrain'];
@@ -198,7 +198,7 @@ export async function openTilesetEditor(
       // The nine image sheets, rarely changed, fold away (folded on a phone, where they pushed the palette
       // a whole screen down); the palette, reason to open this window, comes first there.
       el('details', { className: 'tileset-sheets', attrs: matchMedia('(max-width: 900px), (pointer: coarse)').matches ? {} : { open: '' } }, [
-        el('summary', { text: t('editor.tileset_sheets', { count: sheetSelects.filter((x) => x.value).length, total: sheetSelects.length }) }),
+        foldSummary(t('editor.tileset_sheets', { count: sheetSelects.filter((x) => x.value).length, total: sheetSelects.length })),
         el('div', { className: 'form-grid' }, sheetSelects.map((x) => field(x.dataset.slot!, x))),
       ]),
     ]),

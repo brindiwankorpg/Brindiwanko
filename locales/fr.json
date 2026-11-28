@@ -874,6 +874,8 @@
       "events": "Événements — appui long sur une case : créer ou modifier son événement. Glisser un événement le déplace."
     },
     "tileset_sheets": "Feuilles d’images ({{count}} sur {{total}} utilisées)",
+    "fold_show": "Afficher",
+    "fold_hide": "Masquer",
     "theme": {
       "actor": "Héros",
       "boss": "Boss",
