@@ -3,8 +3,10 @@
  * in the editor that the players already in game never received (3.6), the empty HP bar of another player
  * in the target frame (6.2), the damage numbers shown to an attacker while its target was still under the
  * arrival protection (6.2), the jerky walk of the other players (seen by the author in multiplayer), the enemy
- * of the "Try in game" button that left at once while the editor was open (9.1), and the untranslated label
- * of the skill types list (9.1).
+ * of the "Try in game" button that left at once while the editor was open (9.1), the untranslated label
+ * of the skill types list (9.1), and three faults of a 390 x 844 screen (9.3): the overlapping game frames
+ * and hidden menu buttons without touch controls, the editor menus cut under the map name and a condition
+ * field split from its label, and the link of the page shown after a kick, which neither a click nor Enter followed.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,6 +14,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { io as connect, type Socket } from 'socket.io-client';
 import { FOLLOW_DELAY_FRAMES, FOLLOW_MAX_QUEUE, MapCharacter } from '../client/engine/character.js';
+import { Input } from '../client/engine/input.js';
 import type { DamageView } from '../shared/combat.js';
 import { lookup, type Dictionary } from '../shared/i18n.js';
 import type { ClientToServerEvents, ServerToClientEvents } from '../shared/protocol.js';
@@ -250,4 +253,90 @@ test('the lines of the numbered lists of the System tab are named in the player 
     const dict = JSON.parse(readFileSync(join(PATHS.locales, file), 'utf8')) as Dictionary;
     for (const key of lists) assert.equal(typeof lookup(dict, `db.list_title.${key}`), 'string', `${file}: db.list_title.${key}`);
   }
+});
+
+/** The `@media` block of a style sheet that holds `marker`: its query, its rules, and where it starts. */
+function mediaBlockWith(css: string, marker: string): { query: string; rules: string; at: number } {
+  const found = css.indexOf(marker);
+  assert.ok(found >= 0, `${marker} is in the style sheet`);
+  const at = css.lastIndexOf('@media', found);
+  const open = css.indexOf('{', at);
+  let depth = 0;
+  let end = open;
+  for (; end < css.length; end++) {
+    if (css[end] === '{') depth++;
+    else if (css[end] === '}' && --depth === 0) break;
+  }
+  assert.ok(found < end, `${marker} is inside a @media block`);
+  return { query: css.slice(at + '@media'.length, open).trim(), rules: css.slice(open + 1, end), at };
+}
+
+/** A number read from a rule of a style sheet (the first capture of `pattern`). */
+function cssNumber(css: string, pattern: RegExp): number {
+  const m = pattern.exec(css);
+  assert.ok(m, `${pattern} is in the style sheet`);
+  return Number(m[1]);
+}
+
+test('on a 390 px screen without touch controls, the game frames do not overlap and every menu button shows (QA 9.3)', () => {
+  const css = readFileSync(join(PATHS.root, 'client', 'styles', 'game.css'), 'utf8');
+  const { query, rules } = mediaBlockWith(css, 'body:not(.touch-mode) .hud-player');
+  assert.equal(query, '(max-width: 500px)');
+  // Before: a 280 px player frame (10 to 290) under a 176 px minimap (204 to 380).
+  const playerRight = 10 + cssNumber(rules, /\.hud-player \{ width: (\d+)px/) * cssNumber(rules, /\.hud-player \{[^}]*scale\(([\d.]+)\)/);
+  const minimapLeft = 390 - 10 - (cssNumber(rules, /\.minimap \{ width: (\d+)px/) + 2 * cssNumber(css, /^\.minimap \{[^}]*border-width: (\d+)px/m));
+  assert.ok(playerRight < minimapLeft, `player frame (right edge ${playerRight}) left of the minimap (left edge ${minimapLeft})`);
+  // The target frame started at 306 px, past the right edge: it goes under the player frame.
+  assert.match(rules, /\.hud-target \{ top: calc\(110px[^}]*left: calc\(10px/);
+  // Before: the buttons kept their 40 px and the last ones were out of sight. Now they share the bar.
+  assert.match(rules, /\.menu-bar \{ width: calc\(100vw - 20px\)/);
+  assert.match(rules, /\.menu-button \{ flex: 1 1 0; min-width: 0;/);
+  const gap = cssNumber(rules, /\.menu-bar \{[^}]*gap: (\d+)px/);
+  const padding = cssNumber(rules, /\.menu-bar \{[^}]*padding: (\d+)px/);
+  const border = 2;
+  // An administrator has 11 buttons, each with a 24 px icon.
+  const perButton = (390 - 20 - 2 * padding - 2 * border - 10 * gap) / 11;
+  assert.ok(perButton >= 24, `${perButton.toFixed(1)} px per button`);
+});
+
+test('on a 390 px screen, the editor menus wrap instead of hiding under the map name, and a condition keeps its label beside its field (QA 9.3)', () => {
+  const css = readFileSync(join(PATHS.root, 'client', 'styles', 'editor.css'), 'utf8');
+  const menus = mediaBlockWith(css, '.mbar-menus { display: flex; flex-wrap: wrap;');
+  assert.equal(menus.query, '(max-width: 500px)');
+  assert.match(menus.rules, /\.mbar-fill \{ display: none; \}/);
+  assert.match(menus.rules, /overflow-x: visible; mask-image: none;/);
+  // After the touch rules (44 px titles), so that its narrower padding wins.
+  assert.ok(menus.at > css.indexOf('.mbar-title { min-height: 44px; padding: 8px 12px; }'), 'written after the touch rules');
+  // "Step ≥" and "≥" wrap with their number field.
+  assert.match(css, /\.cond-pair \{ display: inline-flex;[^}]*min-width: 0;/);
+  assert.match(css, /\.cond-pair > span \{ white-space: nowrap; \}/);
+  const editor = readFileSync(join(PATHS.root, 'client', 'editor', 'event-editor.ts'), 'utf8');
+  assert.ok(editor.includes("pair('≥', bind(numberInput(c.variableValue"), 'variable condition');
+  assert.ok(editor.includes("pair(`${t('ev.field.step')} ≥`, bind(numberInput(c.questStep"), 'quest condition');
+});
+
+test('the page shown after a kick: its link is followed with a click or with Enter (QA 9.3)', () => {
+  // Enter on the focused link: the keyboard listeners of the game, left behind once it was over, cancelled it.
+  const win = new EventTarget();
+  const globals = globalThis as { window?: EventTarget };
+  globals.window = win;
+  try {
+    const input = new Input();
+    const enter = () => {
+      const e = Object.assign(new Event('keydown', { cancelable: true }), { code: 'Enter', key: 'Enter', repeat: false, ctrlKey: false, metaKey: false, altKey: false });
+      win.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    assert.equal(enter(), true, 'in game, Enter is a button of the game');
+    input.destroy();
+    assert.equal(enter(), false, 'once the game is over, Enter is left to the page');
+  } finally {
+    delete globals.window;
+  }
+  const game = readFileSync(join(PATHS.root, 'client', 'game.ts'), 'utf8');
+  assert.match(game, /\n {2}destroy\(\): void \{[^}]*this\.input\.destroy\(\);/, 'the game stops its input when it is over');
+  // A click: inline, the link wrapped on two lines left a gap between them, where a click aimed at its middle
+  // reached the message box instead.
+  const css = readFileSync(join(PATHS.root, 'client', 'styles', 'game.css'), 'utf8');
+  assert.match(css, /\.boot-message a \{ display: inline-block;/);
 });

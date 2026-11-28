@@ -400,6 +400,8 @@ export function openEventEditor(ctx: EventEditorContext, x: number, y: number, i
         el('label', { className: 'inline-check' }, [bind(checkbox(enabled), (cb) => onToggle(cb.checked)), el('span', { text: label })]),
         ...controls,
       ]);
+    // A label and its number field wrap as one: on a phone, "Step ≥" ended a line and its field started the next one.
+    const pair = (text: string, control: HTMLElement) => el('span', { className: 'cond-pair' }, [el('span', { text }), control]);
     const dataOptions = (list: { name: string; global: boolean }[], value: number): [string, string][] => {
       const count = Math.max(list.length + 10, 20, value);
       return Array.from({ length: count }, (_, i): [string, string] => [String(i + 1), `#${pad(i + 1)} ${list[i]?.name ?? ''}${list[i]?.global ? ` [${t('ev.global')}]` : ''}`]);
@@ -415,8 +417,7 @@ export function openEventEditor(ctx: EventEditorContext, x: number, y: number, i
       condRow(c.switch2Valid, (v) => (c.switch2Valid = v), t('ev.field.switch'), [bind(select(dataOptions(ctx.switches, c.switch2Id), String(c.switch2Id)), (s) => (c.switch2Id = Number(s.value)))]),
       condRow(c.variableValid, (v) => (c.variableValid = v), t('ev.field.variable'), [
         bind(select(dataOptions(ctx.variables, c.variableId), String(c.variableId)), (s) => (c.variableId = Number(s.value))),
-        el('span', { text: '≥' }),
-        bind(numberInput(c.variableValue, -99_999_999, 99_999_999), (n) => (c.variableValue = Number(n.value) || 0)),
+        pair('≥', bind(numberInput(c.variableValue, -99_999_999, 99_999_999), (n) => (c.variableValue = Number(n.value) || 0))),
       ]),
       condRow(c.selfSwitchValid, (v) => (c.selfSwitchValid = v), t('ev.field.self_switch'), [bind(select(SELF_SWITCHES.map((l): [string, string] => [l, l]), c.selfSwitchCh), (s) => (c.selfSwitchCh = s.value as 'A'))]),
       condRow(c.itemValid, (v) => (c.itemValid = v), t('ev.field.item_owned'), [bind(entries(ctx.items, c.itemId), (s) => (c.itemId = Number(s.value)))]),
@@ -424,8 +425,7 @@ export function openEventEditor(ctx: EventEditorContext, x: number, y: number, i
       condRow(c.questValid === true, (v) => (c.questValid = v), t('ev.field.quest'), [
         bind(entries(ctx.quests, c.questId ?? 1), (s) => (c.questId = Number(s.value))),
         bind(select(QUEST_STATUS_OPTIONS(), String(c.questStatus ?? 1)), (s) => (c.questStatus = Number(s.value))),
-        el('span', { text: `${t('ev.field.step')} ≥` }),
-        bind(numberInput(c.questStep ?? 0, 0, 99), (n) => (c.questStep = Math.max(0, Number(n.value) || 0))),
+        pair(`${t('ev.field.step')} ≥`, bind(numberInput(c.questStep ?? 0, 0, 99), (n) => (c.questStep = Math.max(0, Number(n.value) || 0)))),
       ]),
       el('p', { className: 'hint', text: t('ev.conditions_help') }),
     ]);

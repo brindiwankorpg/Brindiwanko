@@ -296,6 +296,15 @@
   .editor-status .status-legend { -webkit-line-clamp: 1; }
 }
 
+/* Phones held upright: the menu titles no longer fit beside the map name, even scrolled. They wrap on a
+   second line instead of scrolling out of sight, so none is cut under the map name (browser test campaign,
+   390 x 844). A menu opens under the whole bar, whichever line its title is on. */
+@media (max-width: 500px) {
+  .mbar-fill { display: none; }
+  .mbar-menus { display: flex; flex-wrap: wrap; flex: 1 1 0; min-width: 0; overflow-x: visible; mask-image: none; animation: none; }
+  .mbar-title { padding-left: 7px; padding-right: 7px; }
+}
+
 /* ---- Round buttons at the bottom right of the map (touch screens and narrow windows) ----------
    The big one switches between the hand (blue: the finger moves the map) and drawing (yellow: the finger
    paints); the frame of the map takes the same colour, so the state is in sight where the finger goes. */
@@ -617,6 +626,9 @@
 }
 .cond-row select { flex: 1; min-width: 120px; }
 .cond-row input[type="number"] { width: 80px; }
+/* A label and its number field ("Step ≥ 2") stay on one line, and shrink with the window instead of leaving it. */
+.cond-pair { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.cond-pair > span { white-space: nowrap; }
 .inline-check { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .inline-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .inline-row input[type="number"] { width: 110px; }

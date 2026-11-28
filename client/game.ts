@@ -596,6 +596,7 @@ export class Game implements MenuHost {
   destroy(): void {
     if (this.lifecycle.signal.aborted) return;
     this.lifecycle.abort();
+    this.input.destroy();
     this.unlistenLocale();
     window.clearInterval(this.fallbackTimer);
     cancelAnimationFrame(this.rafId);

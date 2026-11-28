@@ -39,11 +39,23 @@ export class Input {
   private tapped: Direction | 0 = 0;
   /** When `true`, keys are ignored (typing in a text field). */
   private suspended = false;
+  /** Removes the window listeners once the game is over. */
+  private readonly listening = new AbortController();
 
   constructor() {
-    window.addEventListener('keydown', (e) => this.onKeyDown(e));
-    window.addEventListener('keyup', (e) => this.onKeyUp(e));
-    window.addEventListener('blur', () => this.clear());
+    const { signal } = this.listening;
+    window.addEventListener('keydown', (e) => this.onKeyDown(e), { signal });
+    window.addEventListener('keyup', (e) => this.onKeyUp(e), { signal });
+    window.addEventListener('blur', () => this.clear(), { signal });
+  }
+
+  /**
+   * Stops listening to the keyboard. Left behind, the listeners kept cancelling Enter and Space on the page shown
+   * after a kick or a lost connection, so its "Back to character selection" link could not be followed from the keyboard.
+   */
+  destroy(): void {
+    this.listening.abort();
+    this.clear();
   }
 
   private isTyping(e: KeyboardEvent): boolean {

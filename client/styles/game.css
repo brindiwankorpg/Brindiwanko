@@ -471,7 +471,9 @@ body.touch-mode .message-face { width: 96px; height: 96px; }
   text-shadow: 1px 1px 0 #000;
   z-index: 100;
 }
-.boot-message a { color: var(--accent); }
+/* One box for the whole link: inline, a link wrapped on two lines left a gap between them where a tap or a click
+   (often aimed at its middle) reached the message instead (browser test campaign, 390 x 844). */
+.boot-message a { display: inline-block; margin-top: 4px; padding: 4px 0; color: var(--accent); }
 
 /* Bag window. */
 .bag-window { width: min(92vw, 480px); }
