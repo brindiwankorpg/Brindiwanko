@@ -2,7 +2,9 @@
  * @file Regression tests of the anomalies found by the browser test campaign of 1.0.0-beta.2: a file uploaded
  * in the editor that the players already in game never received (3.6), the empty HP bar of another player
  * in the target frame (6.2), the damage numbers shown to an attacker while its target was still under the
- * arrival protection (6.2), and the jerky walk of the other players (seen by the author in multiplayer).
+ * arrival protection (6.2), the jerky walk of the other players (seen by the author in multiplayer), the enemy
+ * of the "Try in game" button that left at once while the editor was open (9.1), and the untranslated label
+ * of the skill types list (9.1).
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,6 +13,7 @@ import { after, before, test } from 'node:test';
 import { io as connect, type Socket } from 'socket.io-client';
 import { FOLLOW_DELAY_FRAMES, FOLLOW_MAX_QUEUE, MapCharacter } from '../client/engine/character.js';
 import type { DamageView } from '../shared/combat.js';
+import { lookup, type Dictionary } from '../shared/i18n.js';
 import type { ClientToServerEvents, ServerToClientEvents } from '../shared/protocol.js';
 import { DEMO_MAPS } from '../server/db/demo-map.js';
 import { STEP_MS, TICK_HZ, type PlayerSession } from '../server/game/world.js';
@@ -193,4 +196,58 @@ test('another player who teleports, turns or falls far behind is shown where the
   for (let i = 1; i <= FOLLOW_MAX_QUEUE + 1; i++) c.follow(10 + i, 9, 6, isStep);
   assert.equal(c.queuedSteps, 0);
   assert.deepEqual([c.x, c.realX], [10 + FOLLOW_MAX_QUEUE + 1, 10 + FOLLOW_MAX_QUEUE + 1]);
+});
+
+test('an enemy tried from the database waits next to the administrator while the editor is open, then attacks (QA 9.1)', async () => {
+  const world = server.ctx.world;
+  const combat = world.combat;
+  const tamer = await newPlayer('Tamer');
+  const p = tamer.session;
+  // The database is only reached from the map editor: the character is "editing" when the button is pressed.
+  p.socket.data.role = 'admin';
+  tamer.socket.emit('editing', true);
+  await until(() => p.editing === true);
+  const before = new Set(combat.views(p.mapId, p.instance).map((v) => v.id));
+  assert.ok(combat.ambush(p, 2), 'what the "Try in game" button calls');
+  const id = combat.views(p.mapId, p.instance).find((v) => !before.has(v.id))!.id;
+  const m = combat.monster(p.mapId, id, p.instance)!;
+  const hp = p.hp;
+  const attacked = () => tamer.damage.some((v) => v.target.kind === 'player' && v.target.id === p.characterId);
+  try {
+    // Before: it gave up at its first AI step and, already home, left the map at the next one.
+    for (let i = 0; i < 10; i++) {
+      [m.nextMoveAt, m.nextActionAt] = [0, 0];
+      combat.tick();
+    }
+    await wait(150);
+    assert.equal(combat.monster(p.mapId, id, p.instance), m, 'still on the map');
+    assert.deepEqual([m.dead, m.mode, m.targetId], [false, 'chase', p.characterId], 'still after the administrator');
+    assert.equal(p.hp, hp, 'no blow while the editor is open');
+    assert.equal(attacked(), false);
+
+    // The editor is closed: the enemy comes and attacks.
+    tamer.socket.emit('editing', false);
+    await until(() => p.editing === false);
+    for (let i = 0; i < 200 && !attacked(); i++) {
+      combat.tick();
+      await wait(20);
+    }
+    assert.ok(attacked(), 'it attacks once the editor is closed');
+  } finally {
+    m.dead = true;
+    m.respawnAt = Number.MAX_SAFE_INTEGER;
+    tamer.socket.close();
+  }
+});
+
+test('the lines of the numbered lists of the System tab are named in the player language (QA 9.1)', () => {
+  const source = readFileSync(join(PATHS.root, 'client', 'editor', 'database-editor.ts'), 'utf8');
+  const lists = [...source.matchAll(/listEditor\('(\w+)'\)/g)].map((found) => found[1]!);
+  assert.deepEqual(lists, ['elements', 'weaponTypes', 'armorTypes', 'skillTypes']);
+  // Each line is named after its list's title: the field label `db.field.skillTypes` did not exist.
+  assert.ok(source.includes("'aria-label': `${tDynamic(`db.list_title.${key}`)} ${i}`"), 'line label built from the list title');
+  for (const file of ['en.json', 'fr.json']) {
+    const dict = JSON.parse(readFileSync(join(PATHS.locales, file), 'utf8')) as Dictionary;
+    for (const key of lists) assert.equal(typeof lookup(dict, `db.list_title.${key}`), 'string', `${file}: db.list_title.${key}`);
+  }
 });

@@ -9,7 +9,7 @@
 #### Ce qui change dans Brindiwanko, de la version la plus récente à la plus ancienne
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-364%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-366%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 **🇫🇷 Français** &nbsp;·&nbsp; [🇬🇧 English version](#en-top) &nbsp;·&nbsp; [📖 README](README.md)
@@ -49,6 +49,7 @@
 - ⚔️ **Plus de faux dégâts à l'arrivée sur une carte.** Un joueur qui arrive est protégé quelques secondes ; ceux qui l'attaquent voient maintenant « Raté » au lieu de dégâts qu'il ne subit pas.
 - 🎯 **Plus de barre de vie vide** sous le nom d'un autre joueur que l'on cible.
 - 🌍 **Coups ratés traduits** : « Raté » en français, au lieu de « Miss » dans toutes les langues.
+- 🧪 **« Tester en jeu » fonctionne** : le monstre appelé depuis la base de données attend que l'éditeur soit fermé pour attaquer, au lieu de disparaître aussitôt.
 
 ### ⚠️ Avant de mettre à jour
 
@@ -59,17 +60,19 @@
 <a id="fr-lot-5"></a>
 
 <details>
-<summary><b>🧭 Lot 5 — Campagne de tests en navigateur</b> &nbsp;<sub>28/11/2026 · 5 anomalies corrigées · 364 tests</sub></summary>
+<summary><b>🧭 Lot 5 — Campagne de tests en navigateur</b> &nbsp;<sub>28/11/2026 · 7 anomalies corrigées · 366 tests</sub></summary>
 
 <br />
 
-> Parcours de la bêta 2 dans un vrai navigateur avec deux comptes, administrateur et joueur : comptes, cartes, évènements, quêtes, économie, combat, social et guildes. Aucun bug bloquant ; 3 anomalies corrigées. Une 4e, vue par l'auteur en jouant en multijoueur, et un texte resté en anglais sont corrigés dans le même lot.
+> Parcours de la bêta 2 dans un vrai navigateur avec deux comptes, administrateur et joueur : comptes, cartes, évènements, quêtes, économie, combat, social, guildes, base de données et administration. Aucun bug bloquant ; 5 anomalies corrigées. Une 4e, vue par l'auteur en jouant en multijoueur, et un texte resté en anglais sont corrigés dans le même lot.
 
 #### 🗺️ Éditeur & ressources
 
 - **Fichiers ajoutés en cours de partie** — une image, un son ou une musique ajoutés, remplacés ou supprimés dans l'éditeur sont maintenant connus des joueurs déjà connectés, sans recharger la page : un évènement peut s'en servir tout de suite.
+- **« Tester en jeu »** — le monstre appelé par ce bouton de la base de données disparaissait aussitôt : l'éditeur, encore ouvert, protège le personnage, alors le monstre abandonnait et quittait la carte. Il attend maintenant à côté du personnage et attaque dès que l'éditeur est fermé ; le message affiché le précise.
+- **Listes numérotées de l'onglet Système** — les cases des « Types de compétence » avaient pour nom, lu par les lecteurs d'écran, une clé de traduction brute (`db.field.skillTypes`). Chaque case porte maintenant le titre de sa liste, comme « Types de compétence 0 ».
 
-<sub>📁 `shared/protocol.ts` · `server/db/resources.ts` · `server/game/world.ts` · `client/game.ts`</sub>
+<sub>📁 `shared/protocol.ts` · `server/db/resources.ts` · `server/game/world.ts` · `client/game.ts` · `server/game/combat.ts` · `client/editor/database-editor.ts` · `locales/*.json`</sub>
 
 #### 🚶 Déplacements
 
@@ -87,7 +90,7 @@
 
 #### 🧪 Tests
 
-- `5` tests de régression : un par anomalie, et deux pour la marche des autres joueurs (rythme réel du serveur, téléportation, demi-tour, retard). Suite portée à **364** tests.
+- `7` tests de régression : un par anomalie trouvée dans le navigateur, et deux pour la marche des autres joueurs (rythme réel du serveur, téléportation, demi-tour, retard). Suite portée à **366** tests.
 
 <sub>📁 `tests/qa-campaign-fixes.test.ts`</sub>
 
@@ -404,7 +407,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 #### What changes in Brindiwanko, from the newest release to the oldest
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-364%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-366%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 [🇫🇷 Version française](#fr-top) &nbsp;·&nbsp; **🇬🇧 English** &nbsp;·&nbsp; [📖 README](README.md#en-top)
@@ -444,6 +447,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 - ⚔️ **No more fake damage when arriving on a map.** A player who arrives is protected for a few seconds; their attackers now see "Miss" instead of damage the player does not take.
 - 🎯 **No more empty health bar** under the name of another player you target.
 - 🌍 **Missed hits translated**: French players now see « Raté » instead of "Miss".
+- 🧪 **"Try in game" works**: the monster called from the database waits for the editor to be closed before attacking, instead of leaving at once.
 
 ### ⚠️ Before upgrading
 
@@ -454,17 +458,19 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 <a id="en-batch-5"></a>
 
 <details>
-<summary><b>🧭 Batch 5 — Browser test campaign</b> &nbsp;<sub>2026-11-28 · 5 issues fixed · 364 tests</sub></summary>
+<summary><b>🧭 Batch 5 — Browser test campaign</b> &nbsp;<sub>2026-11-28 · 7 issues fixed · 366 tests</sub></summary>
 
 <br />
 
-> Beta 2 played in a real browser with two accounts, an administrator and a player: accounts, maps, events, quests, economy, combat, social features and guilds. No blocking bug; 3 issues fixed. A 4th one, seen by the author while playing in multiplayer, and a text left in English are fixed in the same batch.
+> Beta 2 played in a real browser with two accounts, an administrator and a player: accounts, maps, events, quests, economy, combat, social features, guilds, database and administration. No blocking bug; 5 issues fixed. A 4th one, seen by the author while playing in multiplayer, and a text left in English are fixed in the same batch.
 
 #### 🗺️ Editor & resources
 
 - **Files added during play** — an image, sound or music added, replaced or deleted in the editor now reaches the players already connected, without reloading the page: an event can use it right away.
+- **"Try in game"** — the monster called by this button of the database left at once: the editor, still open, protects the character, so the monster gave up and left the map. It now waits next to the character and attacks as soon as the editor is closed; the message shown says so.
+- **Numbered lists of the System tab** — the boxes of "Skill types" had a raw translation key (`db.field.skillTypes`) as the name read by screen readers. Each box now bears the title of its list, such as "Skill types 0".
 
-<sub>📁 `shared/protocol.ts` · `server/db/resources.ts` · `server/game/world.ts` · `client/game.ts`</sub>
+<sub>📁 `shared/protocol.ts` · `server/db/resources.ts` · `server/game/world.ts` · `client/game.ts` · `server/game/combat.ts` · `client/editor/database-editor.ts` · `locales/*.json`</sub>
 
 #### 🚶 Movement
 
@@ -482,7 +488,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 
 #### 🧪 Tests
 
-- `5` regression tests: one per issue, and two for the walk of other players (real server pace, teleport, turning, falling behind). Suite raised to **364** tests.
+- `7` regression tests: one per issue found in the browser, and two for the walk of other players (real server pace, teleport, turning, falling behind). Suite raised to **366** tests.
 
 <sub>📁 `tests/qa-campaign-fixes.test.ts`</sub>
 
