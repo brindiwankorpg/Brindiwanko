@@ -9,7 +9,7 @@
 #### Ce qui change dans Brindiwanko, de la version la plus récente à la plus ancienne
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-370%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-371%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 **🇫🇷 Français** &nbsp;·&nbsp; [🇬🇧 English version](#en-top) &nbsp;·&nbsp; [📖 README](README.md)
@@ -50,7 +50,7 @@
 - 🎯 **Plus de barre de vie vide** sous le nom d'un autre joueur que l'on cible.
 - 🌍 **Coups ratés traduits** : « Raté » en français, au lieu de « Miss » dans toutes les langues.
 - 🧪 **« Tester en jeu » fonctionne** : le monstre appelé depuis la base de données attend que l'éditeur soit fermé pour attaquer, au lieu de disparaître aussitôt.
-- 📱 **Mieux sur un écran de téléphone** : plus rien ne se chevauche ni ne sort de l'écran dans le jeu et l'éditeur, et le lien de retour après une expulsion fonctionne. Dans l'éditeur, les réglages repliés d'une page d'évènement (dont ses conditions) se présentent comme un bouton.
+- 📱 **Mieux sur un écran de téléphone** : plus rien ne se chevauche ni ne sort de l'écran dans le jeu et l'éditeur, et le lien de retour après une expulsion fonctionne. Dans l'éditeur, les réglages repliés d'une page d'évènement (dont ses conditions) se présentent comme un bouton, et le passage PC ↔ mobile met à jour en direct la légende, l'outil main, le tiroir et les réglages de page sans recharger (`F5`).
 
 ### ⚠️ Avant de mettre à jour
 
@@ -61,11 +61,11 @@
 <a id="fr-lot-5"></a>
 
 <details>
-<summary><b>🧭 Lot 5 — Campagne de tests en navigateur</b> &nbsp;<sub>28/11/2026 · 11 anomalies corrigées · 370 tests</sub></summary>
+<summary><b>🧭 Lot 5 — Campagne de tests en navigateur</b> &nbsp;<sub>28/11/2026 · 12 anomalies corrigées · 371 tests</sub></summary>
 
 <br />
 
-> Parcours de la bêta 2 dans un vrai navigateur avec deux comptes, administrateur et joueur : comptes, cartes, évènements, quêtes, économie, combat, social, guildes, base de données, administration et écran de téléphone (390 × 844). Aucun bug bloquant ; 8 anomalies corrigées. Deux défauts vus par l'auteur (la marche en multijoueur, les réglages repliés d'une page d'évènement) et un texte resté en anglais sont corrigés dans le même lot.
+> Parcours de la bêta 2 dans un vrai navigateur avec deux comptes, administrateur et joueur : comptes, cartes, évènements, quêtes, économie, combat, social, guildes, base de données, administration et écran de téléphone (390 × 844). Aucun bug bloquant ; 8 anomalies corrigées. Trois défauts vus par l'auteur (la marche en multijoueur, les réglages repliés d'une page d'évènement, la bascule PC / mobile en direct dans l'éditeur) et un texte resté en anglais sont corrigés dans le même lot.
 
 #### 🗺️ Éditeur & ressources
 
@@ -94,15 +94,16 @@
 - **Jeu sans commandes tactiles** — sur un écran étroit (moins de 500 px) sans les commandes tactiles (une petite fenêtre, ou les commandes tactiles désactivées), le cadre du joueur recouvrait la mini-carte, et les derniers boutons du menu sortaient de l'écran. Le cadre du joueur et la mini-carte prennent maintenant la taille compacte de l'affichage tactile ; le cadre de la cible, qui commençait hors de l'écran, passe sous celui du joueur ; les notifications passent dessous ; les boutons du menu se partagent la largeur de la barre.
 - **Éditeur** — les titres des menus (Fichier, Édition…) défilaient sur une seule ligne et l'un d'eux était coupé sous le nom de la carte ; ils passent maintenant sur deux lignes. Dans les conditions d'une page d'évènement, « Étape ≥ » et « ≥ » restent sur la même ligne que leur champ, qui rétrécit avec la fenêtre au lieu d'en sortir.
 - **Sections repliées de l'éditeur** — sur un téléphone, les réglages d'une page d'évènement (conditions, apparence, options, déplacement) sont repliés sous un titre jaune qui ressemblait à un simple intitulé : on ne voyait pas qu'il fallait toucher dessus pour afficher les conditions. Ce titre, comme celui des feuilles d'images d'un tileset, a maintenant l'aspect des boutons de l'éditeur, avec une flèche qui tourne à l'ouverture et un repère « Afficher » / « Masquer ». Deux nouvelles clés (2 394 clés).
+- **Bascule PC / mobile en direct dans l'éditeur** — en passant d'un affichage PC à mobile (ou inversement), la légende en bas de l'éditeur de carte (ex. « double-clic » / « appui long » en mode Évènements), l'outil main, le tiroir mobile et le repli des réglages de page dans l'éditeur d'évènements ne se mettaient pas à jour sans recharger la page (`F5`). L'éditeur écoute maintenant les changements de fenêtre et de pointeur en temps réel et nettoie ses écouteurs à la fermeture.
 - **Après une expulsion** — le lien « Retour à la sélection des personnages » ne réagissait ni au clic ni à la touche Entrée. Le clavier du jeu, resté à l'écoute après la fin de la partie, bloquait Entrée ; et le lien, coupé sur deux lignes, laissait entre elles un vide où tombait un clic visant son milieu.
 
-<sub>📁 `client/styles/game.css` · `client/styles/editor.css` · `client/editor/event-editor.ts` · `client/editor/tileset-editor.ts` · `client/editor/dialogs.ts` · `client/engine/input.ts` · `client/game.ts` · `locales/*.json`</sub>
+<sub>📁 `client/styles/game.css` · `client/styles/editor.css` · `client/editor/editor.ts` · `client/editor/event-editor.ts` · `client/editor/tileset-editor.ts` · `client/editor/dialogs.ts` · `client/engine/input.ts` · `client/game.ts` · `locales/*.json`</sub>
 
 #### 🧪 Tests
 
-- `11` tests de régression : un par anomalie trouvée dans le navigateur, deux pour la marche des autres joueurs (rythme réel du serveur, téléportation, demi-tour, retard) et un pour les sections repliées de l'éditeur. Suite portée à **370** tests.
+- `12` tests de régression : un par anomalie trouvée dans le navigateur, deux pour la marche des autres joueurs (rythme réel du serveur, téléportation, demi-tour, retard), un pour les sections repliées de l'éditeur et un pour la bascule PC / mobile en direct dans l'éditeur. Suite portée à **371** tests.
 
-<sub>📁 `tests/qa-campaign-fixes.test.ts`</sub>
+<sub>📁 `tests/qa-campaign-fixes.test.ts` · `tests/fixes.test.ts`</sub>
 
 </details>
 
@@ -417,7 +418,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 #### What changes in Brindiwanko, from the newest release to the oldest
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-370%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-371%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 [🇫🇷 Version française](#fr-top) &nbsp;·&nbsp; **🇬🇧 English** &nbsp;·&nbsp; [📖 README](README.md#en-top)
@@ -458,7 +459,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 - 🎯 **No more empty health bar** under the name of another player you target.
 - 🌍 **Missed hits translated**: French players now see « Raté » instead of "Miss".
 - 🧪 **"Try in game" works**: the monster called from the database waits for the editor to be closed before attacking, instead of leaving at once.
-- 📱 **Better on a phone screen**: nothing overlaps or goes off the screen any more in the game and the editor, and the back link after a kick works. In the editor, the folded settings of an event page (its conditions included) look like a button.
+- 📱 **Better on a phone screen**: nothing overlaps or goes off the screen any more in the game and the editor, and the back link after a kick works. In the editor, the folded settings of an event page (its conditions included) look like a button, and switching between desktop and mobile updates the bottom legend, hand tool, drawer and page settings live without reloading (`F5`).
 
 ### ⚠️ Before upgrading
 
@@ -469,11 +470,11 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 <a id="en-batch-5"></a>
 
 <details>
-<summary><b>🧭 Batch 5 — Browser test campaign</b> &nbsp;<sub>2026-11-28 · 11 issues fixed · 370 tests</sub></summary>
+<summary><b>🧭 Batch 5 — Browser test campaign</b> &nbsp;<sub>2026-11-28 · 12 issues fixed · 371 tests</sub></summary>
 
 <br />
 
-> Beta 2 played in a real browser with two accounts, an administrator and a player: accounts, maps, events, quests, economy, combat, social features, guilds, database, administration and a phone screen (390 × 844). No blocking bug; 8 issues fixed. Two faults seen by the author (the walk in multiplayer, the folded settings of an event page) and a text left in English are fixed in the same batch.
+> Beta 2 played in a real browser with two accounts, an administrator and a player: accounts, maps, events, quests, economy, combat, social features, guilds, database, administration and a phone screen (390 × 844). No blocking bug; 8 issues fixed. Three faults seen by the author (the walk in multiplayer, the folded settings of an event page, live desktop/mobile switching in the editor) and a text left in English are fixed in the same batch.
 
 #### 🗺️ Editor & resources
 
@@ -502,15 +503,16 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 - **Game without touch controls** — on a narrow screen (under 500 px) without the touch controls (a small window, or touch controls turned off), the player frame covered the minimap, and the last menu buttons went off the screen. The player frame and the minimap now take the compact size of the touch layout; the target frame, which started off the screen, goes under the player frame; notifications go below; the menu buttons share the width of the bar.
 - **Editor** — the menu titles (File, Edit…) scrolled on a single line and one of them was cut under the map name; they now wrap on two lines. In the conditions of an event page, "Step ≥" and "≥" stay on the same line as their field, which shrinks with the window instead of leaving it.
 - **Folded sections of the editor** — on a phone, the settings of an event page (conditions, appearance, options, movement) are folded under a yellow title that looked like a mere heading: nothing told that a tap shows the conditions. That title, like the one of the image sheets of a tileset, now looks like the editor buttons, with an arrow that turns when it opens and a "Show" / "Hide" label. Two new keys (2,394 keys).
+- **Live desktop / mobile switch in the editor** — switching between desktop and mobile layouts left the bottom mode legend (e.g. "double-click" / "long press" in Events mode), hand tool, mobile drawer and folded event-page settings stale until a page reload (`F5`). The editor now tracks viewport and pointer changes live and cleans up its listeners on close.
 - **After a kick** — the "Back to character selection" link reacted neither to a click nor to the Enter key. The game's keyboard handling, still listening after the game was over, blocked Enter; and the link, wrapped on two lines, left a gap between them where a click aimed at its middle landed.
 
-<sub>📁 `client/styles/game.css` · `client/styles/editor.css` · `client/editor/event-editor.ts` · `client/editor/tileset-editor.ts` · `client/editor/dialogs.ts` · `client/engine/input.ts` · `client/game.ts` · `locales/*.json`</sub>
+<sub>📁 `client/styles/game.css` · `client/styles/editor.css` · `client/editor/editor.ts` · `client/editor/event-editor.ts` · `client/editor/tileset-editor.ts` · `client/editor/dialogs.ts` · `client/engine/input.ts` · `client/game.ts` · `locales/*.json`</sub>
 
 #### 🧪 Tests
 
-- `11` regression tests: one per issue found in the browser, two for the walk of other players (real server pace, teleport, turning, falling behind) and one for the folded sections of the editor. Suite raised to **370** tests.
+- `12` regression tests: one per issue found in the browser, two for the walk of other players (real server pace, teleport, turning, falling behind), one for the folded sections of the editor and one for live desktop / mobile switching in the editor. Suite raised to **371** tests.
 
-<sub>📁 `tests/qa-campaign-fixes.test.ts`</sub>
+<sub>📁 `tests/qa-campaign-fixes.test.ts` · `tests/fixes.test.ts`</sub>
 
 </details>
 
