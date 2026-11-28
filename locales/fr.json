@@ -1544,8 +1544,8 @@
     "anim_play": "▶ Rejouer avec le son",
     "anim_hint": "Taille réelle par rapport à une case : la case éclairée est la cible.",
     "test_enemy": "▶ Tester en jeu",
-    "test_enemy_help": "Fait apparaître ce monstre à côté de votre personnage, qui doit être en jeu. Il attaque aussitôt et disparaît pour de bon une fois vaincu. Les modifications en cours sont d’abord enregistrées.",
-    "test_enemy_done": "« {{name}} » est apparu à côté de votre personnage.",
+    "test_enemy_help": "Fait apparaître ce monstre à côté de votre personnage, qui doit être en jeu. Il attaque dès que l’éditeur est fermé et disparaît pour de bon une fois vaincu. Les modifications en cours sont d’abord enregistrées.",
+    "test_enemy_done": "« {{name}} » est apparu à côté de votre personnage : il attaquera dès que vous fermerez l’éditeur.",
     "char_count": "{{count}} / {{max}} caractères",
     "formula": {
       "template": "Formule toute prête…",

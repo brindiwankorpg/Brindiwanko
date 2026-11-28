@@ -1382,6 +1382,12 @@ export class CombatSystem {
     return p && sameZone(p, mc) && !p.combat.dead && !p.invisible && !this.protectedOnArrival(p) && this.world.isLive(p) ? p : undefined;
   }
 
+  /** Tells whether the player a monster chases is still there, only out of reach because the editor is open. */
+  private waitsForEditor(mc: MapCombat, m: Monster): boolean {
+    const p = m.targetId ? this.world.player(m.targetId) : undefined;
+    return !!p && p.editing === true && sameZone(p, mc) && !p.combat.dead && !p.invisible && this.world.isLive(p);
+  }
+
   /** Nearest player within the aggro radius (players in a dialogue, or invisible, are left alone). */
   private spot(mc: MapCombat, m: Monster): PlayerSession | undefined {
     const zoneRegion = mc.hasRegionZone(m) ? mc.spawnRegion(m) : 0;
@@ -1465,6 +1471,9 @@ export class CombatSystem {
       return;
     }
     const target = this.target(mc, m);
+    // An enemy called for a player ("Battle", "Try in game") waits next to them while the editor covers the game:
+    // giving up would send it home, where it leaves at once, before the administrator could fight it.
+    if (!target && m.summoned && m.summoner === undefined && this.waitsForEditor(mc, m)) return;
     if (target && !tooFar) this.bossTick(mc, m, now);
     if (!target || tooFar) {
       m.mode = 'return';

@@ -1544,8 +1544,8 @@
     "anim_play": "▶ Play again with sound",
     "anim_hint": "Actual size compared with a tile: the lit tile is the target.",
     "test_enemy": "▶ Try in game",
-    "test_enemy_help": "Makes this monster appear next to your character, who must be in game. It attacks at once and is gone for good once defeated. Pending changes are saved first.",
-    "test_enemy_done": "“{{name}}” appeared next to your character.",
+    "test_enemy_help": "Makes this monster appear next to your character, who must be in game. It attacks as soon as the editor is closed and is gone for good once defeated. Pending changes are saved first.",
+    "test_enemy_done": "“{{name}}” appeared next to your character: it will attack as soon as you close the editor.",
     "char_count": "{{count}} / {{max}} characters",
     "formula": {
       "template": "Ready-made formula…",

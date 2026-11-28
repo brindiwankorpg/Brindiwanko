@@ -1676,7 +1676,7 @@ export class DatabaseEditor {
       const render = (focusLast = false) => {
         const names = sys[key];
         const rows = names.map((n, i) => {
-          const input = el('input', { attrs: { type: 'text', maxlength: '40', 'aria-label': `${label(key)} ${i}` } });
+          const input = el('input', { attrs: { type: 'text', maxlength: '40', 'aria-label': `${tDynamic(`db.list_title.${key}`)} ${i}` } });
           input.value = n;
           if (i === 0) input.placeholder = t('db.element_none');
           input.addEventListener('input', () => {
