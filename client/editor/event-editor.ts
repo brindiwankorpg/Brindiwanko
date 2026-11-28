@@ -496,14 +496,31 @@ export function openEventEditor(ctx: EventEditorContext, x: number, y: number, i
       ]),
     ]);
     const settings = el('div', { className: 'page-settings' }, [conditions, appearance, options, movement]);
+    currentSettings = settings;
+    currentCommands = commands.element;
+    settingsFolded = null;
+    syncPageLayout();
+  };
+
+  let currentSettings: HTMLElement | null = null;
+  let currentCommands: HTMLElement | null = null;
+  let settingsFolded: boolean | null = null;
+  const syncPageLayout = () => {
+    if (!currentSettings || !currentCommands) return;
+    const narrow = window.matchMedia('(max-width: 860px)').matches;
+    if (narrow === settingsFolded) return;
+    settingsFolded = narrow;
     // Phones: the settings of the page fold away, so the list of commands comes right under the page tabs.
     pagePanel.replaceChildren(
-      matchMedia('(max-width: 860px)').matches
-        ? el('details', { className: 'page-settings-fold' }, [foldSummary(t('ev.page_settings')), settings])
-        : settings,
-      commands.element,
+      narrow
+        ? el('details', { className: 'page-settings-fold' }, [foldSummary(t('ev.page_settings')), currentSettings])
+        : currentSettings,
+      currentCommands,
     );
   };
+  const narrowMedia = window.matchMedia('(max-width: 860px)');
+  narrowMedia.addEventListener?.('change', syncPageLayout);
+  window.addEventListener('resize', syncPageLayout);
 
   renderTabs();
   renderPage();
@@ -545,5 +562,9 @@ export function openEventEditor(ctx: EventEditorContext, x: number, y: number, i
     buttons,
     'modal-wide',
     mayEscape,
+    () => {
+      narrowMedia.removeEventListener?.('change', syncPageLayout);
+      window.removeEventListener('resize', syncPageLayout);
+    },
   );
 }

@@ -481,4 +481,247 @@ test('touch controls track hover:none and resize changes live and notify when to
   assert.equal(modeChanges, 4);
 });
 
+test('map editor updates its mode legend, hand tool and drawer live when switching between desktop and mobile', async (t) => {
+  class DomNode extends EventTarget {
+    readonly tagName: string;
+    className = '';
+    textContent = '';
+    title = '';
+    value = '';
+    disabled = false;
+    width = 0;
+    height = 0;
+    clientWidth = 800;
+    clientHeight = 600;
+    scrollLeft = 0;
+    scrollTop = 0;
+    children: DomNode[] = [];
+    parent: DomNode | null = null;
+    dataset: Record<string, string> = {};
+    style: Record<string, unknown> & { setProperty(k: string, v: string): void } = Object.assign({} as Record<string, unknown>, {
+      setProperty(this: Record<string, unknown>, k: string, v: string) { this[k] = v; },
+    });
+    private readonly attrs = new Map<string, string>();
+    private readonly classes = new Set<string>();
+    readonly classList = {
+      add: (...names: string[]) => names.forEach((n) => this.classes.add(n)),
+      remove: (...names: string[]) => names.forEach((n) => this.classes.delete(n)),
+      toggle: (name: string, force?: boolean) => {
+        const next = force ?? !this.classes.has(name);
+        if (next) this.classes.add(name);
+        else this.classes.delete(name);
+        return next;
+      },
+      contains: (name: string) => this.classes.has(name),
+    };
+    constructor(tag = 'div') {
+      super();
+      this.tagName = tag.toUpperCase();
+    }
+    get isConnected(): boolean { return this.parent !== null || this === body; }
+    setAttribute(name: string, value: string): void {
+      this.attrs.set(name, value);
+      if (name.startsWith('data-')) {
+        const key = name.slice(5).replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+        this.dataset[key] = value;
+      }
+    }
+    getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
+    append(...nodes: (DomNode | null | undefined)[]): void {
+      for (const n of nodes) {
+        if (!n) continue;
+        n.parent = this;
+        this.children.push(n);
+      }
+    }
+    replaceChildren(...nodes: (DomNode | null | undefined)[]): void {
+      for (const old of this.children) old.parent = null;
+      this.children = [];
+      this.append(...nodes);
+    }
+    remove(): void {
+      if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this);
+      this.parent = null;
+    }
+    focus(): void {}
+    getBoundingClientRect() { return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight }; }
+    getContext() {
+      return {
+        imageSmoothingEnabled: false,
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 1,
+        font: '',
+        textAlign: '',
+        textBaseline: '',
+        setTransform() {},
+        translate() {},
+        scale() {},
+        fillRect() {},
+        strokeRect() {},
+        clearRect() {},
+        drawImage() {},
+        beginPath() {},
+        moveTo() {},
+        lineTo() {},
+        stroke() {},
+        setLineDash() {},
+        fillText() {},
+        strokeText() {},
+      };
+    }
+    find(pred: (n: DomNode) => boolean): DomNode | null {
+      if (pred(this)) return this;
+      for (const c of this.children) {
+        const hit = c.find(pred);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    querySelector(selector: string): DomNode | null {
+      if (selector.startsWith('.')) {
+        const cls = selector.slice(1);
+        return this.find((n) => n.className.split(/\s+/).includes(cls) || n.classList.contains(cls));
+      }
+      return null;
+    }
+  }
+
+  const body = new DomNode('body');
+  let coarse = true;
+  let hoverNone = true;
+  let compact = true;
+  let maxTouchPoints = 5;
+  const mediaListeners = new Map<string, Set<() => void>>();
+
+  class FakeWindow extends EventTarget {
+    innerWidth = 390;
+    innerHeight = 844;
+    devicePixelRatio = 1;
+    setTimeout = setTimeout;
+    clearTimeout = clearTimeout;
+    setInterval = setInterval;
+    clearInterval = clearInterval;
+    override removeEventListener(type: string, listener: EventListener | EventListenerObject | null, options?: EventListenerOptions | boolean): void {
+      super.removeEventListener(type, listener, typeof options === 'boolean' ? { capture: options } : options);
+    }
+    matchMedia(query: string) {
+      const listeners = mediaListeners.get(query) ?? new Set<() => void>();
+      mediaListeners.set(query, listeners);
+      return {
+        get matches() {
+          if (query === '(pointer: coarse)') return coarse;
+          if (query === '(hover: none)') return hoverNone;
+          if (query.includes('max-width: 900px')) return compact;
+          return false;
+        },
+        addEventListener: (_type: string, fn: () => void) => listeners.add(fn),
+        removeEventListener: (_type: string, fn: () => void) => listeners.delete(fn),
+      };
+    }
+  }
+
+  const win = new FakeWindow();
+  const globals: Record<string, unknown> = {
+    document: {
+      body,
+      createElement: (tag: string) => new DomNode(tag),
+      createElementNS: (_ns: string, tag: string) => new DomNode(tag),
+      getElementById: () => null,
+      addEventListener() {},
+      removeEventListener() {},
+      documentElement: { lang: 'fr' },
+    },
+    window: win,
+    matchMedia: (q: string) => win.matchMedia(q),
+    navigator: { get maxTouchPoints() { return maxTouchPoints; } },
+    ResizeObserver: class { observe() {} disconnect() {} },
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: () => {},
+    localStorage: { getItem: () => null, setItem: () => {} },
+    fetch: async () => ({ json: async () => ({ resources: [] }) }),
+  };
+  for (const [k, v] of Object.entries(globals)) {
+    const prev = Object.getOwnPropertyDescriptor(globalThis, k);
+    Object.defineProperty(globalThis, k, { configurable: true, writable: true, value: v });
+    t.after(() => (prev ? Object.defineProperty(globalThis, k, prev) : Reflect.deleteProperty(globalThis, k)));
+  }
+
+  const { EditorApi } = await import('../client/editor/api.js');
+  const { MapEditorApp } = await import('../client/editor/editor.js');
+  const { createMap } = await import('../shared/map.js');
+  const { getEventListeners } = await import('node:events');
+
+  const map = createMap(4, 4, 1);
+  const info = { id: 1, name: 'Village', parentId: 0, order: 1, expanded: false, scrollX: 0, scrollY: 0 };
+  const tileset = { id: 1, name: 'Overworld', mode: 0, tilesetNames: ['', '', '', '', '', '', '', '', ''], flags: [] };
+  t.mock.method(EditorApi.prototype, 'get', async (path: string) => {
+    if (path === '/bootstrap') return { maps: [info], tilesets: [{ id: 1, name: 'Overworld', mode: 0, tilesetNames: tileset.tilesetNames }] };
+    if (path === '/maps/1') return { info, map, version: 1 };
+    if (path === '/tilesets/1') return { tileset };
+    if (path === '/quarantine') return { items: [] };
+    return {};
+  });
+  t.mock.method(EditorApi.prototype, 'post', async () => ({ ok: true }));
+  t.mock.method(EditorApi.prototype, 'delete', async () => ({ ok: true }));
+
+  const app = await MapEditorApp.open({
+    container: body as unknown as HTMLElement,
+    csrf: 'tok',
+    assets: { image: async () => null, refresh: async () => undefined, url: () => '' } as never,
+    startMapId: 1,
+    onClose: () => {},
+  });
+
+  const legend = body.find((n) => n.className === 'status-legend')!;
+  const eventsBtn = body.find((n) => n.getAttribute('data-id') === 'mode-events')!;
+  const passageBtn = body.find((n) => n.getAttribute('data-id') === 'mode-passage')!;
+  const drawerMapsBtn = body.find((n) => n.getAttribute('data-id') === 'drawer-maps')!;
+  const handBtn = body.find((n) => n.getAttribute('data-id') === 'tool-pan')!;
+  const editorRoot = body.find((n) => n.className === 'editor')!;
+
+  // Starts on mobile: touch legend and hand active.
+  eventsBtn.dispatchEvent(new Event('click'));
+  assert.equal(legend.textContent, 'editor.legend_touch.events');
+  assert.equal(legend.title, 'editor.legend_touch.events');
+  assert.equal(handBtn.classList.contains('active'), true);
+
+  // Open the mobile drawer, then switch from mobile to desktop without reloading (F5).
+  drawerMapsBtn.dispatchEvent(new Event('click'));
+  assert.equal(editorRoot.classList.contains('drawer-open'), true);
+  coarse = false;
+  hoverNone = false;
+  compact = false;
+  maxTouchPoints = 0;
+  for (const fn of mediaListeners.get('(pointer: coarse)') ?? []) fn();
+  assert.equal(legend.textContent, 'editor.legend.events', 'events legend switches to desktop live');
+  assert.equal(legend.title, 'editor.legend.events');
+  assert.equal(handBtn.classList.contains('active'), false, 'hand tool turns off when leaving touch mode');
+  assert.equal(editorRoot.classList.contains('drawer-open'), false, 'mobile drawer closes on desktop layout');
+
+  // Switch back to mobile via window resize alone (even if matchMedia change has not fired): updates live too.
+  passageBtn.dispatchEvent(new Event('click'));
+  assert.equal(legend.textContent, 'editor.legend.passage');
+  coarse = true;
+  hoverNone = true;
+  compact = true;
+  maxTouchPoints = 5;
+  win.dispatchEvent(new Event('resize'));
+  assert.equal(legend.textContent, 'editor.legend_touch.passage', 'passage legend switches to touch on resize');
+  assert.equal(handBtn.classList.contains('active'), true, 'hand tool turns back on in touch mode');
+
+  // Manual panning toggle is preserved across same-device resizes (e.g. rotating a phone).
+  handBtn.dispatchEvent(new Event('click'));
+  assert.equal(handBtn.classList.contains('active'), false);
+  win.dispatchEvent(new Event('resize'));
+  assert.equal(handBtn.classList.contains('active'), false, 'same-device resize keeps manual hand state');
+
+  // Closing removes all viewport listeners.
+  await app.close();
+  assert.equal(getEventListeners(win, 'resize').length, 0);
+  for (const [query, listeners] of mediaListeners) {
+    assert.equal(listeners.size, 0, `matchMedia listener cleaned up for ${query}`);
+  }
+});
+
 

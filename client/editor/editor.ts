@@ -28,7 +28,7 @@ import { TilemapRenderer } from '../engine/tilemap.js';
 import { t, tDynamic } from '../i18n.js';
 import { confirmDialog } from '../ui/dialog.js';
 import { el, icon } from '../ui/dom.js';
-import { isFullscreen, toggleFullscreen } from '../ui/mobile.js';
+import { isFullscreen, isTouchDevice, toggleFullscreen } from '../ui/mobile.js';
 import { EditorApi, EditorApiError } from './api.js';
 import { newMapDialog, openModal, propertiesDialog, quickEventDialog, versionsDialog, type ResourceLists } from './dialogs.js';
 import { quickKindOf } from './quick-events.js';
@@ -57,8 +57,6 @@ const PAN_KEY = 'H';
 const COMPACT_QUERY = '(max-width: 900px), (pointer: coarse) and (max-height: 600px)';
 /** Zoom last chosen on this device (browser storage). */
 const ZOOM_KEY = 'brindiwanko.editor.zoom';
-/** Touch screen: a finger, with its own texts and defaults. */
-const coarse = () => matchMedia('(pointer: coarse)').matches;
 
 const TOOLS: readonly [Tool, string][] = [
   ['pencil', 'P'],
@@ -146,6 +144,11 @@ export class MapEditorApp {
   private tool: Tool = 'pencil';
   /** The hand: a press moves the map instead of drawing (on by default on touch screens). */
   private panning = false;
+  /** Whether the last viewport check saw a touch primary pointer (flips the hand default only on a real change). */
+  private lastTouch = false;
+  /** Media queries watched while the editor is open (removed in `shutdown`). */
+  private readonly viewportMedia: MediaQueryList[] = [];
+  private readonly viewportHandler = () => this.syncViewport();
   /** Touch screens: the hand / drawing switch, undo, redo and save at the bottom right of the map. */
   /** Keeps the fullscreen button in step with the page (removed when the editor closes). */
   private fullscreenHandler: (() => void) | null = null;
@@ -165,6 +168,7 @@ export class MapEditorApp {
   private eventClipboard: GameEvent | null = null;
   private readonly eventImages = new Map<string, Bitmap | null>();
   private lockTimer = 0;
+  private touchHintTimer = 0;
   private readonly keyHandler = (e: KeyboardEvent) => this.onKey(e);
   /** Database window last opened (it may have unsaved changes too). */
   private database: DatabaseEditor | null = null;
@@ -261,19 +265,40 @@ export class MapEditorApp {
       el('div', { className: 'editor-status' }, [this.statusText, this.modeLegend, this.statusInfo]),
     );
     // Touch screens start with the hand: a finger sliding on the map moves it instead of drawing.
-    this.panning = coarse();
+    this.lastTouch = isTouchDevice();
+    this.panning = this.lastTouch;
     this.setTool('pencil');
     this.setMode('tiles');
     this.renderTree();
     // Touch screens: say once how the map reacts to the fingers.
-    if (coarse()) window.setTimeout(() => this.notify(t('editor.touch_hint')), 600);
+    if (this.lastTouch) this.touchHintTimer = window.setTimeout(() => this.notify(t('editor.touch_hint')), 600);
     // The legend is cut to two lines on a phone: a tap shows all of it.
     this.modeLegend.addEventListener('click', () => this.modeLegend.classList.toggle('expanded'));
+    // Follow live switches between computer and touch / mobile viewports (emulator, convertible, resized window).
+    for (const query of ['(pointer: coarse)', '(hover: none)', COMPACT_QUERY]) {
+      const list = window.matchMedia(query);
+      list.addEventListener?.('change', this.viewportHandler);
+      this.viewportMedia.push(list);
+    }
+    window.addEventListener('resize', this.viewportHandler);
   }
 
   /** Phone or small tablet: the Maps / Palette column is a drawer instead of a fixed column. */
   private compact(): boolean {
-    return matchMedia(COMPACT_QUERY).matches;
+    return window.matchMedia(COMPACT_QUERY).matches;
+  }
+
+  /** Keeps the mode legend, hand tool and mobile drawer in step when the window or pointer changes live. */
+  private syncViewport(): void {
+    const touch = isTouchDevice();
+    const touchChanged = touch !== this.lastTouch;
+    this.lastTouch = touch;
+    if (touchChanged) {
+      this.panning = touch && this.mode !== 'shadow';
+      this.syncToolbar();
+    }
+    this.updateModeLegend();
+    if (!this.compact() && this.drawer !== null) this.setDrawer(null);
   }
 
   /**
@@ -621,7 +646,7 @@ export class MapEditorApp {
     } catch {
       /* no storage (private window): the default below */
     }
-    return coarse() ? 1 : 0.5;
+    return isTouchDevice() ? 1 : 0.5;
   }
 
   private rememberZoom(): void {
@@ -684,7 +709,7 @@ export class MapEditorApp {
     const touchSection = section(t('editor.help.touch_title'), touch.map((key) => t(`editor.help.${key}`)));
     const keySection = section(t('editor.help.keyboard_title'), keys.map((key) => t(`editor.help.${key}`)));
     // On a touch screen the gestures come first.
-    const body = el('div', { className: 'help-body' }, coarse() ? [touchSection, keySection] : [keySection, touchSection]);
+    const body = el('div', { className: 'help-body' }, isTouchDevice() ? [touchSection, keySection] : [keySection, touchSection]);
     openModal(this.root, t('editor.help.title'), body, [{ label: t('ui.close'), primary: true }]);
   }
 
@@ -723,11 +748,21 @@ export class MapEditorApp {
     if (mode === 'tiles' && this.palette?.currentTab === 'R') this.palette.setTab('A');
     this.view?.requestDraw();
     this.syncToolbar();
+    this.updateModeLegend(true);
+  }
+
+  /** Updates the status-bar legend for the current mode and input device (mouse vs touch). */
+  private updateModeLegend(resetExpanded = false): void {
     // Tiles mode needs no legend; the others say what their marks mean.
     // A finger taps and presses long where a mouse clicks and double-clicks: the touch screens have their own texts.
-    this.modeLegend.textContent = mode === 'tiles' ? '' : tDynamic(`editor.${coarse() ? 'legend_touch' : 'legend'}.${mode}`);
-    this.modeLegend.title = this.modeLegend.textContent;
-    this.modeLegend.classList.remove('expanded');
+    const text = this.mode === 'tiles' ? '' : tDynamic(`editor.${isTouchDevice() ? 'legend_touch' : 'legend'}.${this.mode}`);
+    if (this.modeLegend.textContent !== text) {
+      this.modeLegend.textContent = text;
+      this.modeLegend.title = text;
+      this.modeLegend.classList.remove('expanded');
+    } else if (resetExpanded) {
+      this.modeLegend.classList.remove('expanded');
+    }
   }
 
   private renderTree(): void {
@@ -985,7 +1020,7 @@ export class MapEditorApp {
         this.savedDepth = this.undoStack.length;
       }
       // Touch screens: the hand comes back after each save, so that a finger does not paint by mistake.
-      if (coarse()) this.panning = true;
+      if (isTouchDevice()) this.panning = true;
       this.setStatus();
       this.notify(t('editor.saved'));
       // A script enabled in the event editor is saved with the map.
@@ -1599,8 +1634,12 @@ export class MapEditorApp {
     this.menuBar?.close();
     if (this.info && !this.readOnly) void this.api.delete(`/maps/${this.info.id}/lock`).catch(() => undefined);
     window.clearInterval(this.lockTimer);
+    if (this.touchHintTimer) window.clearTimeout(this.touchHintTimer);
     window.removeEventListener('keydown', this.keyHandler, true);
     window.removeEventListener('beforeunload', this.unloadHandler);
+    window.removeEventListener('resize', this.viewportHandler);
+    for (const list of this.viewportMedia) list.removeEventListener?.('change', this.viewportHandler);
+    this.viewportMedia.length = 0;
     if (this.fullscreenHandler) document.removeEventListener('fullscreenchange', this.fullscreenHandler);
     document.body.classList.remove('editor-open');
     this.view?.destroy();
