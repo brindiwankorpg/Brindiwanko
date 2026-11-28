@@ -412,6 +412,23 @@ body.touch-mode .message-area { bottom: calc(8px + var(--safe-bottom)); width: m
 body.touch-mode .message-window { min-height: 110px; }
 body.touch-mode .message-face { width: 96px; height: 96px; }
 
+/* Narrow screens without the touch controls (a small window, or touch controls turned off): the player frame and
+   the minimap shrink as in the touch layout instead of overlapping, the target frame goes under the player frame
+   (it started at 306 px, past the right edge), toasts go under both, and the menu buttons share the width of the
+   bar instead of scrolling out of sight (browser test campaign, 390 x 844). */
+@media (max-width: 500px) {
+  body:not(.touch-mode) .hud-player { width: 230px; transform: scale(0.82); transform-origin: top left; }
+  body:not(.touch-mode) .hud-player .gauge { font-size: 0.95rem; }
+  body:not(.touch-mode) .minimap { width: 116px; height: auto; }
+  body:not(.touch-mode) .map-label { max-width: 116px; text-align: right; font-size: 0.7rem; }
+  body:not(.touch-mode) .hud-target { top: calc(110px + var(--safe-top)); left: calc(10px + var(--safe-left)); transform: scale(0.82); transform-origin: top left; }
+  body:not(.touch-mode) .hud:has(.hud-target:not([hidden])) .hud-party { margin-top: 58px; }
+  body:not(.touch-mode) .toasts { top: calc(130px + var(--safe-top)); width: max-content; max-width: calc(100vw - 20px); }
+  body:not(.touch-mode) .hud:has(.hud-target:not([hidden])) .toasts { top: calc(188px + var(--safe-top)); }
+  body:not(.touch-mode) .menu-bar { width: calc(100vw - 20px); gap: 2px; padding: 4px; }
+  body:not(.touch-mode) .menu-button { flex: 1 1 0; min-width: 0; justify-content: center; padding: 4px 0; }
+}
+
 @media (max-width: 640px) {
   .game-window, .game-window.positioned {
     top: auto !important;
