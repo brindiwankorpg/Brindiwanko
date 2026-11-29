@@ -115,6 +115,9 @@ export function accountRouter(ctx: ServerContext): Router {
       res.redirect(303, '/login');
       return;
     }
+    // A refused form is shown at its own address (`/account/password`...), which only answers POST: the
+    // language selector comes back to the account page instead of a page that does not exist.
+    if (res.req.method !== 'GET') res.locals.currentPath = '/account';
     res.status(status).render('account', {
       details: { username: account.username, email: account.email, role: account.role, createdAt: account.createdAt, lastLogin: account.lastLogin },
       // Shown when the server confirms addresses (a mail server), or once an address was confirmed.
@@ -272,6 +275,9 @@ export function accountRouter(ctx: ServerContext): Router {
 
   router.post('/reset-password', verifyCsrf, async (req, res) => {
     const token = tokenOf(req);
+    // The token came in the form: the language selector must keep it, or the page it comes back to
+    // says that the link is no longer valid.
+    res.locals.currentPath = `/reset-password?token=${encodeURIComponent(token)}`;
     // Each try may hash a password: one client cannot keep the hashing threads busy.
     const address = addressKey(req.ip ?? 'unknown');
     const wait = resetAttempts.retryAfter(address);

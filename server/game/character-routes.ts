@@ -70,6 +70,9 @@ export function characterRouter(ctx: ServerContext): Router {
 
   const renderList = (res: Response, errorKey: string | null = null, status = 200) => {
     const account = currentAccount(res)!;
+    // A refused form is shown at its own address, which only answers POST: the language selector
+    // comes back to the list instead of a page that does not exist.
+    if (res.req.method !== 'GET') res.locals.currentPath = '/characters';
     // Where each character stands, by the name players see on the map banner.
     const mapName = (id: number) => ctx.maps.peek(id)?.displayName || ctx.maps.info(id)?.name || '—';
     res.status(status).render('characters', {

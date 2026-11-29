@@ -9,7 +9,7 @@
 #### Ce qui change dans Brindiwanko, de la version la plus récente à la plus ancienne
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-371%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-376%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 **🇫🇷 Français** &nbsp;·&nbsp; [🇬🇧 English version](#en-top) &nbsp;·&nbsp; [📖 README](README.md)
@@ -40,7 +40,7 @@
 
 ## 🚧 Prochaine version &nbsp;<sub>pas encore publiée</sub>
 
-> Corrections issues de la campagne de tests de la bêta 2 dans un vrai navigateur (42 étapes, terminée le 28/11/2026).
+> Corrections issues de deux campagnes de tests de la bêta 2 dans un vrai navigateur : la première (42 étapes, terminée le 28/11/2026), puis un parcours complet « créateur puis joueur » sur une base neuve (29/11/2026).
 
 ### ⭐ L'essentiel
 
@@ -51,12 +51,44 @@
 - 🌍 **Coups ratés traduits** : « Raté » en français, au lieu de « Miss » dans toutes les langues.
 - 🧪 **« Tester en jeu » fonctionne** : le monstre appelé depuis la base de données attend que l'éditeur soit fermé pour attaquer, au lieu de disparaître aussitôt.
 - 📱 **Mieux sur un écran de téléphone** : plus rien ne se chevauche ni ne sort de l'écran dans le jeu et l'éditeur, et le lien de retour après une expulsion fonctionne. Dans l'éditeur, les réglages repliés d'une page d'évènement (dont ses conditions) se présentent comme un bouton, et le passage PC ↔ mobile met à jour en direct la légende, l'outil main, le tiroir et les réglages de page sans recharger (`F5`).
+- 🌐 **Changer de langue ne mène plus à une page introuvable** après un formulaire refusé.
+- 📁 **Gestionnaire de ressources plus clair** : le dossier d'un fichier envoyé est nommé dans votre langue, et les sons n'affichent plus « ?×? ».
 
 ### ⚠️ Avant de mettre à jour
 
 - Rien à faire : les pages de jeu déjà ouvertes se rechargent toutes seules (le protocole réseau passe en `v5`).
 
 ### 🔎 Tout le détail
+
+<a id="fr-lot-6"></a>
+
+<details>
+<summary><b>🛠️ Lot 6 — Parcours complet « créateur puis joueur »</b> &nbsp;<sub>29/11/2026 · 3 anomalies corrigées · 376 tests</sub></summary>
+
+<br />
+
+> Création d'un petit monde de jeu de bout en bout sur une base neuve, avec deux comptes dans le navigateur.
+
+#### 🌐 Pages du site
+
+- **Sélecteur de langue après un formulaire refusé** — après une suppression de personnage, un changement de mot de passe ou d'adresse e-mail refusés, changer de langue affichait « Cette page n'existe pas » (404) : la page était affichée à une adresse qui n'accepte que l'envoi du formulaire. Le sélecteur ramène maintenant à la liste des personnages ou à « Mon compte » ; après un formulaire expiré, à l'accueil. Pendant la réinitialisation d'un mot de passe, le lien reçu par e-mail n'est plus perdu.
+
+<sub>📁 `server/game/character-routes.ts` · `server/auth/account-routes.ts` · `server/http/csrf.ts`</sub>
+
+#### 📁 Ressources
+
+- **Dossier d'un fichier envoyé** — la ligne qui suit un envoi nommait le dossier par son identifiant technique (« carillon → se ») au lieu de son nom (« carillon → Effets sonores »).
+- **Taille des sons** — la liste des fichiers affichait « ?×? » devant chaque son, qui n'a pas de taille en pixels.
+
+<sub>📁 `client/editor/resources-dialog.ts`</sub>
+
+#### 🧪 Tests
+
+- `5` tests de régression. Suite portée à **376** tests.
+
+<sub>📁 `tests/creator-campaign-fixes.test.ts`</sub>
+
+</details>
 
 <a id="fr-lot-5"></a>
 
@@ -418,7 +450,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 #### What changes in Brindiwanko, from the newest release to the oldest
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-371%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-376%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 [🇫🇷 Version française](#fr-top) &nbsp;·&nbsp; **🇬🇧 English** &nbsp;·&nbsp; [📖 README](README.md#en-top)
@@ -449,7 +481,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 
 ## 🚧 Next release &nbsp;<sub>not released yet</sub>
 
-> Fixes from the browser test campaign of beta 2 (42 steps, finished on 2026-11-28).
+> Fixes from two browser test campaigns of beta 2: the first one (42 steps, finished on 2026-11-28), then a full "creator then player" run on a new database (2026-11-29).
 
 ### ⭐ Highlights
 
@@ -460,12 +492,44 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 - 🌍 **Missed hits translated**: French players now see « Raté » instead of "Miss".
 - 🧪 **"Try in game" works**: the monster called from the database waits for the editor to be closed before attacking, instead of leaving at once.
 - 📱 **Better on a phone screen**: nothing overlaps or goes off the screen any more in the game and the editor, and the back link after a kick works. In the editor, the folded settings of an event page (its conditions included) look like a button, and switching between desktop and mobile updates the bottom legend, hand tool, drawer and page settings live without reloading (`F5`).
+- 🌐 **Switching language no longer leads to a missing page** after a refused form.
+- 📁 **Clearer resource manager**: the folder of an uploaded file is named in your language, and sounds no longer show "?×?".
 
 ### ⚠️ Before upgrading
 
 - Nothing to do: open game pages reload by themselves (the network protocol moves to `v5`).
 
 ### 🔎 Full detail
+
+<a id="en-batch-6"></a>
+
+<details>
+<summary><b>🛠️ Batch 6 — Full "creator then player" run</b> &nbsp;<sub>2026-11-29 · 3 issues fixed · 376 tests</sub></summary>
+
+<br />
+
+> A small game world built from start to finish on a new database, with two accounts in the browser.
+
+#### 🌐 Website pages
+
+- **Language selector after a refused form** — after a refused character deletion, password change or e-mail change, switching language showed "This page does not exist" (404): the page was shown at an address that only accepts the form submission. The selector now comes back to the character list or to "My account"; after an expired form, to the home page. During a password reset, the link received by e-mail is no longer lost.
+
+<sub>📁 `server/game/character-routes.ts` · `server/auth/account-routes.ts` · `server/http/csrf.ts`</sub>
+
+#### 📁 Resources
+
+- **Folder of an uploaded file** — the line shown after an upload named the folder by its technical identifier ("carillon → se") instead of its name ("carillon → Sound effects").
+- **Size of sounds** — the file list showed "?×?" before every sound, which has no size in pixels.
+
+<sub>📁 `client/editor/resources-dialog.ts`</sub>
+
+#### 🧪 Tests
+
+- `5` regression tests. Suite raised to **376** tests.
+
+<sub>📁 `tests/creator-campaign-fixes.test.ts`</sub>
+
+</details>
 
 <a id="en-batch-5"></a>
 

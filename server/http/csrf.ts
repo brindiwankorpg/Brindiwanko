@@ -114,6 +114,14 @@ export function exposeCsrf(req: Request, res: Response, next: NextFunction): voi
 }
 
 /**
+ * Error page of a refused form. Its address only answers POST: the language selector leads
+ * to the home page instead of a page that does not exist.
+ */
+function refuse(res: Response): void {
+  res.status(403).render('error', { code: 403, messageKey: 'error.http.csrf', currentPath: '/' });
+}
+
+/**
  * Middleware rejecting POST requests whose `_csrf` field does not match the expected token.
  */
 export function verifyCsrf(req: Request, res: Response, next: NextFunction): void {
@@ -121,7 +129,7 @@ export function verifyCsrf(req: Request, res: Response, next: NextFunction): voi
     next();
     return;
   }
-  res.status(403).render('error', { code: 403, messageKey: 'error.http.csrf' });
+  refuse(res);
 }
 
 /**
@@ -151,5 +159,5 @@ export function verifyCsrfAny(req: Request, res: Response, next: NextFunction): 
     next();
     return;
   }
-  res.status(403).render('error', { code: 403, messageKey: 'error.http.csrf' });
+  refuse(res);
 }

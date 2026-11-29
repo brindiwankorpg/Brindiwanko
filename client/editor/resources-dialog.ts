@@ -33,6 +33,17 @@ export function formatLabel(format: string): string {
   return `${tDynamic(`dev_assets.format.${base}`)}${sheet ? ` ${sheet.toUpperCase()}` : ''}`;
 }
 
+/** Details of a file in the list: the pixel size of an image (a sound has none), then the format. */
+export function resourceMeta(resource: { width: number | null; height: number | null; format: string }): string {
+  const size = resource.width && resource.height ? `${resource.width}×${resource.height} · ` : '';
+  return `${size}${formatLabel(resource.format)}`;
+}
+
+/** Line announcing an uploaded file: its name, the folder that received it and the format recognised. */
+export function uploadedLine(resource: { name: string; kind: string; format: string }): string {
+  return t('editor.resources.uploaded', { name: resource.name, kind: tDynamic(`editor.resources.kind.${resource.kind}`), format: formatLabel(resource.format) });
+}
+
 /**
  * Opens the resource manager.
  * @param host - Editor root.
@@ -60,7 +71,7 @@ export function openResourceManager(host: HTMLElement, api: EditorApi, onChanged
               el('li', {}, [
                 r.url.match(/\.(png|jpe?g|webp|svg)$/i) ? el('img', { attrs: { src: r.url, alt: '', loading: 'lazy' } }) : el('span', { text: '♪' }),
                 el('span', { className: 'resource-name', text: r.name }),
-                el('span', { className: 'resource-meta', text: `${r.width ?? '?'}×${r.height ?? '?'} · ${formatLabel(r.format)}` }),
+                el('span', { className: 'resource-meta', text: resourceMeta(r) }),
                 r.origin === 'generated'
                   ? el('span', { className: 'resource-meta', text: t('editor.resources.generated') })
                   : el('button', {
@@ -100,7 +111,7 @@ export function openResourceManager(host: HTMLElement, api: EditorApi, onChanged
       try {
         const name = file.name.replace(/\.[a-z0-9]+$/i, '');
         const { resource } = await api.upload<{ resource: ManifestEntry | null }>(`/resources?kind=${encodeURIComponent(kind.value)}&name=${encodeURIComponent(name)}`, file);
-        row.textContent = resource ? t('editor.resources.uploaded', { name: resource.name, kind: resource.kind, format: formatLabel(resource.format) }) : file.name;
+        row.textContent = resource ? uploadedLine(resource) : file.name;
         row.className = 'ok';
       } catch (err) {
         row.textContent = `${file.name} : ${err instanceof EditorApiError ? tDynamic(err.key, err.params) : String(err)}`;
