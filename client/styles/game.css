@@ -625,7 +625,7 @@ button.hotbar-slot.drop-target { border-color: #ffd66b; box-shadow: inset 0 0 0 
 .bag-slots { font-size: 0.8rem; color: var(--text-dim); }
 
 /* Status window. */
-.status-window { width: min(94vw, 460px); }
+.status-window { width: min(94vw, 560px); }
 .status-xp { font-size: 0.8rem; color: var(--text-dim); }
 .status-points { color: #ffd66b; font-weight: 700; margin: 8px 0 4px; }
 .status-params { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin-top: 8px; }

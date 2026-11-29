@@ -7,7 +7,8 @@
  * System tab, which the players already in game kept seeing until they reloaded their page. Also the dialogs
  * of the game (report, discard, announcement), shown in a corner without a backdrop to anyone who had not
  * opened the editor; and the owner of an instance, shown on the dashboard as an internal key ("p2"). And the
- * window of a loot roll, which stayed on screen after the roll had ended, its answers doing nothing.
+ * window of a loot roll, which stayed on screen after the roll had ended, its answers doing nothing; and the
+ * character sheet, too narrow for its two columns once points are to be spent: the right "+" buttons were cut off.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -273,4 +274,12 @@ test('the question of a loot roll leaves the screen when the roll is over', asyn
   ask('Loot', { ttlMs: 20_000 });
   t.mock.timers.tick(20_000);
   assert.ok(!manager.isOpen(choice));
+});
+
+test('the character sheet is wide enough for its two columns and their point buttons', () => {
+  const css = readFileSync(join(PATHS.root, 'client', 'styles', 'game.css'), 'utf8');
+  const width = /^\.status-window \{ width: min\(94vw, (\d+)px\); \}/m.exec(css)?.[1];
+  // Measured in the browser: a column with equipment bonus and both buttons needs 235 px (257 with huge values).
+  assert.ok(Number(width) >= 560, `two columns of 257 px, their gap and the margins need 560 px (now ${width})`);
+  assert.match(css, /@media \(max-width: 720px\) \{\s*\.status-params \{ grid-template-columns: 1fr; \}/, 'one column on narrow screens');
 });
