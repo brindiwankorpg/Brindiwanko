@@ -26,24 +26,29 @@
 
 | | Version | Date | En une phrase |
 | :---: | :--- | :---: | :--- |
-| 🚧 | [**Prochaine version**](#fr-unreleased) | en cours | Corrections trouvées en testant la bêta 2 dans un navigateur. |
-| ✅ | [**1.0.0-beta.2**](#fr-beta-2) | 27/11/2026 | Plus sûre et plus solide ; évènements et guildes corrigés. |
+| ✅ | [**1.0.0-beta.2**](#fr-beta-2) | 29/11/2026 | Plus sûre et plus solide ; évènements, guildes et affichage sur téléphone corrigés. |
 | ✅ | [**1.0.0-beta.1**](#fr-beta-1) | 11/11/2026 | Première bêta du moteur et de son éditeur. |
 
-<sub>🚧 pas encore publiée &nbsp;·&nbsp; ✅ publiée</sub>
+<sub>✅ publiée</sub>
 
 </div>
 
 ---
 
-<a id="fr-unreleased"></a>
+<a id="fr-beta-2"></a>
 
-## 🚧 Prochaine version &nbsp;<sub>pas encore publiée</sub>
+## ✅ 1.0.0-beta.2 &nbsp;<sub>29/11/2026</sub>
 
-> Corrections issues de deux campagnes de tests de la bêta 2 dans un vrai navigateur : la première (42 étapes, terminée le 28/11/2026), puis un parcours complet « créateur puis joueur » sur une base neuve (29/11/2026).
+> Deuxième bêta de **Brindiwanko 1.0** : plus sûre, plus solide, avec des évènements et des guildes corrigés, un meilleur affichage sur téléphone et des guides d'installation complets.
 
 ### ⭐ L'essentiel
 
+- 🧩 **Évènements** — un joueur qui se déconnecte en plein évènement ne peut plus dupliquer d'objets (rouvrir un coffre, par exemple). Une question laissée sans réponse est annulée au lieu de prendre le premier choix.
+- 🛡️ **Guildes** — une nouvelle guilde reçoit ses rangs dans la langue du serveur, et la taille maximale d'une guilde se règle.
+- 🔌 **Serveur plus solide** — une erreur de base de données à l'arrivée d'un joueur n'arrête plus tout le serveur, les reconnexions en boucle sont freinées, et une restauration de sauvegarde ne fige plus le jeu.
+- 🔐 **Sécurité renforcée** — fichiers envoyés (ZIP, SVG) mieux contrôlés, scripts d'évènements mieux isolés, mot de passe redemandé pour les actions sensibles entre administrateurs, confirmation des adresses e-mail.
+- ⚡ **Plus rapide** — moins de requêtes à la base de données et davantage de mises en cache.
+- 🎮 **Jeu et éditeur** — monstres qui restent dans leur zone, commandes plus réactives, interface masquée pendant les dialogues, donjons qui ne se remettent plus à zéro quand on change de groupe, commandes de l'éditeur gardées dans l'ordre choisi, changement de langue complet.
 - 🚶 **Les autres joueurs se déplacent de façon fluide.** On ne les voit plus sauter ni s'arrêter un court instant à chaque case ; les monstres non plus.
 - 🖼️ **Les fichiers ajoutés dans l'éditeur servent tout de suite.** Une image, un son ou une musique ajoutés pendant que des joueurs sont connectés peuvent être utilisés par un évènement sans que personne ne recharge la page.
 - ⚔️ **Plus de faux dégâts à l'arrivée sur une carte.** Un joueur qui arrive est protégé quelques secondes ; ceux qui l'attaquent voient maintenant « Raté » au lieu de dégâts qu'il ne subit pas.
@@ -67,6 +72,7 @@
 - 🗂️ **Éditeur sur téléphone** : noms des ressources entiers, flèches des dossiers revenues, et plus de bouton « Fiches » sur les onglets sans liste.
 - ↔️ **Base de données en paysage** : la liste des fiches ne recouvre plus le formulaire.
 - 🌐 **Site en paysage** : le choix de la langue ne recouvre plus « Se déconnecter ».
+- 📚 **Documentation** — guides d'installation pas à pas (PC, Mac, Linux et serveur en ligne) et 28 captures d'écran. Dépendances mises à jour.
 
 ### 🐞 Les 20 bugs corrigés le 29/11/2026
 
@@ -97,9 +103,24 @@ Trouvés pendant le parcours « créateur puis joueur », écrans de téléphone
 
 ### ⚠️ Avant de mettre à jour
 
-- Rien à faire : les pages de jeu déjà ouvertes se rechargent toutes seules (le protocole réseau passe en `v6`).
+- 🗄️ **Base de données à recréer** : une base créée avec la bêta 1 ne fonctionne pas avec la bêta 2, et ses sauvegardes ne se restaurent plus. Jusqu'à la 1.0 finale, une nouvelle bêta peut encore demander une base neuve.
+- 💾 **Bêta 2 du 27/11/2026 déjà installée** : la base de données reste compatible.
+- 🔌 Les pages de jeu déjà ouvertes se rechargent toutes seules (le protocole réseau passe en `v6`).
+- 🔑 Pour réinitialiser le mot de passe d'un compte depuis le panneau d'administration, l'administrateur doit saisir son propre mot de passe.
+
+### 🆕 Nouveaux réglages
+
+| Réglage | Où | Par défaut | Rôle |
+| :--- | :--- | :---: | :--- |
+| `SOCKET_CONNECTIONS_PER_MIN` | Variable d'environnement | `12` *(prod)* | Connexions au jeu par compte et par minute, trois fois plus par IP. |
+| `SANDBOX_WITHOUT_NETWORK_ISOLATION` | Variable d'environnement | — | `1` : exécute les scripts même sur un Node.js sans `--allow-net`. |
+| `UV_THREADPOOL_SIZE` | Variable d'environnement | `4` | Threads de Node.js ; `8` conseillé sur un serveur public. |
+| `guildMaxMembers` | Réglages système | `100` | Taille maximale d'une guilde. |
+| `instanceLockMinutes` | Réglages système | `5` | Délai avant de rouvrir une copie d'un même donjon. |
 
 ### 🔎 Tout le détail
+
+La bêta 2 a été préparée en 6 lots de corrections, du plus récent au plus ancien. Les lots 5 et 6 viennent de deux campagnes de tests dans un vrai navigateur : la première (42 étapes, terminée le 28/11/2026), puis un parcours complet « créateur puis joueur » sur une base neuve (29/11/2026). Cliquez sur un lot pour l'ouvrir.
 
 <a id="fr-lot-6"></a>
 
@@ -256,46 +277,6 @@ Trouvés pendant le parcours « créateur puis joueur », écrans de téléphone
 <sub>📁 `tests/qa-campaign-fixes.test.ts` · `tests/fixes.test.ts`</sub>
 
 </details>
-
-<p align="right"><a href="#fr-top">⬆️ Haut de page</a></p>
-
----
-
-<a id="fr-beta-2"></a>
-
-## ✅ 1.0.0-beta.2 &nbsp;<sub>27/11/2026</sub>
-
-> Deuxième bêta de **Brindiwanko 1.0** : plus sûre, plus solide, avec des évènements et des guildes corrigés et des guides d'installation complets.
-
-### ⭐ L'essentiel
-
-- 🧩 **Évènements** — un joueur qui se déconnecte en plein évènement ne peut plus dupliquer d'objets (rouvrir un coffre, par exemple). Une question laissée sans réponse est annulée au lieu de prendre le premier choix.
-- 🛡️ **Guildes** — une nouvelle guilde reçoit ses rangs dans la langue du serveur, et la taille maximale d'une guilde se règle.
-- 🔌 **Serveur plus solide** — une erreur de base de données à l'arrivée d'un joueur n'arrête plus tout le serveur, les reconnexions en boucle sont freinées, et une restauration de sauvegarde ne fige plus le jeu.
-- 🔐 **Sécurité renforcée** — fichiers envoyés (ZIP, SVG) mieux contrôlés, scripts d'évènements mieux isolés, mot de passe redemandé pour les actions sensibles entre administrateurs, confirmation des adresses e-mail.
-- ⚡ **Plus rapide** — moins de requêtes à la base de données et davantage de mises en cache.
-- 🎮 **Jeu et éditeur** — monstres qui restent dans leur zone, commandes plus réactives, interface masquée pendant les dialogues, donjons qui ne se remettent plus à zéro quand on change de groupe, commandes de l'éditeur gardées dans l'ordre choisi, changement de langue complet.
-- 📚 **Documentation** — guides d'installation pas à pas (PC, Mac, Linux et serveur en ligne) et 28 captures d'écran. Dépendances mises à jour.
-
-### ⚠️ Avant de mettre à jour
-
-- 🗄️ **Base de données à recréer** : une base créée avec la bêta 1 ne fonctionne pas avec la bêta 2, et ses sauvegardes ne se restaurent plus. Jusqu'à la 1.0 finale, une nouvelle bêta peut encore demander une base neuve.
-- 🔌 Les pages de jeu déjà ouvertes se rechargent toutes seules (le protocole réseau passe en `v4`).
-- 🔑 Pour réinitialiser le mot de passe d'un compte depuis le panneau d'administration, l'administrateur doit saisir son propre mot de passe.
-
-### 🆕 Nouveaux réglages
-
-| Réglage | Où | Par défaut | Rôle |
-| :--- | :--- | :---: | :--- |
-| `SOCKET_CONNECTIONS_PER_MIN` | Variable d'environnement | `12` *(prod)* | Connexions au jeu par compte et par minute, trois fois plus par IP. |
-| `SANDBOX_WITHOUT_NETWORK_ISOLATION` | Variable d'environnement | — | `1` : exécute les scripts même sur un Node.js sans `--allow-net`. |
-| `UV_THREADPOOL_SIZE` | Variable d'environnement | `4` | Threads de Node.js ; `8` conseillé sur un serveur public. |
-| `guildMaxMembers` | Réglages système | `100` | Taille maximale d'une guilde. |
-| `instanceLockMinutes` | Réglages système | `5` | Délai avant de rouvrir une copie d'un même donjon. |
-
-### 🔎 Tout le détail
-
-La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus ancien. Cliquez sur un lot pour l'ouvrir.
 
 <a id="fr-lot-4"></a>
 
@@ -585,24 +566,29 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 
 | | Release | Date | In one sentence |
 | :---: | :--- | :---: | :--- |
-| 🚧 | [**Next release**](#en-unreleased) | in progress | Fixes found while testing beta 2 in a browser. |
-| ✅ | [**1.0.0-beta.2**](#en-beta-2) | 2026-11-27 | Safer and sturdier; events and guilds fixed. |
+| ✅ | [**1.0.0-beta.2**](#en-beta-2) | 2026-11-29 | Safer and sturdier; events, guilds and phone layout fixed. |
 | ✅ | [**1.0.0-beta.1**](#en-beta-1) | 2026-11-11 | First beta of the engine and its editor. |
 
-<sub>🚧 not released yet &nbsp;·&nbsp; ✅ released</sub>
+<sub>✅ released</sub>
 
 </div>
 
 ---
 
-<a id="en-unreleased"></a>
+<a id="en-beta-2"></a>
 
-## 🚧 Next release &nbsp;<sub>not released yet</sub>
+## ✅ 1.0.0-beta.2 &nbsp;<sub>2026-11-29</sub>
 
-> Fixes from two browser test campaigns of beta 2: the first one (42 steps, finished on 2026-11-28), then a full "creator then player" run on a new database (2026-11-29).
+> Second beta of **Brindiwanko 1.0**: safer, sturdier, with fixed events and guilds, a better phone layout and complete install guides.
 
 ### ⭐ Highlights
 
+- 🧩 **Events** — a player who disconnects in the middle of an event can no longer duplicate items (by opening a chest twice, for example). A question left unanswered is cancelled instead of taking its first choice.
+- 🛡️ **Guilds** — a new guild gets its ranks in the server's language, and the largest guild size can be set.
+- 🔌 **A sturdier server** — a database error while a player arrives no longer stops the whole server, reconnect loops are slowed down, and restoring a backup no longer freezes the game.
+- 🔐 **Stronger security** — uploaded files (ZIP, SVG) checked more closely, event scripts better isolated, password asked again for sensitive actions between administrators, e-mail address confirmation.
+- ⚡ **Faster** — fewer database queries and more caching.
+- 🎮 **Game and editor** — monsters stay in their area, more responsive controls, interface hidden during dialogues, dungeons no longer reset when you change party, editor commands kept in the chosen order, complete language switching.
 - 🚶 **Other players move smoothly.** They no longer seem to jump or pause for a moment on every cell; monsters neither.
 - 🖼️ **Files added in the editor work right away.** An image, sound or music added while players are connected can be used by an event without anyone reloading the page.
 - ⚔️ **No more fake damage when arriving on a map.** A player who arrives is protected for a few seconds; their attackers now see "Miss" instead of damage the player does not take.
@@ -626,6 +612,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 - 🗂️ **Editor on phones**: resource names stay whole, folder arrows are back, and no more "Entries" button on tabs without a list.
 - ↔️ **Database held sideways**: the list of entries no longer covers the form.
 - 🌐 **Site held sideways**: the language selector no longer covers "Log out".
+- 📚 **Documentation** — step-by-step install guides (PC, Mac, Linux and online server) and 28 screenshots. Dependencies updated.
 
 ### 🐞 The 20 bugs fixed on 2026-11-29
 
@@ -656,9 +643,24 @@ Found during the "creator then player" run, phone screens included. Each one is 
 
 ### ⚠️ Before upgrading
 
-- Nothing to do: open game pages reload by themselves (the network protocol moves to `v6`).
+- 🗄️ **Recreate the database**: a database created with beta 1 does not work with beta 2, and its backups can no longer be restored. Until the final 1.0, a new beta may still require a fresh database.
+- 💾 **Already running the beta 2 of 2026-11-27**: the database stays compatible.
+- 🔌 Open game pages reload by themselves (the network protocol moves to `v6`).
+- 🔑 To reset an account's password from the administration panel, the administrator must type their own password.
+
+### 🆕 New settings
+
+| Setting | Where | Default | Purpose |
+| :--- | :--- | :---: | :--- |
+| `SOCKET_CONNECTIONS_PER_MIN` | Environment variable | `12` *(prod)* | Game connections per account per minute, three times as many per IP. |
+| `SANDBOX_WITHOUT_NETWORK_ISOLATION` | Environment variable | — | `1`: run scripts even on a Node.js without `--allow-net`. |
+| `UV_THREADPOOL_SIZE` | Environment variable | `4` | Node.js threads; `8` advised on a public server. |
+| `guildMaxMembers` | System settings | `100` | Largest guild size. |
+| `instanceLockMinutes` | System settings | `5` | Wait before reopening a copy of the same dungeon. |
 
 ### 🔎 Full detail
+
+Beta 2 was prepared in 6 batches of fixes, newest first. Batches 5 and 6 come from two test campaigns in a real browser: the first one (42 steps, finished on 2026-11-28), then a full "creator then player" run on a new database (2026-11-29). Click a batch to open it.
 
 <a id="en-batch-6"></a>
 
@@ -815,46 +817,6 @@ Found during the "creator then player" run, phone screens included. Each one is 
 <sub>📁 `tests/qa-campaign-fixes.test.ts` · `tests/fixes.test.ts`</sub>
 
 </details>
-
-<p align="right"><a href="#en-top">⬆️ Back to top</a></p>
-
----
-
-<a id="en-beta-2"></a>
-
-## ✅ 1.0.0-beta.2 &nbsp;<sub>2026-11-27</sub>
-
-> Second beta of **Brindiwanko 1.0**: safer, sturdier, with fixed events and guilds and complete install guides.
-
-### ⭐ Highlights
-
-- 🧩 **Events** — a player who disconnects in the middle of an event can no longer duplicate items (by opening a chest twice, for example). A question left unanswered is cancelled instead of taking its first choice.
-- 🛡️ **Guilds** — a new guild gets its ranks in the server's language, and the largest guild size can be set.
-- 🔌 **A sturdier server** — a database error while a player arrives no longer stops the whole server, reconnect loops are slowed down, and restoring a backup no longer freezes the game.
-- 🔐 **Stronger security** — uploaded files (ZIP, SVG) checked more closely, event scripts better isolated, password asked again for sensitive actions between administrators, e-mail address confirmation.
-- ⚡ **Faster** — fewer database queries and more caching.
-- 🎮 **Game and editor** — monsters stay in their area, more responsive controls, interface hidden during dialogues, dungeons no longer reset when you change party, editor commands kept in the chosen order, complete language switching.
-- 📚 **Documentation** — step-by-step install guides (PC, Mac, Linux and online server) and 28 screenshots. Dependencies updated.
-
-### ⚠️ Before upgrading
-
-- 🗄️ **Recreate the database**: a database created with beta 1 does not work with beta 2, and its backups can no longer be restored. Until the final 1.0, a new beta may still require a fresh database.
-- 🔌 Open game pages reload by themselves (the network protocol moves to `v4`).
-- 🔑 To reset an account's password from the administration panel, the administrator must type their own password.
-
-### 🆕 New settings
-
-| Setting | Where | Default | Purpose |
-| :--- | :--- | :---: | :--- |
-| `SOCKET_CONNECTIONS_PER_MIN` | Environment variable | `12` *(prod)* | Game connections per account per minute, three times as many per IP. |
-| `SANDBOX_WITHOUT_NETWORK_ISOLATION` | Environment variable | — | `1`: run scripts even on a Node.js without `--allow-net`. |
-| `UV_THREADPOOL_SIZE` | Environment variable | `4` | Node.js threads; `8` advised on a public server. |
-| `guildMaxMembers` | System settings | `100` | Largest guild size. |
-| `instanceLockMinutes` | System settings | `5` | Wait before reopening a copy of the same dungeon. |
-
-### 🔎 Full detail
-
-Beta 2 was prepared in 4 batches of fixes, newest first. Click a batch to open it.
 
 <a id="en-batch-4"></a>
 
