@@ -9,7 +9,7 @@
 #### Ce qui change dans Brindiwanko, de la version la plus récente à la plus ancienne
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-382%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-393%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 **🇫🇷 Français** &nbsp;·&nbsp; [🇬🇧 English version](#en-top) &nbsp;·&nbsp; [📖 README](README.md)
@@ -59,6 +59,14 @@
 - 🏰 **Tableau de bord** : chaque instance indique à qui elle appartient, par son nom.
 - 🎲 **Butin de raid** : la fenêtre « Besoin / Cupidité / Passer » se ferme quand le tirage est terminé.
 - 📊 **Fiche de personnage** : avec des points à répartir, les boutons « + » de la colonne de droite sont de nouveau visibles.
+- 📜 **Quêtes et objets modifiés** : noms, descriptions, prix et récompenses changent aussitôt chez les joueurs connectés.
+- 💇 **Création d'un personnage** : la vignette de coiffure entourée est bien celle du personnage, quelle que soit la classe.
+- 📱 **Sur téléphone** : les libellés des boutons-liens sont centrés et la page des ressources graphiques ne déborde plus.
+- 🔢 **Panel d'administration** : « 1 ligne » et « 1 minute » au singulier.
+- 🛡️ **Fenêtre Guilde** : le formulaire de fondation et les cases des rangs sont mis en forme pour tous les joueurs.
+- 🗂️ **Éditeur sur téléphone** : noms des ressources entiers, flèches des dossiers revenues, et plus de bouton « Fiches » sur les onglets sans liste.
+- ↔️ **Base de données en paysage** : la liste des fiches ne recouvre plus le formulaire.
+- 🌐 **Site en paysage** : le choix de la langue ne recouvre plus « Se déconnecter ».
 
 ### ⚠️ Avant de mettre à jour
 
@@ -69,7 +77,7 @@
 <a id="fr-lot-6"></a>
 
 <details>
-<summary><b>🛠️ Lot 6 — Parcours complet « créateur puis joueur »</b> &nbsp;<sub>29/11/2026 · 9 anomalies corrigées · 382 tests</sub></summary>
+<summary><b>🛠️ Lot 6 — Parcours complet « créateur puis joueur »</b> &nbsp;<sub>29/11/2026 · 20 anomalies corrigées · 393 tests</sub></summary>
 
 <br />
 
@@ -124,9 +132,50 @@
 
 <sub>📁 `client/styles/game.css`</sub>
 
+#### 📜 Base de données
+
+- **Quêtes et objets transmis en direct** — après un enregistrement, un import ou une suppression dans la base de données, le journal de quêtes, le sac, la banque et la banque de guilde d'un joueur connecté gardaient les anciens noms, descriptions, prix et récompenses (même après un changement de carte). Le serveur les renvoie maintenant.
+
+<sub>📁 `server/game/world.ts` · `server/admin/database-routes.ts`</sub>
+
+#### 💇 Création de personnage
+
+- **Vignette de coiffure en retard** — à l'ouverture de la page et à chaque changement de classe, la vignette entourée montrait la coiffure précédente (« Courte » entourée alors que la liste disait « En pointes »). Les vignettes sont maintenant dessinées après l'apparence de la classe.
+
+<sub>📁 `client/pages/character-new.ts`</sub>
+
+#### 📱 Téléphone et administration
+
+- **Boutons-liens** — sur écran tactile ou étroit, le libellé d'un lien en forme de bouton (« Retour aux personnages », raccourcis des ressources graphiques) restait collé en haut. Il est centré.
+- **Ressources graphiques** — les planches animées des boss élargissaient toute la page (620 px sur un écran de 390) ; elles défilent maintenant dans leur carte.
+- **Singulier** — le panel affichait « 1 lignes : tout le journal est affiché » et « 1 minutes » (2 nouvelles clés, 2 399 clés).
+
+<sub>📁 `client/styles/site.css` · `client/i18n.ts` · `client/pages/admin.ts` · `locales/*.json`</sub>
+
+#### 🛡️ Guilde
+
+- **Formulaire et rangs sans mise en forme** — pour un joueur qui n'avait pas ouvert l'éditeur, les noms du formulaire de fondation touchaient leur champ (« Forme[Écu] ») et, dans les rangs, le nom d'une permission n'était pas aligné avec sa case. Leur mise en page se trouve maintenant dans la feuille de style du jeu.
+
+<sub>📁 `client/styles/game.css`</sub>
+
+#### 🗂️ Éditeur sur téléphone
+
+- **Noms de ressources coupés** — le gestionnaire de ressources réduisait les noms à quelques lettres (« !Objec… » pour trois planches différentes). La taille et le format passent sous le nom.
+- **Dossiers sans flèche** — sur écran tactile, rien n'indiquait que les dossiers de ressources s'ouvrent. Ils ont de nouveau leur flèche.
+- **Bouton « Fiches » en trop** — les onglets Système, Termes et Interrupteurs de la base de données gardaient le bouton de la liste, avec le nom d'une fiche de l'onglet précédent. Il n'y est plus.
+- **Base de données en paysage** — sur un téléphone tenu à l'horizontale, la liste des fiches était dessinée par-dessus le formulaire. Les deux se suivent maintenant dans une colonne qui défile.
+
+<sub>📁 `client/styles/editor.css` · `client/editor/database-editor.ts`</sub>
+
+#### 🌐 Pages du site
+
+- **« Se déconnecter » sous le choix de la langue** — entre 561 et environ 700 px de large (téléphone en paysage), la barre du compte passait sous le sélecteur de langue. Elle a maintenant sa propre ligne jusqu'à 760 px.
+
+<sub>📁 `client/styles/site.css`</sub>
+
 #### 🧪 Tests
 
-- `11` tests de régression. Suite portée à **382** tests.
+- `22` tests de régression. Suite portée à **393** tests.
 
 <sub>📁 `tests/creator-campaign-fixes.test.ts`</sub>
 
@@ -492,7 +541,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 #### What changes in Brindiwanko, from the newest release to the oldest
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-382%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-393%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 [🇫🇷 Version française](#fr-top) &nbsp;·&nbsp; **🇬🇧 English** &nbsp;·&nbsp; [📖 README](README.md#en-top)
@@ -542,6 +591,14 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 - 🏰 **Dashboard**: each instance says whom it belongs to, by name.
 - 🎲 **Raid loot**: the "Need / Greed / Pass" window closes when the roll is over.
 - 📊 **Character sheet**: with points to spend, the "+" buttons of the right column show again.
+- 📜 **Edited quests and items**: names, descriptions, prices and rewards change at once for connected players.
+- 💇 **Creating a character**: the highlighted hairstyle thumbnail is the character's, whatever the class.
+- 📱 **On phones**: the labels of link buttons are centred and the graphics page no longer overflows.
+- 🔢 **Administration panel**: "1 line" and "1 minute" in the singular.
+- 🛡️ **Guild window**: the founding form and the rank boxes are laid out for every player.
+- 🗂️ **Editor on phones**: resource names stay whole, folder arrows are back, and no more "Entries" button on tabs without a list.
+- ↔️ **Database held sideways**: the list of entries no longer covers the form.
+- 🌐 **Site held sideways**: the language selector no longer covers "Log out".
 
 ### ⚠️ Before upgrading
 
@@ -552,7 +609,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 <a id="en-batch-6"></a>
 
 <details>
-<summary><b>🛠️ Batch 6 — Full "creator then player" run</b> &nbsp;<sub>2026-11-29 · 9 issues fixed · 382 tests</sub></summary>
+<summary><b>🛠️ Batch 6 — Full "creator then player" run</b> &nbsp;<sub>2026-11-29 · 20 issues fixed · 393 tests</sub></summary>
 
 <br />
 
@@ -607,9 +664,50 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 
 <sub>📁 `client/styles/game.css`</sub>
 
+#### 📜 Database
+
+- **Quests and items sent live** — after a save, an import or a deletion in the database, the quest journal, bag, bank and guild bank of a connected player kept the old names, descriptions, prices and rewards (even after changing map). The server now sends them again.
+
+<sub>📁 `server/game/world.ts` · `server/admin/database-routes.ts`</sub>
+
+#### 💇 Character creation
+
+- **Hairstyle thumbnail one step behind** — on opening the page and at each change of class, the highlighted thumbnail showed the previous hairstyle ("Short" highlighted while the list said "Spiky"). The thumbnails are now drawn after the class's look.
+
+<sub>📁 `client/pages/character-new.ts`</sub>
+
+#### 📱 Phones and administration
+
+- **Link buttons** — on a touch or narrow screen, the label of a link drawn as a button ("Back to characters", shortcuts of the graphics page) stayed stuck to the top. It is centred.
+- **Graphics page** — the animated sheets of the bosses widened the whole page (620 px on a 390 px screen); they now scroll inside their card.
+- **Singular** — the panel said "1 lines" and "1 minutes" (2 new keys, 2,399 keys).
+
+<sub>📁 `client/styles/site.css` · `client/i18n.ts` · `client/pages/admin.ts` · `locales/*.json`</sub>
+
+#### 🛡️ Guild
+
+- **Unstyled founding form and ranks** — for a player who had never opened the editor, the names of the founding form touched their field ("Shape[Shield]") and, in the ranks, the name of a permission was not aligned with its box. Their layout now lives in the game style sheet.
+
+<sub>📁 `client/styles/game.css`</sub>
+
+#### 🗂️ Editor on phones
+
+- **Resource names cut** — the resource manager cut names down to a few letters ("!Objec…" for three different sheets). The size and format now go under the name.
+- **Folders without an arrow** — on a touch screen, nothing said that resource folders open. They have their arrow again.
+- **Stray "Entries" button** — the System, Terms and Switches tabs of the database kept the list button, with the name of an entry of the previous tab. It is gone there.
+- **Database held sideways** — on a phone in landscape, the list of entries was drawn over the form. Both now follow each other in one scrolling column.
+
+<sub>📁 `client/styles/editor.css` · `client/editor/database-editor.ts`</sub>
+
+#### 🌐 Site pages
+
+- **"Log out" under the language selector** — between 561 and about 700 px wide (a phone held sideways), the account bar ran under the language selector. It now has its own row up to 760 px.
+
+<sub>📁 `client/styles/site.css`</sub>
+
 #### 🧪 Tests
 
-- `11` regression tests. Suite raised to **382** tests.
+- `22` regression tests. Suite raised to **393** tests.
 
 <sub>📁 `tests/creator-campaign-fixes.test.ts`</sub>
 

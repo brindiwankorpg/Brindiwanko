@@ -35,6 +35,8 @@ export const MAX_USAGES = 20;
 const SKILL_LIST_TYPES: ReadonlySet<string> = new Set(['skill', 'class']);
 /** Types whose records make the parameters of the characters (class curves, equipment and state traits). */
 const STATS_TYPES: ReadonlySet<string> = new Set(['class', 'weapon', 'armor', 'state']);
+/** Types whose names, descriptions, prices or rewards the journal and the bag of a player in game show. */
+const SHOWN_TYPES: ReadonlySet<string> = new Set(['quest', 'item', 'weapon', 'armor', 'enemy']);
 
 const isType = (t: string): t is DatabaseType => (DATABASE_TYPES as readonly string[]).includes(t);
 
@@ -185,6 +187,7 @@ export function databaseRouter(ctx: ServerContext): Router {
       if (STATS_TYPES.has(type)) ctx.world.statsContentChanged();
       // The monsters already on the maps fight with the new record, not only the next ones.
       if (type === 'enemy') ctx.world.combat.enemiesChanged();
+      if (SHOWN_TYPES.has(type)) ctx.world.definitionsChanged();
       res.json({ record });
     } catch (err) {
       if (err instanceof SchemaError) fail(res, 400, 'error.db.invalid_field', { field: err.path });
@@ -249,6 +252,7 @@ export function databaseRouter(ctx: ServerContext): Router {
     if (STATS_TYPES.has(type) || clean) ctx.world.statsContentChanged();
     // The monsters of a deleted enemy leave the maps; cleaned references may have changed other enemies.
     if (type === 'enemy' || clean) ctx.world.combat.enemiesChanged();
+    if (SHOWN_TYPES.has(type) || clean) ctx.world.definitionsChanged();
     res.json({ ok: true });
   });
 
@@ -404,6 +408,7 @@ export function databaseRouter(ctx: ServerContext): Router {
     ctx.world.systemChanged();
     ctx.world.combat.enemiesChanged();
     ctx.world.statsContentChanged();
+    ctx.world.definitionsChanged();
     res.json({ ok: true, counts: Object.fromEntries(Object.entries(records).map(([t, l]) => [t, (l as unknown[]).length])), quarantined, missingRefs: { count: missing.length, first: missing.slice(0, 10) } });
   });
 

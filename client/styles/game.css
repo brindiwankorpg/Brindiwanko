@@ -768,6 +768,12 @@ body.touch-mode .hud-party { transform: scale(0.8); transform-origin: top left; 
 .guild-create-fields { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
 .guild-info { display: flex; gap: 16px; align-items: flex-start; }
 .guild-info textarea { width: 100%; }
+/* Founding form and rank boxes: here and not in the editor sheet, which a player never downloads. */
+.guild-window .form-row { display: grid; grid-template-columns: 9em minmax(0, 1fr); align-items: center; gap: 4px 8px; }
+/* The colour swatches come under their name. */
+.guild-window div.form-row { grid-template-columns: 1fr; }
+.guild-window .form-row > input, .guild-window .form-row > select { width: 100%; min-width: 0; }
+.guild-window .inline-check { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .guild-log { max-height: 50vh; overflow-y: auto; font-size: 0.85rem; display: flex; flex-direction: column; gap: 2px; }
 .guild-ranks { display: flex; flex-direction: column; gap: 6px; }
 .guild-rank-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 4px; background: rgba(0, 0, 0, 0.15); border-radius: 4px; }

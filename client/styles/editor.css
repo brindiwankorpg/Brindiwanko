@@ -404,6 +404,14 @@
 .resource-group img { width: 40px; height: 32px; object-fit: contain; image-rendering: pixelated; background: #221c2e; }
 .resource-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .resource-meta { color: var(--text-dim); font-size: 0.78rem; }
+/* Phones: the size and format go under the name, which stays whole ("!Objects1", "!Objects2"...). */
+@media (max-width: 560px) {
+  .resource-group li { grid-template-columns: 40px minmax(0, 1fr) auto; row-gap: 0; }
+  .resource-group li > :first-child { grid-row: span 2; }
+  .resource-group li > .resource-name { grid-column: 2; white-space: normal; overflow-wrap: anywhere; }
+  .resource-group li > .resource-meta:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .resource-group li > :nth-child(4) { grid-column: 3; grid-row: 1 / span 2; }
+}
 .import-warnings { margin: 6px 0 0; padding-left: 18px; font-size: 0.82rem; color: #ffe0a0; max-height: 40vh; overflow: auto; }
 
 /* Database window. */
@@ -795,6 +803,13 @@ details[open] > .fold-summary > .fold-show, details:not([open]) > .fold-summary 
   .db-side.folded > :not(.db-list-toggle) { display: none; }
   .db-records { max-height: 40vh; }
 }
+@media (max-width: 800px) and (max-height: 500px) {
+  /* Database on a phone held sideways: too short to share the height between the list and the form (the list was
+     drawn over the form), so both follow each other in one column that scrolls. */
+  .db-main { display: block; overflow-y: auto; }
+  .db-main > .db-side { margin-bottom: 8px; }
+  .db-main > .db-form-host { overflow: visible; }
+}
 @media (max-width: 900px) {
   /* Tilesets: the palette to edit first, the fields under it. */
   .tileset-flags { order: -1; }
@@ -820,6 +835,8 @@ details[open] > .fold-summary > .fold-show, details:not([open]) > .fold-summary 
   .editor .modal select,
   .editor .modal textarea { min-height: 40px; font-size: 16px; }
   .editor .modal summary { display: flex; align-items: center; min-height: 44px; }
+  /* A flex summary loses the arrow of the browser: the folders of the resource manager keep theirs. */
+  .editor .modal .resource-group summary { display: list-item; padding: 11px 0; }
   .editor .modal input[type='checkbox'], .editor .modal input[type='radio'] { width: 22px; height: 22px; }
   .editor .modal .palette-tab { min-height: 44px; }
   .mbar-close, .tb-button, .drawer-close { flex: none; }

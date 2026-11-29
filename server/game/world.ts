@@ -484,6 +484,20 @@ export class World {
     if (type === 'skill') this.skillsContentChanged();
   }
 
+  /**
+   * A quest, an item, a piece of equipment or an enemy was edited: the names, descriptions, prices and rewards
+   * the players in game read (journal, bag, bank, guild bank) are sent again at once.
+   */
+  definitionsChanged(): void {
+    for (const p of this.players.values()) {
+      this.pushInventory(p);
+      if (p.ui?.kind === 'bank') p.socket.emit('bank', this.sheet.bankPayload(p));
+      this.guilds.push(p);
+      // Sent only when something it shows changed.
+      this.quests.push(p);
+    }
+  }
+
   /** A class, an equipment or a state was edited: every player in game gets its parameters again. */
   statsContentChanged(): void {
     for (const p of this.players.values()) this.sheet.statsChanged(p);

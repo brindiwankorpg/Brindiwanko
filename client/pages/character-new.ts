@@ -84,16 +84,6 @@ function markHairThumb(): void {
     button.setAttribute('aria-checked', String(chosen));
   });
 }
-// Only the fields that change the faces rebuild them: rebuilding on every change (e.g. the name
-// field losing focus on mousedown over a thumbnail) would swap the button under the cursor and
-// swallow the click.
-form.addEventListener('change', (event) => {
-  const name = (event.target as HTMLInputElement).name;
-  if (name === 'hair') markHairThumb();
-  else if (name !== 'name') drawHairThumbs();
-});
-drawHairThumbs();
-
 let touched = false;
 form.addEventListener('change', (event) => {
   const target = event.target as HTMLInputElement;
@@ -141,3 +131,15 @@ if (!document.querySelector('.form-error') && selectedClass()) {
     /* ignore */
   }
 }
+
+// The thumbnails come after the class's look, on opening the page as on every change (listeners run in the
+// order they are added): drawn before it, they highlighted the hairstyle chosen before.
+// Only the fields that change the faces rebuild them: rebuilding on every change (e.g. the name
+// field losing focus on mousedown over a thumbnail) would swap the button under the cursor and
+// swallow the click.
+form.addEventListener('change', (event) => {
+  const name = (event.target as HTMLInputElement).name;
+  if (name === 'hair') markHairThumb();
+  else if (name !== 'name') drawHairThumbs();
+});
+drawHairThumbs();

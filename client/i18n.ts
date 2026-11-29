@@ -68,6 +68,16 @@ export function t(key: TranslationKey, params?: TranslationParams): string {
   return translate(key, withTerms(params));
 }
 
+/**
+ * A sentence about a number, with its own wording for one: "1 line", not "1 lines".
+ * @param one - Key used when `count` is 1.
+ * @param many - Key used otherwise, with `{{count}}`.
+ * @param count - The number.
+ */
+export function tCount(one: TranslationKey, many: TranslationKey, count: number): string {
+  return t(count === 1 ? one : many, { count });
+}
+
 /** A term of the game (System terms): HP, MP, level, experience. */
 export type GameTerm = 'hp' | 'mp' | 'level' | 'xp';
 

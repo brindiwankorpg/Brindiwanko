@@ -1510,6 +1510,8 @@ export class DatabaseEditor {
     this.tab = tab;
     this.sideTools?.classList.toggle('hidden', isSettingsTab(tab));
     this.searchEl.classList.toggle('hidden', isSettingsTab(tab));
+    // No list either: the phone button that unfolds it would show the name of an entry of the previous tab.
+    this.listToggle.classList.toggle('hidden', isSettingsTab(tab));
     this.searchEl.value = '';
     this.renderTabs();
     await this.loadLookups();

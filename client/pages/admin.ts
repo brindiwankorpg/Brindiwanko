@@ -8,7 +8,7 @@
  * Every action calls `/api/admin`, which checks the role again; buttons
  * reserved to administrators are only shown to them.
  */
-import { formatHour, formatServerTime, t, tDynamic } from '../i18n.js';
+import { formatHour, formatServerTime, t, tCount, tDynamic } from '../i18n.js';
 import { hasRole, isRole } from '../../shared/roles.js';
 import { BACKUP_KEEP_CHOICES } from '../../shared/settings.js';
 import { el } from '../ui/dom.js';
@@ -486,7 +486,7 @@ function sanctionForm(id: number, name: string, online: boolean, reload: () => v
   const inWords = (m: number | 'permanent'): string => {
     if (m === 'permanent') return t('admin_panel.duration_words_permanent');
     const preset = DURATIONS.find((d) => d.minutes === m);
-    return preset ? tDynamic(`admin_panel.duration_${preset.key}`) : t('admin_panel.duration_words_minutes', { count: m });
+    return preset ? tDynamic(`admin_panel.duration_${preset.key}`) : tCount('admin_panel.duration_words_minute_one', 'admin_panel.duration_words_minutes', m);
   };
   const sanction = (kind: 'ban' | 'mute') => {
     const m = minutes();
@@ -966,7 +966,7 @@ function logs(): void {
         out.replaceChildren(query && lines.length === 0 ? el('p', { className: 'hint', text: t('admin_panel.log_nobody', { name: query }) }) : table(lines));
         // A full page may have more behind it.
         more.hidden = r.lines.length < LOG_PAGE;
-        count.textContent = lines.length === 0 ? '' : r.lines.length < LOG_PAGE ? t('admin_panel.log_end', { count: lines.length }) : t('admin_panel.log_count', { count: lines.length });
+        count.textContent = lines.length === 0 ? '' : r.lines.length < LOG_PAGE ? tCount('admin_panel.log_end_one', 'admin_panel.log_end', lines.length) : t('admin_panel.log_count', { count: lines.length });
       })
       .catch((err: Error) => say(err.message, true));
   };
