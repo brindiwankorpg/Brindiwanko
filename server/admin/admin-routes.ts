@@ -89,6 +89,17 @@ export function adminRouter(ctx: ServerContext): Router {
 
   // --- Dashboard -----------------------------------------------------------------
 
+  /**
+   * Whom an instance belongs to, by name: a character who entered alone (`c<id>`), or a party (`p<id>`), named
+   * after its leader. `name` is `null` once the party or the character is gone.
+   */
+  const instanceOwner = (owner: string): { party: boolean; name: string | null } => {
+    const party = owner.startsWith('p');
+    const id = Number(owner.slice(1));
+    const characterId = party ? world.party.leaderOf(id) : id;
+    return { party, name: characterId === null ? null : (ctx.characters.findById(characterId)?.name ?? null) };
+  };
+
   router.get('/dashboard', (_req, res) => {
     const players = [...world.allPlayers()].filter((p) => world.isLive(p));
     const maps = new Map<string, { mapId: number; instance: number; name: string; players: number }>();
@@ -102,7 +113,7 @@ export function adminRouter(ctx: ServerContext): Router {
     res.json({
       players: players.map((p) => ({ id: p.characterId, accountId: p.accountId, name: p.name, level: p.level, mapId: p.mapId, instance: p.instance, x: p.x, y: p.y, invisible: p.invisible === true })),
       maps: [...maps.values()],
-      instances: world.instances.list().map((i) => ({ id: i.id, mapId: i.mapId, owner: i.owner, players: world.instances.players(i).length, bossDefeated: i.bossDefeated })),
+      instances: world.instances.list().map((i) => ({ id: i.id, mapId: i.mapId, owner: instanceOwner(i.owner), players: world.instances.players(i).length, bossDefeated: i.bossDefeated })),
       server: {
         uptime: Math.round(process.uptime()),
         rss: memory.rss,

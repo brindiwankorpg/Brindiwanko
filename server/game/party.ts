@@ -99,6 +99,12 @@ export class PartyService {
     return this.online(party).filter((m) => sameZone(m, p) && (knockedOut || !m.combat.dead));
   }
 
+  /** Leader of a party, by the party's id (`null`: the party no longer exists). */
+  leaderOf(partyId: number): number | null {
+    for (const party of this.byMember.values()) if (party.id === partyId) return party.leader;
+    return null;
+  }
+
   /** Party id of a player (0 = none). */
   partyOf(characterId: number): number {
     return this.byMember.get(characterId)?.id ?? 0;

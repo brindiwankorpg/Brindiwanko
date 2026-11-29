@@ -195,6 +195,17 @@ function table(rows: Json[], columns?: string[]): HTMLElement {
   ]);
 }
 
+/** Dashboard: the instances, their owner written in words. */
+function instancesTable(instances: Json[]): HTMLElement {
+  return table(
+    instances.map((i) => {
+      const { party, name } = i.owner as { party: boolean; name: string | null };
+      const owner = name === null ? t(party ? 'admin_panel.owner_party_gone' : 'admin_panel.owner_gone') : party ? t('admin_panel.owner_party', { name }) : name;
+      return { ...i, owner };
+    }),
+  );
+}
+
 /** A section that folds (its title is the button), open or not at first. */
 function section(title: string, children: (HTMLElement | null)[], open = false, extra: Record<string, string> = {}): HTMLDetailsElement {
   return el('details', { className: 'admin-section', attrs: { ...extra, ...(open ? { open: '' } : {}) } }, [
@@ -300,11 +311,11 @@ async function dashboard(): Promise<void> {
       view.cards.replaceChildren(...cards);
       if (shown.players !== view.shown.players || !updatePlayers(view.players, d.players, mapNames)) view.players.replaceChildren(playersTable(d.players, mapNames));
       if (shown.maps !== view.shown.maps) view.maps.replaceChildren(table(d.maps));
-      if (shown.instances !== view.shown.instances) view.instances.replaceChildren(table(d.instances));
+      if (shown.instances !== view.shown.instances) view.instances.replaceChildren(instancesTable(d.instances));
       view.shown = shown;
       return;
     }
-    dashView = { cards: el('div', { className: 'admin-cards' }, cards), players: el('div', {}, [playersTable(d.players, mapNames)]), maps: el('div', {}, [table(d.maps)]), instances: el('div', {}, [table(d.instances)]), shown };
+    dashView = { cards: el('div', { className: 'admin-cards' }, cards), players: el('div', {}, [playersTable(d.players, mapNames)]), maps: el('div', {}, [table(d.maps)]), instances: el('div', {}, [instancesTable(d.instances)]), shown };
     content.replaceChildren(
       el('h2', { text: t('admin_panel.tab.dashboard') }),
       dashView.cards,

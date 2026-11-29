@@ -816,9 +816,13 @@ body.touch-mode .hud-target { left: calc(206px + var(--safe-left)); transform: s
   box-shadow: 0 0 0 2px rgba(10, 18, 50, 0.9);
 }
 
-/* Confirmation and input dialogs (replace the browser's confirm and prompt). */
-.modal-backdrop.game-dialog-backdrop { position: fixed; z-index: 2000; }
-.modal.game-dialog { width: min(92vw, 420px); padding: 4px 6px; }
+/* Confirmation and input dialogs (replace the browser's confirm and prompt). Their whole layout is here: the
+   editor's style sheet, which has the rules of its own modals, is only loaded when the editor opens. */
+.modal-backdrop.game-dialog-backdrop { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); }
+.modal.game-dialog { width: min(92vw, 420px); max-height: 90vh; display: flex; flex-direction: column; padding: 4px 6px; }
+.game-dialog .modal-title { font-weight: 700; color: var(--accent); font-size: 1.05rem; margin-bottom: 10px; }
+.game-dialog .modal-body { overflow: auto; min-height: 0; }
+.game-dialog .modal-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .game-dialog-message { margin: 0 0 8px; line-height: 1.5; white-space: pre-line; }
 .game-dialog-input { box-sizing: border-box; width: 100%; font: inherit; padding: 5px 6px; background: #0f0c1c; color: var(--text); border: 1px solid #5a6aa8; border-radius: 3px; }
 .game-dialog-input[aria-invalid='true'] { border-color: #ff6b6b; box-shadow: 0 0 0 1px #ff6b6b; }

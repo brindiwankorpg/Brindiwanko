@@ -9,7 +9,7 @@
 #### Ce qui change dans Brindiwanko, de la version la plus récente à la plus ancienne
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-377%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-381%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 **🇫🇷 Français** &nbsp;·&nbsp; [🇬🇧 English version](#en-top) &nbsp;·&nbsp; [📖 README](README.md)
@@ -54,17 +54,21 @@
 - 🌐 **Changer de langue ne mène plus à une page introuvable** après un formulaire refusé.
 - 📁 **Gestionnaire de ressources plus clair** : le dossier d'un fichier envoyé est nommé dans votre langue, et les sons n'affichent plus « ?×? ».
 - 🎵 **Propriétés de carte** : le nom de la musique et de l'ambiance choisies se lit en entier.
+- ⚙️ **Onglet Système en direct** : la monnaie, les termes (PV, niveau…), la taille du sac, le prix de revente et le coût d'une guilde changent aussitôt chez les joueurs connectés.
+- 💬 **Boîtes de dialogue en jeu** (signaler, jeter un objet, annonce) : de nouveau centrées sur un fond assombri pour tous les joueurs.
+- 🏰 **Tableau de bord** : chaque instance indique à qui elle appartient, par son nom.
+- 🎲 **Butin de raid** : la fenêtre « Besoin / Cupidité / Passer » se ferme quand le tirage est terminé.
 
 ### ⚠️ Avant de mettre à jour
 
-- Rien à faire : les pages de jeu déjà ouvertes se rechargent toutes seules (le protocole réseau passe en `v5`).
+- Rien à faire : les pages de jeu déjà ouvertes se rechargent toutes seules (le protocole réseau passe en `v6`).
 
 ### 🔎 Tout le détail
 
 <a id="fr-lot-6"></a>
 
 <details>
-<summary><b>🛠️ Lot 6 — Parcours complet « créateur puis joueur »</b> &nbsp;<sub>29/11/2026 · 4 anomalies corrigées · 377 tests</sub></summary>
+<summary><b>🛠️ Lot 6 — Parcours complet « créateur puis joueur »</b> &nbsp;<sub>29/11/2026 · 8 anomalies corrigées · 381 tests</sub></summary>
 
 <br />
 
@@ -89,9 +93,33 @@
 
 <sub>📁 `client/styles/editor.css`</sub>
 
+#### ⚙️ Réglages du jeu
+
+- **Onglet Système transmis en direct** — après un enregistrement (ou un import) de l'onglet Système ou des Termes, les joueurs déjà connectés gardaient l'ancienne monnaie, les anciens noms (PV, PM, niveau, XP, paramètres), l'ancienne taille de sac, l'ancien taux de revente et l'ancien coût d'une guilde jusqu'au rechargement de leur page. Le serveur les leur envoie maintenant (nouvel évènement `systemUpdate`, protocole réseau `v6`), et leurs fenêtres ouvertes se mettent à jour sans perdre le choix en cours.
+
+<sub>📁 `shared/protocol.ts` · `server/game/world.ts` · `client/game.ts` · `client/ui/windows.ts` · `client/ui/character.ts` · `client/ui/commerce.ts` · `client/ui/skills.ts`</sub>
+
+#### 💬 Boîtes de dialogue
+
+- **Dialogues du jeu sans mise en forme** — pour un joueur qui n'avait pas ouvert l'éditeur, les boîtes « Signaler », « Jeter » ou une annonce de l'équipe s'affichaient dans le coin haut gauche, sans fond assombri : on pouvait continuer à cliquer derrière. Leur mise en page se trouve maintenant dans la feuille de style du jeu.
+
+<sub>📁 `client/styles/game.css`</sub>
+
+#### 🛠️ Administration
+
+- **Propriétaire d'une instance** — le tableau de bord affichait une clé interne (« p2 »). Il dit maintenant « Groupe mené par … », le nom du personnage seul, « Groupe dissous » ou « Personnage supprimé » (3 nouvelles clés, 2 397 clés).
+
+<sub>📁 `server/admin/admin-routes.ts` · `server/game/party.ts` · `client/pages/admin.ts` · `locales/*.json`</sub>
+
+#### 🎲 Raids
+
+- **Fenêtre du tirage restée ouverte** — passé les 20 secondes, le chat annonçait le résultat mais la fenêtre « Butin du raid » restait à l'écran, et ses réponses ne faisaient plus rien. Elle se ferme à la fin du tirage, sans répondre à la place du joueur, et la question en attente s'affiche.
+
+<sub>📁 `client/ui/social.ts`</sub>
+
 #### 🧪 Tests
 
-- `6` tests de régression. Suite portée à **377** tests.
+- `10` tests de régression. Suite portée à **381** tests.
 
 <sub>📁 `tests/creator-campaign-fixes.test.ts`</sub>
 
@@ -457,7 +485,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 #### What changes in Brindiwanko, from the newest release to the oldest
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-377%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-381%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 [🇫🇷 Version française](#fr-top) &nbsp;·&nbsp; **🇬🇧 English** &nbsp;·&nbsp; [📖 README](README.md#en-top)
@@ -502,17 +530,21 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 - 🌐 **Switching language no longer leads to a missing page** after a refused form.
 - 📁 **Clearer resource manager**: the folder of an uploaded file is named in your language, and sounds no longer show "?×?".
 - 🎵 **Map properties**: the name of the chosen music and ambience can be read in full.
+- ⚙️ **Live System tab**: the currency, terms (HP, level…), bag size, selling price and guild cost now change at once for connected players.
+- 💬 **In-game dialogs** (report, discard an item, announcement): centred over a dimmed screen again for every player.
+- 🏰 **Dashboard**: each instance says whom it belongs to, by name.
+- 🎲 **Raid loot**: the "Need / Greed / Pass" window closes when the roll is over.
 
 ### ⚠️ Before upgrading
 
-- Nothing to do: open game pages reload by themselves (the network protocol moves to `v5`).
+- Nothing to do: open game pages reload by themselves (the network protocol moves to `v6`).
 
 ### 🔎 Full detail
 
 <a id="en-batch-6"></a>
 
 <details>
-<summary><b>🛠️ Batch 6 — Full "creator then player" run</b> &nbsp;<sub>2026-11-29 · 4 issues fixed · 377 tests</sub></summary>
+<summary><b>🛠️ Batch 6 — Full "creator then player" run</b> &nbsp;<sub>2026-11-29 · 8 issues fixed · 381 tests</sub></summary>
 
 <br />
 
@@ -537,9 +569,33 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 
 <sub>📁 `client/styles/editor.css`</sub>
 
+#### ⚙️ Game settings
+
+- **System tab sent live** — after the System tab or the Terms were saved (or imported), the players already connected kept the old currency, names (HP, MP, level, XP, parameters), bag size, selling rate and guild cost until they reloaded their page. The server now sends them (new `systemUpdate` event, network protocol `v6`), and their open windows update without losing the choice in progress.
+
+<sub>📁 `shared/protocol.ts` · `server/game/world.ts` · `client/game.ts` · `client/ui/windows.ts` · `client/ui/character.ts` · `client/ui/commerce.ts` · `client/ui/skills.ts`</sub>
+
+#### 💬 Dialogs
+
+- **Unstyled game dialogs** — for a player who had never opened the editor, the "Report" and "Discard" boxes or a staff announcement showed in the top left corner, without a dimmed backdrop: one could keep clicking behind them. Their layout now lives in the game style sheet.
+
+<sub>📁 `client/styles/game.css`</sub>
+
+#### 🛠️ Administration
+
+- **Owner of an instance** — the dashboard showed an internal key ("p2"). It now says "…’s party", the name of the character alone, "Disbanded party" or "Deleted character" (3 new keys, 2,397 keys).
+
+<sub>📁 `server/admin/admin-routes.ts` · `server/game/party.ts` · `client/pages/admin.ts` · `locales/*.json`</sub>
+
+#### 🎲 Raids
+
+- **Roll window left open** — after the 20 seconds, the chat announced the result but the "Raid loot" window stayed on screen, and its answers did nothing. It now closes when the roll ends, without answering in the player's place, and the waiting question shows.
+
+<sub>📁 `client/ui/social.ts`</sub>
+
 #### 🧪 Tests
 
-- `6` regression tests. Suite raised to **377** tests.
+- `10` regression tests. Suite raised to **381** tests.
 
 <sub>📁 `tests/creator-campaign-fixes.test.ts`</sub>
 

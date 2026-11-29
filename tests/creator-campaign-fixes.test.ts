@@ -4,7 +4,10 @@
  * "page does not exist" (404), and in the resource manager the folder named by its technical identifier after
  * an upload and the "?×?" size shown for every sound; then, in the map properties, the music and ambience
  * lists squeezed by their "Listen" button until the chosen name was cut. Also the names and settings of the
- * System tab, which the players already in game kept seeing until they reloaded their page.
+ * System tab, which the players already in game kept seeing until they reloaded their page. Also the dialogs
+ * of the game (report, discard, announcement), shown in a corner without a backdrop to anyone who had not
+ * opened the editor; and the owner of an instance, shown on the dashboard as an internal key ("p2"). And the
+ * window of a loot roll, which stayed on screen after the roll had ended, its answers doing nothing.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,6 +18,7 @@ import { resourceMeta, uploadedLine } from '../client/editor/resources-dialog.js
 import { setLocale } from '../client/i18n.js';
 import type { ClientToServerEvents, ServerToClientEvents, SystemPayload } from '../shared/protocol.js';
 import { RESOURCE_KINDS } from '../shared/resource-formats.js';
+import { DEMO_MAPS } from '../server/db/demo-map.js';
 import { PATHS } from '../server/paths.js';
 import { startTestServer, TestClient, type TestServer } from './helpers/server.js';
 
@@ -138,7 +142,7 @@ async function enterGame(name: string) {
     socket.on('enterWorld', (payload) => resolve(payload.system));
     socket.on('connect_error', reject);
   });
-  return { client, socket, entered, updates };
+  return { client, socket, entered, updates, session: server.ctx.world.player(id)! };
 }
 
 test('saving the System tab sends the new names and settings to the players already in game', async () => {
@@ -161,4 +165,112 @@ test('saving the System tab sends the new names and settings to the players alre
     ['Crowns', 60, 25, 7, 'Rank', 'Life', 'Might'],
   );
   player.socket.close();
+});
+
+test('the dialogs of the game are centred over a dimmed screen without the style sheet of the editor', () => {
+  const css = readFileSync(join(PATHS.root, 'client', 'styles', 'game.css'), 'utf8');
+  const rule = (selector: string) => css.split('\n').find((line) => line.startsWith(`${selector} {`)) ?? '';
+  const backdrop = rule('.modal-backdrop.game-dialog-backdrop');
+  for (const expected of ['position: fixed', 'inset: 0', 'display: grid', 'place-items: center', 'background:']) assert.ok(backdrop.includes(expected), `the backdrop has ${expected}`);
+  assert.match(rule('.game-dialog .modal-title'), /color: var\(--accent\)/, 'the title stands out');
+  assert.match(rule('.game-dialog .modal-buttons'), /display: flex/, 'the buttons are laid out');
+});
+
+test('the dashboard names the owner of each instance: a character alone, or the party and its leader', async () => {
+  const world = server.ctx.world;
+  const [leader, friend] = [await enterGame('Captain'), await enterGame('Sailor')];
+  server.ctx.accounts.setRole(server.ctx.accounts.findByUsername('Captain')!.id, 'admin');
+  for (const p of [leader, friend]) p.session.level = 99;
+  world.party.invite(leader.session, friend.session.characterId);
+  world.party.respond(friend.session, true);
+  for (const p of [leader, friend]) assert.ok(world.transfer(p.session, DEMO_MAPS.dungeon, 12, 19, 8));
+  const owners = async () => {
+    const res = await leader.client.request('/api/admin/dashboard');
+    assert.equal(res.status, 200);
+    return ((await res.json()) as { instances: { owner: unknown }[] }).instances.map((i) => i.owner);
+  };
+  assert.deepEqual(await owners(), [{ party: true, name: 'Captain' }]);
+
+  // The party ends: its instance stays a while, and a player entering alone has one of its own.
+  world.party.leave(friend.session);
+  assert.ok(world.transfer(friend.session, DEMO_MAPS.village, 20, 17, 2));
+  assert.ok(world.transfer(friend.session, DEMO_MAPS.dungeon, 12, 19, 8));
+  assert.deepEqual(await owners(), [{ party: true, name: null }, { party: false, name: 'Sailor' }]);
+  for (const p of [leader, friend]) p.socket.close();
+});
+
+test('the question of a loot roll leaves the screen when the roll is over', async (t) => {
+  class Node extends EventTarget {
+    className = '';
+    textContent = '';
+    title = '';
+    style = { setProperty() {} };
+    children: Node[] = [];
+    private readonly attributes = new Map<string, string>();
+    readonly classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
+    setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
+    getAttribute(name: string): string | null { return this.attributes.get(name) ?? null; }
+    append(...nodes: Node[]): void { this.children.push(...nodes); }
+    replaceChildren(...nodes: Node[]): void { this.children = nodes; }
+  }
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => new Node(), querySelector: () => null, documentElement: {} } });
+  t.after(() => (before ? Object.defineProperty(globalThis, 'document', before) : Reflect.deleteProperty(globalThis, 'document')));
+  const { ChoiceWindow } = await import('../client/ui/social.js');
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+
+  // Stands in for the window manager of the game: opens and closes, nothing is drawn.
+  const open = new Set<unknown>();
+  const manager = {
+    audio: { play() {} },
+    isOpen: (w: unknown) => open.has(w),
+    open: (w: InstanceType<typeof ChoiceWindow>) => { open.add(w); w.attach(manager as never); w.onOpen(); },
+    close: (w: InstanceType<typeof ChoiceWindow>) => { if (open.delete(w)) w.onClose(); },
+  };
+  const choice = new ChoiceWindow('choice');
+  const title = () => (choice.element as unknown as Node).getAttribute('aria-label');
+  const dismissed: string[] = [];
+  const ask = (name: string, options: { ttlMs?: number; now?: boolean } = {}) => {
+    choice.ask(name, '', [{ label: 'Yes' }], () => dismissed.push(name), options);
+    manager.open(choice);
+  };
+
+  // A question that arrived meanwhile takes the place of the roll once it is over.
+  ask('Loot', { ttlMs: 20_000 });
+  ask('Party');
+  t.mock.timers.tick(19_999);
+  assert.equal(title(), 'Loot', 'still open while the roll lasts');
+  t.mock.timers.tick(1);
+  t.mock.timers.tick(1);
+  assert.equal(title(), 'Party', 'the roll is over: the next question is shown');
+  assert.deepEqual(dismissed, [], 'nothing was answered in the place of the player');
+  // A question without a time limit waits as long as it takes.
+  t.mock.timers.tick(600_000);
+  assert.ok(manager.isOpen(choice));
+  choice.close();
+  assert.deepEqual(dismissed, ['Party']);
+
+  // The time of a roll closed by the player does not close the question asked after it.
+  ask('Loot', { ttlMs: 20_000 });
+  choice.close();
+  ask('Trade');
+  t.mock.timers.tick(30_000);
+  assert.ok(manager.isOpen(choice), 'the later question stays');
+  assert.equal(title(), 'Trade');
+  choice.close();
+
+  // Nor does it close a menu the player opened over it; and the roll, over, does not come back after it.
+  ask('Loot', { ttlMs: 20_000 });
+  ask('Player menu', { now: true });
+  t.mock.timers.tick(30_000);
+  assert.equal(title(), 'Player menu');
+  assert.ok(manager.isOpen(choice));
+  choice.close();
+  t.mock.timers.tick(1);
+  assert.ok(!manager.isOpen(choice), 'nothing is left to show');
+
+  // A roll nobody else interrupts simply leaves the screen.
+  ask('Loot', { ttlMs: 20_000 });
+  t.mock.timers.tick(20_000);
+  assert.ok(!manager.isOpen(choice));
 });

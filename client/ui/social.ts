@@ -205,7 +205,7 @@ interface Question {
   text: string;
   items: ListItem[];
   onDismiss: (() => void) | null;
-  /** Time after which the question no longer matters (a loot roll ended): it is dropped from the queue. */
+  /** Time after which the question no longer matters (a loot roll ended): it leaves the screen or the queue. */
   expiresAt?: number;
 }
 
@@ -231,6 +231,8 @@ export class ChoiceWindow extends GameWindow {
   private readonly queue: Question[] = [];
   /** Question whose answers the body shows. */
   private rendered: Question | null = null;
+  /** Closes the question being shown when its time is over. */
+  private expiry: ReturnType<typeof setTimeout> | undefined;
 
   constructor(id: string) {
     super(id, '', { className: 'choice-window' });
@@ -260,9 +262,17 @@ export class ChoiceWindow extends GameWindow {
         i.onSelect?.();
       },
     }));
+    clearTimeout(this.expiry);
+    if (q.expiresAt === undefined) return;
+    this.expiry = setTimeout(() => {
+      // Over without an answer: nothing is said in the player's place, and the next question comes.
+      this.answered = true;
+      this.close();
+    }, q.expiresAt - Date.now());
   }
 
   override onClose(): void {
+    clearTimeout(this.expiry);
     const q = this.current;
     if (q && !this.answered) q.onDismiss?.();
     this.current = null;
