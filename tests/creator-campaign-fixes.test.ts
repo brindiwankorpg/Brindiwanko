@@ -2,7 +2,8 @@
  * @file Regression tests of the anomalies found by the full "creator then player" campaign run in a browser
  * on a new database (2026-11-29): the language selector of a page shown after a refused form, which led to a
  * "page does not exist" (404), and in the resource manager the folder named by its technical identifier after
- * an upload and the "?×?" size shown for every sound.
+ * an upload and the "?×?" size shown for every sound; then, in the map properties, the music and ambience
+ * lists squeezed by their "Listen" button until the chosen name was cut.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -111,4 +112,12 @@ test('the list of files gives the size of an image, and no size for a sound', as
     assert.equal(resourceMeta({ width: null, height: null, format: 'audio' }), 'Audio');
     assert.equal(resourceMeta({ width: 480, height: 96, format: 'image' }), '480×96 · Image');
   });
+});
+
+test('the list of sounds keeps room for the chosen name: "Listen" goes under it when the column is narrow', () => {
+  const css = readFileSync(join(PATHS.root, 'client', 'styles', 'editor.css'), 'utf8');
+  const rule = (selector: string) => new RegExp(`^${selector.replace('.', '\.')} \{([^}]*)\}`, 'm').exec(css)?.[1] ?? '';
+  assert.match(rule('.with-listen'), /flex-wrap: wrap/, 'the button may move under the list');
+  const basis = /flex: 1 1 (\d+)px/.exec(rule('.with-listen select'))?.[1];
+  assert.ok(Number(basis) >= 120, 'the list keeps a readable width');
 });

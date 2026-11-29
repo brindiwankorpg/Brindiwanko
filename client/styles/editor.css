@@ -738,9 +738,10 @@
 /* Warnings of the event editor (Autorun). */
 .ev-warning { margin: 6px 0 0; padding: 6px 8px; border: 1px solid #c04040; border-radius: 4px; background: rgba(90, 20, 16, 0.45); color: #ffb3a8; }
 .ev-warning[hidden] { display: none; }
-/* A sound list with its "Listen" button. */
-.with-listen { display: flex; gap: 4px; align-items: center; }
-.with-listen select { flex: 1; min-width: 0; }
+/* A sound list with its "Listen" button. In a narrow column (the two columns of the map properties), the
+   button goes under the list: beside it, the list was too narrow to read the name of the sound chosen. */
+.with-listen { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.with-listen select { flex: 1 1 130px; min-width: 0; }
 .listen-button { white-space: nowrap; }
 /* New map: sizes in words. */
 .size-presets { display: flex; flex-wrap: wrap; gap: 4px; }

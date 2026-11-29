@@ -9,7 +9,7 @@
 #### Ce qui change dans Brindiwanko, de la version la plus récente à la plus ancienne
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-376%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-377%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 **🇫🇷 Français** &nbsp;·&nbsp; [🇬🇧 English version](#en-top) &nbsp;·&nbsp; [📖 README](README.md)
@@ -53,6 +53,7 @@
 - 📱 **Mieux sur un écran de téléphone** : plus rien ne se chevauche ni ne sort de l'écran dans le jeu et l'éditeur, et le lien de retour après une expulsion fonctionne. Dans l'éditeur, les réglages repliés d'une page d'évènement (dont ses conditions) se présentent comme un bouton, et le passage PC ↔ mobile met à jour en direct la légende, l'outil main, le tiroir et les réglages de page sans recharger (`F5`).
 - 🌐 **Changer de langue ne mène plus à une page introuvable** après un formulaire refusé.
 - 📁 **Gestionnaire de ressources plus clair** : le dossier d'un fichier envoyé est nommé dans votre langue, et les sons n'affichent plus « ?×? ».
+- 🎵 **Propriétés de carte** : le nom de la musique et de l'ambiance choisies se lit en entier.
 
 ### ⚠️ Avant de mettre à jour
 
@@ -63,7 +64,7 @@
 <a id="fr-lot-6"></a>
 
 <details>
-<summary><b>🛠️ Lot 6 — Parcours complet « créateur puis joueur »</b> &nbsp;<sub>29/11/2026 · 3 anomalies corrigées · 376 tests</sub></summary>
+<summary><b>🛠️ Lot 6 — Parcours complet « créateur puis joueur »</b> &nbsp;<sub>29/11/2026 · 4 anomalies corrigées · 377 tests</sub></summary>
 
 <br />
 
@@ -82,9 +83,15 @@
 
 <sub>📁 `client/editor/resources-dialog.ts`</sub>
 
+#### 🗺️ Éditeur de cartes
+
+- **Listes de sons trop étroites** — dans les propriétés d'une carte, le bouton « Écouter » restait à côté de la liste « Musique » ou « Ambiance », réduite à quelques lettres. Il passe maintenant sous la liste quand la place manque.
+
+<sub>📁 `client/styles/editor.css`</sub>
+
 #### 🧪 Tests
 
-- `5` tests de régression. Suite portée à **376** tests.
+- `6` tests de régression. Suite portée à **377** tests.
 
 <sub>📁 `tests/creator-campaign-fixes.test.ts`</sub>
 
@@ -450,7 +457,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 #### What changes in Brindiwanko, from the newest release to the oldest
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-376%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-377%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 [🇫🇷 Version française](#fr-top) &nbsp;·&nbsp; **🇬🇧 English** &nbsp;·&nbsp; [📖 README](README.md#en-top)
@@ -494,6 +501,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 - 📱 **Better on a phone screen**: nothing overlaps or goes off the screen any more in the game and the editor, and the back link after a kick works. In the editor, the folded settings of an event page (its conditions included) look like a button, and switching between desktop and mobile updates the bottom legend, hand tool, drawer and page settings live without reloading (`F5`).
 - 🌐 **Switching language no longer leads to a missing page** after a refused form.
 - 📁 **Clearer resource manager**: the folder of an uploaded file is named in your language, and sounds no longer show "?×?".
+- 🎵 **Map properties**: the name of the chosen music and ambience can be read in full.
 
 ### ⚠️ Before upgrading
 
@@ -504,7 +512,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 <a id="en-batch-6"></a>
 
 <details>
-<summary><b>🛠️ Batch 6 — Full "creator then player" run</b> &nbsp;<sub>2026-11-29 · 3 issues fixed · 376 tests</sub></summary>
+<summary><b>🛠️ Batch 6 — Full "creator then player" run</b> &nbsp;<sub>2026-11-29 · 4 issues fixed · 377 tests</sub></summary>
 
 <br />
 
@@ -523,9 +531,15 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 
 <sub>📁 `client/editor/resources-dialog.ts`</sub>
 
+#### 🗺️ Map editor
+
+- **Sound lists too narrow** — in the map properties, the "Listen" button stayed beside the "Music" or "Ambience" list, squeezed to a few letters. It now goes under the list when room is short.
+
+<sub>📁 `client/styles/editor.css`</sub>
+
 #### 🧪 Tests
 
-- `5` regression tests. Suite raised to **376** tests.
+- `6` regression tests. Suite raised to **377** tests.
 
 <sub>📁 `tests/creator-campaign-fixes.test.ts`</sub>
 
