@@ -43,35 +43,15 @@
 
 ### ⭐ L'essentiel
 
-- 🧩 **Évènements** — un joueur qui se déconnecte en plein évènement ne peut plus dupliquer d'objets (rouvrir un coffre, par exemple). Une question laissée sans réponse est annulée au lieu de prendre le premier choix.
-- 🛡️ **Guildes** — une nouvelle guilde reçoit ses rangs dans la langue du serveur, et la taille maximale d'une guilde se règle.
-- 🔌 **Serveur plus solide** — une erreur de base de données à l'arrivée d'un joueur n'arrête plus tout le serveur, les reconnexions en boucle sont freinées, et une restauration de sauvegarde ne fige plus le jeu.
+- 🧩 **Évènements** — un joueur qui se déconnecte en plein évènement ne peut plus dupliquer d'objets, et une question laissée sans réponse est annulée au lieu de prendre le premier choix.
+- 🔄 **Tout en direct** — les fichiers ajoutés, l'onglet Système, les quêtes et les objets modifiés parviennent aux joueurs connectés sans recharger la page.
+- 🚶 **Multijoueur et combat** — les autres joueurs et les monstres se déplacent de façon fluide ; plus de faux dégâts à l'arrivée sur une carte, et les coups ratés sont traduits.
+- 📱 **Téléphone** — plus de chevauchements dans le jeu, l'éditeur et les pages du site ; l'éditeur passe en direct de l'affichage PC à l'affichage mobile.
+- 🛡️ **Guildes** — rangs dans la langue du serveur, taille maximale réglable, et fenêtre de fondation de nouveau mise en forme.
+- 🎮 **Jeu et éditeur** — monstres qui restent dans leur zone, commandes plus réactives, interface masquée pendant les dialogues, donjons qui ne se remettent plus à zéro quand on change de groupe, « Tester en jeu » réparé, changement de langue complet.
 - 🔐 **Sécurité renforcée** — fichiers envoyés (ZIP, SVG) mieux contrôlés, scripts d'évènements mieux isolés, mot de passe redemandé pour les actions sensibles entre administrateurs, confirmation des adresses e-mail.
-- ⚡ **Plus rapide** — moins de requêtes à la base de données et davantage de mises en cache.
-- 🎮 **Jeu et éditeur** — monstres qui restent dans leur zone, commandes plus réactives, interface masquée pendant les dialogues, donjons qui ne se remettent plus à zéro quand on change de groupe, commandes de l'éditeur gardées dans l'ordre choisi, changement de langue complet.
-- 🚶 **Les autres joueurs se déplacent de façon fluide.** On ne les voit plus sauter ni s'arrêter un court instant à chaque case ; les monstres non plus.
-- 🖼️ **Les fichiers ajoutés dans l'éditeur servent tout de suite.** Une image, un son ou une musique ajoutés pendant que des joueurs sont connectés peuvent être utilisés par un évènement sans que personne ne recharge la page.
-- ⚔️ **Plus de faux dégâts à l'arrivée sur une carte.** Un joueur qui arrive est protégé quelques secondes ; ceux qui l'attaquent voient maintenant « Raté » au lieu de dégâts qu'il ne subit pas.
-- 🎯 **Plus de barre de vie vide** sous le nom d'un autre joueur que l'on cible.
-- 🌍 **Coups ratés traduits** : « Raté » en français, au lieu de « Miss » dans toutes les langues.
-- 🧪 **« Tester en jeu » fonctionne** : le monstre appelé depuis la base de données attend que l'éditeur soit fermé pour attaquer, au lieu de disparaître aussitôt.
-- 📱 **Mieux sur un écran de téléphone** : plus rien ne se chevauche ni ne sort de l'écran dans le jeu et l'éditeur, et le lien de retour après une expulsion fonctionne. Dans l'éditeur, les réglages repliés d'une page d'évènement (dont ses conditions) se présentent comme un bouton, et le passage PC ↔ mobile met à jour en direct la légende, l'outil main, le tiroir et les réglages de page sans recharger (`F5`).
-- 🌐 **Changer de langue ne mène plus à une page introuvable** après un formulaire refusé.
-- 📁 **Gestionnaire de ressources plus clair** : le dossier d'un fichier envoyé est nommé dans votre langue, et les sons n'affichent plus « ?×? ».
-- 🎵 **Propriétés de carte** : le nom de la musique et de l'ambiance choisies se lit en entier.
-- ⚙️ **Onglet Système en direct** : la monnaie, les termes (PV, niveau…), la taille du sac, le prix de revente et le coût d'une guilde changent aussitôt chez les joueurs connectés.
-- 💬 **Boîtes de dialogue en jeu** (signaler, jeter un objet, annonce) : de nouveau centrées sur un fond assombri pour tous les joueurs.
-- 🏰 **Tableau de bord** : chaque instance indique à qui elle appartient, par son nom.
-- 🎲 **Butin de raid** : la fenêtre « Besoin / Cupidité / Passer » se ferme quand le tirage est terminé.
-- 📊 **Fiche de personnage** : avec des points à répartir, les boutons « + » de la colonne de droite sont de nouveau visibles.
-- 📜 **Quêtes et objets modifiés** : noms, descriptions, prix et récompenses changent aussitôt chez les joueurs connectés.
-- 💇 **Création d'un personnage** : la vignette de coiffure entourée est bien celle du personnage, quelle que soit la classe.
-- 📱 **Sur téléphone** : les libellés des boutons-liens sont centrés et la page des ressources graphiques ne déborde plus.
-- 🔢 **Panel d'administration** : « 1 ligne » et « 1 minute » au singulier.
-- 🛡️ **Fenêtre Guilde** : le formulaire de fondation et les cases des rangs sont mis en forme pour tous les joueurs.
-- 🗂️ **Éditeur sur téléphone** : noms des ressources entiers, flèches des dossiers revenues, et plus de bouton « Fiches » sur les onglets sans liste.
-- ↔️ **Base de données en paysage** : la liste des fiches ne recouvre plus le formulaire.
-- 🌐 **Site en paysage** : le choix de la langue ne recouvre plus « Se déconnecter ».
+- ⚡ **Serveur plus solide et plus rapide** — une erreur de base de données à l'arrivée d'un joueur n'arrête plus le serveur, les reconnexions en boucle sont freinées, une restauration ne fige plus le jeu, et la base est moins sollicitée.
+- 🩹 **Affichage** — boîtes de dialogue, fiche de personnage, tirage de butin, gestionnaire de ressources et panel d'administration corrigés.
 - 📚 **Documentation** — guides d'installation pas à pas (PC, Mac, Linux et serveur en ligne) et 28 captures d'écran. Dépendances mises à jour.
 
 ### 🐞 Les 20 bugs corrigés le 29/11/2026
@@ -583,35 +563,15 @@ La bêta 2 a été préparée en 6 lots de corrections, du plus récent au plus 
 
 ### ⭐ Highlights
 
-- 🧩 **Events** — a player who disconnects in the middle of an event can no longer duplicate items (by opening a chest twice, for example). A question left unanswered is cancelled instead of taking its first choice.
-- 🛡️ **Guilds** — a new guild gets its ranks in the server's language, and the largest guild size can be set.
-- 🔌 **A sturdier server** — a database error while a player arrives no longer stops the whole server, reconnect loops are slowed down, and restoring a backup no longer freezes the game.
+- 🧩 **Events** — a player who disconnects in the middle of an event can no longer duplicate items, and a question left unanswered is cancelled instead of taking its first choice.
+- 🔄 **Everything live** — added files, the System tab and edited quests and items reach connected players without reloading the page.
+- 🚶 **Multiplayer and combat** — other players and monsters move smoothly; no more fake damage when arriving on a map, and missed hits are translated.
+- 📱 **Phones** — nothing overlaps any more in the game, the editor and the website pages; the editor switches live between the desktop and mobile layouts.
+- 🛡️ **Guilds** — ranks in the server's language, adjustable largest size, and the founding window laid out again.
+- 🎮 **Game and editor** — monsters stay in their area, more responsive controls, interface hidden during dialogues, dungeons no longer reset when you change party, "Try in game" repaired, complete language switching.
 - 🔐 **Stronger security** — uploaded files (ZIP, SVG) checked more closely, event scripts better isolated, password asked again for sensitive actions between administrators, e-mail address confirmation.
-- ⚡ **Faster** — fewer database queries and more caching.
-- 🎮 **Game and editor** — monsters stay in their area, more responsive controls, interface hidden during dialogues, dungeons no longer reset when you change party, editor commands kept in the chosen order, complete language switching.
-- 🚶 **Other players move smoothly.** They no longer seem to jump or pause for a moment on every cell; monsters neither.
-- 🖼️ **Files added in the editor work right away.** An image, sound or music added while players are connected can be used by an event without anyone reloading the page.
-- ⚔️ **No more fake damage when arriving on a map.** A player who arrives is protected for a few seconds; their attackers now see "Miss" instead of damage the player does not take.
-- 🎯 **No more empty health bar** under the name of another player you target.
-- 🌍 **Missed hits translated**: French players now see « Raté » instead of "Miss".
-- 🧪 **"Try in game" works**: the monster called from the database waits for the editor to be closed before attacking, instead of leaving at once.
-- 📱 **Better on a phone screen**: nothing overlaps or goes off the screen any more in the game and the editor, and the back link after a kick works. In the editor, the folded settings of an event page (its conditions included) look like a button, and switching between desktop and mobile updates the bottom legend, hand tool, drawer and page settings live without reloading (`F5`).
-- 🌐 **Switching language no longer leads to a missing page** after a refused form.
-- 📁 **Clearer resource manager**: the folder of an uploaded file is named in your language, and sounds no longer show "?×?".
-- 🎵 **Map properties**: the name of the chosen music and ambience can be read in full.
-- ⚙️ **Live System tab**: the currency, terms (HP, level…), bag size, selling price and guild cost now change at once for connected players.
-- 💬 **In-game dialogs** (report, discard an item, announcement): centred over a dimmed screen again for every player.
-- 🏰 **Dashboard**: each instance says whom it belongs to, by name.
-- 🎲 **Raid loot**: the "Need / Greed / Pass" window closes when the roll is over.
-- 📊 **Character sheet**: with points to spend, the "+" buttons of the right column show again.
-- 📜 **Edited quests and items**: names, descriptions, prices and rewards change at once for connected players.
-- 💇 **Creating a character**: the highlighted hairstyle thumbnail is the character's, whatever the class.
-- 📱 **On phones**: the labels of link buttons are centred and the graphics page no longer overflows.
-- 🔢 **Administration panel**: "1 line" and "1 minute" in the singular.
-- 🛡️ **Guild window**: the founding form and the rank boxes are laid out for every player.
-- 🗂️ **Editor on phones**: resource names stay whole, folder arrows are back, and no more "Entries" button on tabs without a list.
-- ↔️ **Database held sideways**: the list of entries no longer covers the form.
-- 🌐 **Site held sideways**: the language selector no longer covers "Log out".
+- ⚡ **A sturdier and faster server** — a database error while a player arrives no longer stops the server, reconnect loops are slowed down, a restore no longer freezes the game, and the database is queried less.
+- 🩹 **Display** — dialog boxes, character sheet, loot roll, resource manager and administration panel fixed.
 - 📚 **Documentation** — step-by-step install guides (PC, Mac, Linux and online server) and 28 screenshots. Dependencies updated.
 
 ### 🐞 The 20 bugs fixed on 2026-11-29
