@@ -69,6 +69,16 @@ export class ShopWindow extends GameWindow {
     if (this.manager?.isOpen(this)) this.render(true);
   }
 
+  /** The share of the price paid for a sale changed in the System settings. */
+  setSellRate(sellRate: number): void {
+    this.payload = { ...this.payload, sellRate };
+  }
+
+  /** The tab and the article chosen stay. */
+  override refreshContent(): void {
+    this.refresh();
+  }
+
   override onOpen(): void {
     this.setTitle(t('shop.title'));
     this.render(false);

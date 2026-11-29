@@ -20,7 +20,7 @@ import type { QuestJournalPayload } from './quests.js';
 import type { Direction } from './settings.js';
 
 /** Version of the wire protocol. Bumped whenever an event payload changes shape. */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 /** Events emitted by the server and received by the client. */
 export interface ServerToClientEvents {
@@ -68,6 +68,8 @@ export interface ServerToClientEvents {
    * resource manifest again, so that an event can show or play a file added after it connected.
    */
   resourcesChanged: () => void;
+  /** The System tab was saved or imported in the editor: the new names and settings replace those of `enterWorld`. */
+  systemUpdate: (system: SystemPayload) => void;
   /** Short notification for the player (item obtained, level up...); `key` is a translation key. */
   notify: (payload: { key: string; params?: Record<string, string | number>; icon?: number }) => void;
   /** Announcement of the staff shown in a window the player closes (see {@link AnnounceMode}). */
@@ -332,12 +334,27 @@ export interface MapChangePayload extends MapPayload {
   fade: number;
 }
 
+/**
+ * Names and settings of the System tab shown in game; `hp`, `mp`, `level` and `xp` are the names the creator
+ * gave them (System terms).
+ */
+export interface SystemPayload {
+  currencyName: string;
+  params: Record<ParamName, string>;
+  hp: string;
+  mp: string;
+  level: string;
+  xp: string;
+  bagSize: number;
+  sellRate: number;
+  guildCreationCost: number;
+}
+
 /** Payload of the `enterWorld` event. */
 export interface EnterWorldPayload extends MapPayload {
   character: PlayerCharacterInfo;
-  /** Game content shown by the interface (currency name...). */
-  /** System settings shown in game; `hp`, `mp`, `level` and `xp` are the names the creator gave them (System terms). */
-  system: { currencyName: string; params: Record<ParamName, string>; hp: string; mp: string; level: string; xp: string; bagSize: number; sellRate: number; guildCreationCost: number };
+  /** Game content shown by the interface (currency name...); sent again by `systemUpdate` when it changes. */
+  system: SystemPayload;
   /** Role of the account (the client shows the admin button only for admins; the server re-checks every action). */
   role: AccountRole;
 }

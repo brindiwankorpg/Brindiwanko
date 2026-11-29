@@ -11,7 +11,7 @@
  * zoom (automatic or chosen in the options) is an integer factor so pixel art
  * stays sharp, and image smoothing is disabled.
  */
-import type { EffectPayload, EnterWorldPayload, EventUpdate, MapChangePayload, MapPayload, MessagePayload, PlayerCharacterInfo } from '../shared/protocol.js';
+import type { EffectPayload, EnterWorldPayload, EventUpdate, MapChangePayload, MapPayload, MessagePayload, PlayerCharacterInfo, SystemPayload } from '../shared/protocol.js';
 import type { Direction } from '../shared/settings.js';
 import type { AssetStore } from './engine/assets.js';
 import { UiAudio } from './engine/audio.js';
@@ -179,7 +179,7 @@ export class Game implements MenuHost {
   private target: { kind: 'monster' | 'player'; id: number } | null = null;
   private sheet: SheetPayload | null = null;
   private friendNames: string[] = [];
-  private system: EnterWorldPayload['system'];
+  private system: SystemPayload;
   private currencyName: string;
   private character: PlayerCharacterInfo;
   private role: EnterWorldPayload['role'];
@@ -532,7 +532,7 @@ export class Game implements MenuHost {
 
   /** Name of a parameter (System terms). */
   private paramName(p: string): string {
-    return this.system.params[p as keyof EnterWorldPayload['system']['params']] || p.toUpperCase();
+    return this.system.params[p as ParamName] || p.toUpperCase();
   }
 
   private sheetHost() {
@@ -675,6 +675,18 @@ export class Game implements MenuHost {
       };
     }
     this.hud.setMenu(buttons);
+  }
+
+  /** New names and settings of the System tab, saved in the editor while this page is open. */
+  private applySystem(system: SystemPayload): void {
+    this.system = system;
+    this.currencyName = system.currencyName;
+    setGameTerms(system);
+    this.hud.refreshLabels();
+    this.hud.setPlayer(this.character);
+    this.menus.shop.setSellRate(system.sellRate);
+    this.windows.refreshOpen();
+    this.refreshHotbar();
   }
 
   private refreshLanguage(): void {
@@ -878,6 +890,7 @@ export class Game implements MenuHost {
       this.audio.play('ok');
     });
     let resourcesTimer = 0;
+    this.socket.on('systemUpdate', (system) => this.applySystem(system));
     this.socket.on('resourcesChanged', () => {
       // A file uploaded in the editor after this page loaded: an event may show or play it now.
       window.clearTimeout(resourcesTimer);

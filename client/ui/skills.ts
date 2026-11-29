@@ -50,6 +50,11 @@ export class SkillsWindow extends GameWindow {
     this.startPlacing(slot, label);
   }
 
+  /** A skill being placed on the hotbar stays chosen. */
+  override refreshContent(): void {
+    this.refresh();
+  }
+
   /** Refreshes the window if it is open (new skill, inventory change). */
   refresh(): void {
     if (this.manager?.isOpen(this) && !this.placing) this.render();

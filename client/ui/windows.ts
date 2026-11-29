@@ -192,6 +192,14 @@ export class GameWindow {
   /** Called when the window becomes visible (refresh contents). */
   onOpen(): void {}
 
+  /**
+   * The names or settings of the game changed while the window is open (System tab of the database): shows the
+   * new ones. By default as on opening; a window whose opening forgets a choice in progress overrides it.
+   */
+  refreshContent(): void {
+    this.onOpen();
+  }
+
   /** Called after the window was removed. */
   onClose(): void {}
 }
@@ -278,6 +286,11 @@ export class WindowManager {
   handleInput(input: Input): boolean {
     const top = this.stack.at(-1);
     return top ? top.handleInput(input) : false;
+  }
+
+  /** Shows new names and settings of the game in the open windows. */
+  refreshOpen(): void {
+    for (const w of this.stack) w.refreshContent();
   }
 
   /** Re-evaluates open windows when the layout mode changes (desktop / touch). */

@@ -33,6 +33,7 @@ import type {
   AnnounceMode,
   ClientToServerEvents,
   EnterWorldPayload,
+  SystemPayload,
   InterServerEvents,
   MapPayload,
   RemotePlayer,
@@ -433,7 +434,12 @@ export class World {
   /** The System settings changed (switch scopes...): re-read them and refresh every player's events. */
   systemChanged(): void {
     this.loadScopes();
-    for (const p of this.players.values()) this.refreshEvents(p);
+    // Currency, terms, bag size...: the game pages already open show the new ones at once.
+    const system = this.systemPayload();
+    for (const p of this.players.values()) {
+      p.socket.emit('systemUpdate', system);
+      this.refreshEvents(p);
+    }
     // The skill type names are part of the skills list.
     this.skillsContentChanged();
   }
@@ -741,22 +747,11 @@ export class World {
     p.hp = Math.min(p.hp, vitals.maxHp);
     p.mp = Math.min(p.mp, vitals.maxMp);
     this.setupEvents(p, runtime);
-    const terms = this.ctx.settings.peek('terms', DEFAULT_SETTINGS.terms);
     const payload: EnterWorldPayload = {
       ...this.mapPayload(p, runtime),
       character: { ...playerInfo(this.ctx, character), mapId, x, y, direction, ...this.maxVitals(p), hp: p.hp, mp: p.mp, guildTag: this.guilds.tagOf(p) },
       role: socket.data.role,
-      system: {
-        currencyName: this.currencyName(),
-        params: terms.params,
-        hp: terms.hp,
-        mp: terms.mp,
-        level: terms.level,
-        xp: terms.xp,
-        bagSize: this.ctx.settings.get('bagSize', DEFAULT_SETTINGS.bagSize),
-        sellRate: this.ctx.settings.get('sellRate', DEFAULT_SETTINGS.sellRate),
-        guildCreationCost: this.ctx.settings.get('guildCreationCost', DEFAULT_SETTINGS.guildCreationCost),
-      },
+      system: this.systemPayload(),
     };
     this.enterRoom(p);
     return payload;
@@ -877,6 +872,22 @@ export class World {
   /** Currency name from the System settings. */
   currencyName(): string {
     return this.ctx.settings.get('currencyName', DEFAULT_SETTINGS.currencyName);
+  }
+
+  /** Names and settings of the System tab shown in game (on entering the world, and after each change). */
+  private systemPayload(): SystemPayload {
+    const terms = this.ctx.settings.peek('terms', DEFAULT_SETTINGS.terms);
+    return {
+      currencyName: this.currencyName(),
+      params: terms.params,
+      hp: terms.hp,
+      mp: terms.mp,
+      level: terms.level,
+      xp: terms.xp,
+      bagSize: this.ctx.settings.get('bagSize', DEFAULT_SETTINGS.bagSize),
+      sellRate: this.ctx.settings.get('sellRate', DEFAULT_SETTINGS.sellRate),
+      guildCreationCost: this.ctx.settings.get('guildCreationCost', DEFAULT_SETTINGS.guildCreationCost),
+    };
   }
 
   /** Marks a player as busy (or free) during a non-parallel event and notifies the client. */

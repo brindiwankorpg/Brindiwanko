@@ -3,14 +3,17 @@
  * on a new database (2026-11-29): the language selector of a page shown after a refused form, which led to a
  * "page does not exist" (404), and in the resource manager the folder named by its technical identifier after
  * an upload and the "?×?" size shown for every sound; then, in the map properties, the music and ambience
- * lists squeezed by their "Listen" button until the chosen name was cut.
+ * lists squeezed by their "Listen" button until the chosen name was cut. Also the names and settings of the
+ * System tab, which the players already in game kept seeing until they reloaded their page.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
+import { io as connect, type Socket } from 'socket.io-client';
 import { resourceMeta, uploadedLine } from '../client/editor/resources-dialog.js';
 import { setLocale } from '../client/i18n.js';
+import type { ClientToServerEvents, ServerToClientEvents, SystemPayload } from '../shared/protocol.js';
 import { RESOURCE_KINDS } from '../shared/resource-formats.js';
 import { PATHS } from '../server/paths.js';
 import { startTestServer, TestClient, type TestServer } from './helpers/server.js';
@@ -120,4 +123,42 @@ test('the list of sounds keeps room for the chosen name: "Listen" goes under it 
   assert.match(rule('.with-listen'), /flex-wrap: wrap/, 'the button may move under the list');
   const basis = /flex: 1 1 (\d+)px/.exec(rule('.with-listen select'))?.[1];
   assert.ok(Number(basis) >= 120, 'the list keeps a readable width');
+});
+
+/** Enters the game with a new account and keeps the System settings the server sends afterwards. */
+async function enterGame(name: string) {
+  const client = await newAccount(name);
+  await client.post('/characters', { _csrf: await client.csrf('/characters/new'), name, classId: '1' });
+  const id = server.ctx.social.findByName(name)!.id;
+  await client.post(`/characters/${id}/play`, { _csrf: await client.csrf('/characters') });
+  const socket: Socket<ServerToClientEvents, ClientToServerEvents> = connect(server.url, { transports: ['websocket'], reconnection: false, extraHeaders: { cookie: client.cookieHeader() } });
+  const updates: SystemPayload[] = [];
+  socket.on('systemUpdate', (system) => updates.push(system));
+  const entered = await new Promise<SystemPayload>((resolve, reject) => {
+    socket.on('enterWorld', (payload) => resolve(payload.system));
+    socket.on('connect_error', reject);
+  });
+  return { client, socket, entered, updates };
+}
+
+test('saving the System tab sends the new names and settings to the players already in game', async () => {
+  const player = await enterGame('Shopper');
+  const account = server.ctx.accounts.findByUsername('Shopper')!;
+  server.ctx.accounts.setRole(account.id, 'admin');
+  const csrf = await player.client.csrf('/characters');
+  assert.notEqual(player.entered.currencyName, 'Crowns');
+  const save = await player.client.request('/api/editor/system', {
+    method: 'PUT',
+    headers: { 'x-csrf-token': csrf, 'content-type': 'application/json' },
+    body: JSON.stringify({ system: { currencyName: 'Crowns', bagSize: 60, sellRate: 25, guildCreationCost: 7, terms: { level: 'Rank', hp: 'Life', params: { atk: 'Might' } } } }),
+  });
+  assert.equal(save.status, 200);
+  for (let i = 0; i < 300 && player.updates.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
+  const update = player.updates.at(-1);
+  assert.ok(update, 'the player in game is told');
+  assert.deepEqual(
+    [update.currencyName, update.bagSize, update.sellRate, update.guildCreationCost, update.level, update.hp, update.params.atk],
+    ['Crowns', 60, 25, 7, 'Rank', 'Life', 'Might'],
+  );
+  player.socket.close();
 });

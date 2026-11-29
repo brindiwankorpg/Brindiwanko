@@ -65,6 +65,11 @@ export class StatusWindow extends GameWindow {
     this.render();
   }
 
+  /** The points of the draft stay. */
+  override refreshContent(): void {
+    this.refresh();
+  }
+
   /** Points of the draft. */
   private pendingCount(): number {
     return PARAMS.reduce((sum, p) => sum + this.pending[p], 0);
@@ -181,6 +186,11 @@ export class EquipmentWindow extends GameWindow {
     this.setTitle(t('equip.title'));
     this.slot = null;
     this.render();
+  }
+
+  /** The slot being changed stays chosen. */
+  override refreshContent(): void {
+    this.refresh();
   }
 
   override handleInput(input: Parameters<GameWindow['handleInput']>[0]): boolean {
