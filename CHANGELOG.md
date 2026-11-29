@@ -9,7 +9,7 @@
 #### Ce qui change dans Brindiwanko, de la version la plus récente à la plus ancienne
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-381%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-382%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 **🇫🇷 Français** &nbsp;·&nbsp; [🇬🇧 English version](#en-top) &nbsp;·&nbsp; [📖 README](README.md)
@@ -58,6 +58,7 @@
 - 💬 **Boîtes de dialogue en jeu** (signaler, jeter un objet, annonce) : de nouveau centrées sur un fond assombri pour tous les joueurs.
 - 🏰 **Tableau de bord** : chaque instance indique à qui elle appartient, par son nom.
 - 🎲 **Butin de raid** : la fenêtre « Besoin / Cupidité / Passer » se ferme quand le tirage est terminé.
+- 📊 **Fiche de personnage** : avec des points à répartir, les boutons « + » de la colonne de droite sont de nouveau visibles.
 
 ### ⚠️ Avant de mettre à jour
 
@@ -68,7 +69,7 @@
 <a id="fr-lot-6"></a>
 
 <details>
-<summary><b>🛠️ Lot 6 — Parcours complet « créateur puis joueur »</b> &nbsp;<sub>29/11/2026 · 8 anomalies corrigées · 381 tests</sub></summary>
+<summary><b>🛠️ Lot 6 — Parcours complet « créateur puis joueur »</b> &nbsp;<sub>29/11/2026 · 9 anomalies corrigées · 382 tests</sub></summary>
 
 <br />
 
@@ -117,9 +118,15 @@
 
 <sub>📁 `client/ui/social.ts`</sub>
 
+#### 📊 Fiche de personnage
+
+- **Boutons hors de la fenêtre** — dès qu'il restait des points à répartir, les deux colonnes de la fiche dépassaient sa largeur : sur ordinateur, les boutons « + » des PM max, de la défense, de la défense magique et de la chance étaient cachés derrière une barre de défilement horizontale. La fenêtre est plus large.
+
+<sub>📁 `client/styles/game.css`</sub>
+
 #### 🧪 Tests
 
-- `10` tests de régression. Suite portée à **381** tests.
+- `11` tests de régression. Suite portée à **382** tests.
 
 <sub>📁 `tests/creator-campaign-fixes.test.ts`</sub>
 
@@ -485,7 +492,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 #### What changes in Brindiwanko, from the newest release to the oldest
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-381%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-382%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 [🇫🇷 Version française](#fr-top) &nbsp;·&nbsp; **🇬🇧 English** &nbsp;·&nbsp; [📖 README](README.md#en-top)
@@ -534,6 +541,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 - 💬 **In-game dialogs** (report, discard an item, announcement): centred over a dimmed screen again for every player.
 - 🏰 **Dashboard**: each instance says whom it belongs to, by name.
 - 🎲 **Raid loot**: the "Need / Greed / Pass" window closes when the roll is over.
+- 📊 **Character sheet**: with points to spend, the "+" buttons of the right column show again.
 
 ### ⚠️ Before upgrading
 
@@ -544,7 +552,7 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 <a id="en-batch-6"></a>
 
 <details>
-<summary><b>🛠️ Batch 6 — Full "creator then player" run</b> &nbsp;<sub>2026-11-29 · 8 issues fixed · 381 tests</sub></summary>
+<summary><b>🛠️ Batch 6 — Full "creator then player" run</b> &nbsp;<sub>2026-11-29 · 9 issues fixed · 382 tests</sub></summary>
 
 <br />
 
@@ -593,9 +601,15 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 
 <sub>📁 `client/ui/social.ts`</sub>
 
+#### 📊 Character sheet
+
+- **Buttons out of the window** — as soon as points were left to spend, the two columns of the sheet were wider than the window: on a computer, the "+" buttons of max MP, defense, magic defense and luck were hidden behind a horizontal scroll bar. The window is wider.
+
+<sub>📁 `client/styles/game.css`</sub>
+
 #### 🧪 Tests
 
-- `10` regression tests. Suite raised to **381** tests.
+- `11` regression tests. Suite raised to **382** tests.
 
 <sub>📁 `tests/creator-campaign-fixes.test.ts`</sub>
 
