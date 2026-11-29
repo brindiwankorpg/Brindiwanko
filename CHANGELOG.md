@@ -68,6 +68,33 @@
 - ↔️ **Base de données en paysage** : la liste des fiches ne recouvre plus le formulaire.
 - 🌐 **Site en paysage** : le choix de la langue ne recouvre plus « Se déconnecter ».
 
+### 🐞 Les 20 bugs corrigés le 29/11/2026
+
+Trouvés pendant le parcours « créateur puis joueur », écrans de téléphone compris. Le détail de chacun est dans le [Lot 6](#fr-lot-6).
+
+| N° | Domaine | Bug corrigé |
+| :---: | :--- | :--- |
+| 1 | Pages du site | Changer de langue après un formulaire refusé menait à une page introuvable (404). |
+| 2 | Ressources | Après un envoi, le dossier du fichier était nommé par son identifiant technique (« se »). |
+| 3 | Ressources | La liste des fichiers affichait « ?×? » devant chaque son. |
+| 4 | Éditeur de cartes | Propriétés d'une carte : le nom de la musique et de l'ambiance choisies était coupé. |
+| 5 | Base de données | L'onglet Système et les Termes n'étaient pas transmis aux joueurs déjà connectés. |
+| 6 | Jeu | Les boîtes « Signaler », « Jeter » et les annonces s'affichaient sans mise en forme, dans un coin. |
+| 7 | Administration | Le propriétaire d'une instance était affiché par une clé interne (« p2 »). |
+| 8 | Raids | La fenêtre du tirage de butin restait ouverte après la fin du tirage. |
+| 9 | Jeu | Fiche de personnage : les boutons « + » de la colonne de droite étaient cachés. |
+| 10 | Base de données | Les quêtes et objets modifiés n'étaient pas transmis aux joueurs connectés. |
+| 11 | Création de personnage | La vignette de coiffure entourée n'était pas celle du personnage. |
+| 12 | Administration | Le panel affichait « 1 lignes » et « 1 minutes ». |
+| 13 | Pages du site | Écran tactile ou étroit : le libellé des boutons-liens restait collé en haut. |
+| 14 | Pages du site | Téléphone : la page des ressources graphiques débordait (620 px sur un écran de 390). |
+| 15 | Jeu | Fenêtre Guilde : le formulaire de fondation et les rangs s'affichaient sans mise en forme. |
+| 16 | Éditeur sur téléphone | Les noms des ressources étaient coupés (« !Objec… »). |
+| 17 | Éditeur sur téléphone | Les dossiers de ressources n'avaient plus de flèche d'ouverture. |
+| 18 | Éditeur sur téléphone | Un bouton « Fiches » restait affiché sur les onglets sans liste. |
+| 19 | Éditeur sur téléphone | En paysage, la liste des fiches recouvrait le formulaire de la base de données. |
+| 20 | Pages du site | En paysage, le choix de la langue recouvrait « Se déconnecter ». |
+
 ### ⚠️ Avant de mettre à jour
 
 - Rien à faire : les pages de jeu déjà ouvertes se rechargent toutes seules (le protocole réseau passe en `v6`).
@@ -599,6 +626,33 @@ La bêta 2 a été préparée en 4 lots de corrections, du plus récent au plus 
 - 🗂️ **Editor on phones**: resource names stay whole, folder arrows are back, and no more "Entries" button on tabs without a list.
 - ↔️ **Database held sideways**: the list of entries no longer covers the form.
 - 🌐 **Site held sideways**: the language selector no longer covers "Log out".
+
+### 🐞 The 20 bugs fixed on 2026-11-29
+
+Found during the "creator then player" run, phone screens included. Each one is detailed in [Batch 6](#en-batch-6).
+
+| No. | Area | Fixed bug |
+| :---: | :--- | :--- |
+| 1 | Website pages | Switching language after a refused form led to a missing page (404). |
+| 2 | Resources | After an upload, the folder of the file was named by its technical identifier ("se"). |
+| 3 | Resources | The file list showed "?×?" before every sound. |
+| 4 | Map editor | Map properties: the name of the chosen music and ambience was cut off. |
+| 5 | Database | The System tab and the Terms were not sent to players already connected. |
+| 6 | Game | The "Report" and "Discard" boxes and announcements showed unstyled, in a corner. |
+| 7 | Administration | The owner of an instance was shown as an internal key ("p2"). |
+| 8 | Raids | The loot roll window stayed open after the roll was over. |
+| 9 | Game | Character sheet: the "+" buttons of the right column were hidden. |
+| 10 | Database | Edited quests and items were not sent to connected players. |
+| 11 | Character creation | The highlighted hairstyle thumbnail was not the character's. |
+| 12 | Administration | The panel said "1 lines" and "1 minutes". |
+| 13 | Website pages | Touch or narrow screen: the label of link buttons stayed stuck to the top. |
+| 14 | Website pages | Phone: the graphics page overflowed (620 px on a 390 px screen). |
+| 15 | Game | Guild window: the founding form and the ranks showed unstyled. |
+| 16 | Editor on phones | Resource names were cut off ("!Objec…"). |
+| 17 | Editor on phones | Resource folders had lost their opening arrow. |
+| 18 | Editor on phones | An "Entries" button stayed on tabs without a list. |
+| 19 | Editor on phones | In landscape, the list of entries covered the database form. |
+| 20 | Website pages | In landscape, the language selector covered "Log out". |
 
 ### ⚠️ Before upgrading
 
