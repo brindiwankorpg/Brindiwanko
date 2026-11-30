@@ -1542,7 +1542,17 @@
    "Technique"
   ],
   "startingGold": 50,
-  "statPointsPerLevel": 3,
+  "statPointsPerLevel": 4,
+  "statPointGains": {
+   "mhp": 10,
+   "mmp": 4,
+   "atk": 1,
+   "def": 1,
+   "mat": 1,
+   "mdf": 1,
+   "agi": 1,
+   "luk": 1
+  },
   "sellRate": 50,
   "bagSize": 48,
   "terms": {

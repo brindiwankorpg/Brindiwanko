@@ -413,7 +413,7 @@ test('a sale that would go past the most gold one can carry is refused, and noth
 
 test('a lower level takes back the parameter points beyond what it gives', async () => {
   const { socket, p, notes } = await play(await account('Grower'), 'Grandit');
-  const per = server.ctx.settings.get('statPointsPerLevel', 3);
+  const per = server.ctx.settings.get('statPointsPerLevel', 4);
   server.ctx.world.runner.setExp(p, 0, false, 5);
   for (let i = 0; i < 4 * per; i++) server.ctx.world.sheet.allocate(p, i % 2 ? 'atk' : 'def');
   assert.equal((p.allocated.atk ?? 0) + (p.allocated.def ?? 0), 4 * per);

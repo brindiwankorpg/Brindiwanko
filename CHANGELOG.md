@@ -9,7 +9,7 @@
 #### Ce qui change dans Brindiwanko, de la version la plus récente à la plus ancienne
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-393%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-395%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 **🇫🇷 Français** &nbsp;·&nbsp; [🇬🇧 English version](#en-top) &nbsp;·&nbsp; [📖 README](README.md)
@@ -26,12 +26,49 @@
 
 | | Version | Date | En une phrase |
 | :---: | :--- | :---: | :--- |
+| 🚧 | [**Non publié**](#fr-unreleased) | 30/11/2026 | Gains par point réparti réglables dans Système et réinitialisation automatique des points. |
 | ✅ | [**1.0.0-beta.2**](#fr-beta-2) | 29/11/2026 | Plus sûre et plus solide ; évènements, guildes et affichage sur téléphone corrigés. |
 | ✅ | [**1.0.0-beta.1**](#fr-beta-1) | 11/11/2026 | Première bêta du moteur et de son éditeur. |
 
-<sub>✅ publiée</sub>
+<sub>🚧 en cours · ✅ publiée</sub>
 
 </div>
+
+---
+
+<a id="fr-unreleased"></a>
+
+## 🚧 Non publié &nbsp;<sub>30/11/2026</sub>
+
+> Ajouts sur `main` depuis la bêta 2 du 29/11/2026.
+
+### ⭐ L'essentiel
+
+- 📊 **Gain par point réparti configurable** — dans **Base de données › Système** (panneau *Personnages*), chaque caractéristique dispose désormais de son propre bonus par point distribué (`statPointGains`, borné de `0` à `9 999`, défaut `PV +10`, `PM +4`, autres `+1`), et le défaut passe à `4` points par niveau (`statPointsPerLevel`). Mettre `0` désactive l'attribution de points sur cette caractéristique (boutons masqués côté client et allocation refusée côté serveur).
+- 🔄 **Réinitialisation automatique des points** — modifier *Points à répartir par niveau* (`statPointsPerLevel`) ou *Gain par point réparti* (`statPointGains`) dans l'onglet Système (ou par import JSON) remet atomiquement à zéro les points répartis de tous les personnages (connectés et hors ligne), notifie les joueurs en ligne et met aussitôt à jour leur fiche et leurs PV/PM max afin qu'ils puissent tout redistribuer.
+
+### ⚠️ Avant de mettre à jour
+
+- 💾 **Base de données compatible** avec la bêta 2 : `statPointGains` est initialisé automatiquement aux valeurs par défaut au démarrage.
+- 🔌 Les pages de jeu déjà ouvertes se rechargent toutes seules (le protocole réseau passe en `v7`).
+
+### 🆕 Nouveaux réglages
+
+| Réglage | Où | Par défaut | Rôle |
+| :--- | :--- | :---: | :--- |
+| `statPointGains` | Réglages système | `PV +10, PM +4, autres +1` | Bonus ajouté à chaque caractéristique pour 1 point réparti (`0` = désactivé). |
+| `statPointsPerLevel` | Réglages système | `4` *(avant : `3`)* | Points de caractéristiques gagnés à chaque niveau (nouvelles bases). |
+
+### 🔎 Tout le détail
+
+- **Données, schéma et protocole** — ajout de `statPointGains` dans `SystemSettings` / `DEFAULT_SETTINGS` / `SYSTEM_SETTING_KEYS`, bornes `min`/`max` optionnelles sur les champs `params` du schéma, ajout de `statPointGains` dans `SystemPayload` (`PROTOCOL_VERSION = 7`) et mise à jour de l'export de démo (`demo/database.json`).
+- **Serveur & persistance** — `playerStats()` lit `statPointGains` depuis les réglages ; `CharacterSheet.allocate()` refuse une caractéristique à `0` ; `ProgressionRepository.resetAllAllocated()` et `World.resetAllocatedPoints()` remettent à zéro les points répartis de tous les personnages dans la transaction de sauvegarde Système (uniquement si `statPointsPerLevel` ou `statPointGains` a changé) ; `World.systemChanged()` rafraîchit aussi les fiches et PV/PM max (`statsContentChanged()`).
+- **Éditeur, client & traductions** — grille *Gain par point réparti* ajoutée dans **Base de données › Système** (panneau *Personnages*), fenêtre Statut branchée sur `system.statPointGains` en direct (aperçu, infobulles, boutons `+X` masqués si `0`, reconnexion synchronisée via `applySystem()`), clés FR/EN ajoutées (`db.field.statPointGains`, `db.help.statPointGains`, `notify.points_reset`, aide `statPointsPerLevel` précisée).
+- **Tests** — `2` tests de bout en bout ajoutés dans `tests/database.test.ts` (validation/application des gains, blocage à `0`, réinitialisation en ligne et hors ligne). Suite portée à **395** tests.
+
+<sub>📁 `shared/character.ts` · `shared/settings.ts` · `shared/database-schema.ts` · `shared/protocol.ts` · `server/game/stats.ts` · `server/game/character-sheet.ts` · `server/game/world.ts` · `server/db/progression.ts` · `server/admin/database-routes.ts` · `client/editor/database-editor.ts` · `client/game.ts` · `client/ui/character.ts` · `locales/*.json` · `demo/database.json` · `tests/database.test.ts`</sub>
+
+<p align="right"><a href="#fr-top">⬆️ Haut de page</a></p>
 
 ---
 
@@ -529,7 +566,7 @@ La bêta 2 a été préparée en 6 lots de corrections, du plus récent au plus 
 #### What changes in Brindiwanko, from the newest release to the oldest
 
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-393%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-395%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 [🇫🇷 Version française](#fr-top) &nbsp;·&nbsp; **🇬🇧 English** &nbsp;·&nbsp; [📖 README](README.md#en-top)
@@ -546,12 +583,49 @@ La bêta 2 a été préparée en 6 lots de corrections, du plus récent au plus 
 
 | | Release | Date | In one sentence |
 | :---: | :--- | :---: | :--- |
+| 🚧 | [**Unreleased**](#en-unreleased) | 2026-11-30 | Configurable per-point stat gains in System settings and automatic point reset. |
 | ✅ | [**1.0.0-beta.2**](#en-beta-2) | 2026-11-29 | Safer and sturdier; events, guilds and phone layout fixed. |
 | ✅ | [**1.0.0-beta.1**](#en-beta-1) | 2026-11-11 | First beta of the engine and its editor. |
 
-<sub>✅ released</sub>
+<sub>🚧 in progress · ✅ released</sub>
 
 </div>
+
+---
+
+<a id="en-unreleased"></a>
+
+## 🚧 Unreleased &nbsp;<sub>2026-11-30</sub>
+
+> Additions on `main` since the beta 2 of 2026-11-29.
+
+### ⭐ Highlights
+
+- 📊 **Configurable stat point gains** — in **Database › System** (*Characters* panel), each stat now has its own bonus per distributed point (`statPointGains`, `0`–`9,999`, default `HP +10`, `MP +4`, others `+1`), and new databases now default to `4` points per level (`statPointsPerLevel`). Setting a stat to `0` disables putting points into it (controls hidden in the Status window and allocation refused by the server).
+- 🔄 **Automatic stat point reset** — changing *Points per level* (`statPointsPerLevel`) or *Gain per distributed point* (`statPointGains`) in the System tab (or via JSON import) atomically resets every character's distributed points (online and offline), notifies online players and updates their character sheet and max HP/MP live so everyone can redistribute their points right away.
+
+### ⚠️ Before upgrading
+
+- 💾 **Database compatible** with beta 2: `statPointGains` is initialised automatically with the default values at startup.
+- 🔌 Open game pages reload by themselves (the network protocol moves to `v7`).
+
+### 🆕 New settings
+
+| Setting | Where | Default | Purpose |
+| :--- | :--- | :---: | :--- |
+| `statPointGains` | System settings | `HP +10, MP +4, others +1` | Bonus added to each stat for 1 distributed point (`0` = disabled). |
+| `statPointsPerLevel` | System settings | `4` *(was `3`)* | Stat points gained at each level (new databases). |
+
+### 🔎 Full detail
+
+- **Data, schema & protocol** — added `statPointGains` to `SystemSettings` / `DEFAULT_SETTINGS` / `SYSTEM_SETTING_KEYS`, optional `min`/`max` bounds on `params` schema fields, `statPointGains` in `SystemPayload` (`PROTOCOL_VERSION = 7`) and refreshed `demo/database.json`.
+- **Server & persistence** — `playerStats()` reads `statPointGains` from settings; `CharacterSheet.allocate()` refuses 0-gain parameters; `ProgressionRepository.resetAllAllocated()` and `World.resetAllocatedPoints()` clear every character's distributed points in the System save transaction (only when `statPointsPerLevel` or `statPointGains` changed); `World.systemChanged()` also refreshes online character sheets and max HP/MP (`statsContentChanged()`).
+- **Editor, client & locales** — *Gain per distributed point* grid added to **Database › System** (*Characters* panel), Status window wired live to `system.statPointGains` (preview, tooltips, `+X` controls hidden when `0`, reconnect synced via `applySystem()`), EN/FR keys added (`db.field.statPointGains`, `db.help.statPointGains`, `notify.points_reset`, updated `statPointsPerLevel` help).
+- **Tests** — `2` end-to-end tests added in `tests/database.test.ts` (gain validation/application, 0-gain block, online and offline point reset). Suite raised to **395** tests.
+
+<sub>📁 `shared/character.ts` · `shared/settings.ts` · `shared/database-schema.ts` · `shared/protocol.ts` · `server/game/stats.ts` · `server/game/character-sheet.ts` · `server/game/world.ts` · `server/db/progression.ts` · `server/admin/database-routes.ts` · `client/editor/database-editor.ts` · `client/game.ts` · `client/ui/character.ts` · `locales/*.json` · `demo/database.json` · `tests/database.test.ts`</sub>
+
+<p align="right"><a href="#en-top">⬆️ Back to top</a></p>
 
 ---
 

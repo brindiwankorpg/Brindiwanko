@@ -106,7 +106,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   armorTypes: ['Aucun', 'Tissu', 'Cuir', 'Métal', 'Bouclier', 'Accessoire'],
   skillTypes: ['Aucun', 'Magie', 'Technique'],
   startingGold: 50,
-  statPointsPerLevel: 3,
+  statPointsPerLevel: 4,
   statPointGains: { ...POINT_GAIN },
   sellRate: 50,
   bagSize: 48,

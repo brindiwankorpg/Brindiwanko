@@ -134,9 +134,9 @@ test('criterion: pick up, buy, equip, sell — persistent, with parameters and r
 
   // Distribute points after a level up.
   world.runner.setExp(p, 30, false);
-  await until(() => (eve.sheet?.freePoints ?? 0) === 3);
+  await until(() => (eve.sheet?.freePoints ?? 0) === 4);
   eve.socket.emit('allocate', 'atk');
-  await until(() => eve.sheet!.freePoints === 2);
+  await until(() => eve.sheet!.freePoints === 3);
   assert.equal(eve.sheet!.allocated.atk, 1);
 
   // Sell: the sword back to the bag, then to Gaspard at half price.

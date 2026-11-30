@@ -6,7 +6,7 @@
 import type { EquipSlot, ParamName, ParamValues } from './database.js';
 
 /** Default parameter gained per distributed point (overridden by the `statPointGains` System setting). */
-export const POINT_GAIN: Record<ParamName, number> = { mhp: 5, mmp: 5, atk: 1, def: 1, mat: 1, mdf: 1, agi: 1, luk: 1 };
+export const POINT_GAIN: Record<ParamName, number> = { mhp: 10, mmp: 4, atk: 1, def: 1, mat: 1, mdf: 1, agi: 1, luk: 1 };
 
 /**
  * Points still to distribute.

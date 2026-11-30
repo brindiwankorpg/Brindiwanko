@@ -10,7 +10,9 @@ import { io as connect, type Socket } from 'socket.io-client';
 import { SchemaError, defaultRecord, findMissingRef, normalizeRecord } from '../shared/database-schema.js';
 import { expForLevel, type ItemData } from '../shared/database.js';
 import { Cmd, Priority, Trigger, createPage } from '../shared/events.js';
-import type { ClientToServerEvents, EnterWorldPayload, InventoryPayload, ServerToClientEvents } from '../shared/protocol.js';
+import type { SheetPayload } from '../shared/character.js';
+import type { ClientToServerEvents, EnterWorldPayload, InventoryPayload, ServerToClientEvents, SystemPayload } from '../shared/protocol.js';
+import type { SystemSettings } from '../shared/settings.js';
 import { DEMO_MAPS } from '../server/db/demo-map.js';
 import { seed } from '../server/db/seed.js';
 import { importDatabase, planDatabase } from '../server/importers/database.js';
@@ -749,4 +751,119 @@ test('external database files are imported under new ids with references remappe
   assert.equal(bard.params.atk.base, 11);
   assert.equal(bard.learnings[0]!.skillId, skill.id);
   assert.ok(warnings.some((w) => w.key === 'import.warning.enemy_sprite'));
+});
+
+test('stat point gains in System settings are validated, applied to parameters, and block 0-gain stats', async () => {
+  const before = (await admin.api<{ system: SystemSettings }>('GET', '/system')).body.system;
+  assert.equal(before.statPointsPerLevel, 4);
+  assert.deepEqual(before.statPointGains, { mhp: 10, mmp: 4, atk: 1, def: 1, mat: 1, mdf: 1, agi: 1, luk: 1 });
+  const saved = await admin.api<{ system: SystemSettings }>('PUT', '/system', {
+    system: {
+      statPointGains: { mhp: 15, mmp: 8, atk: 4, def: -5, mat: 'bad', mdf: 2, agi: 99_999, luk: 0 },
+    },
+  });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.body.system.statPointGains, { mhp: 15, mmp: 8, atk: 4, def: 0, mat: 1, mdf: 2, agi: 9999, luk: 0 });
+  const { client } = await account('GainsTester');
+  const { socket, payload } = await enter(client, 'GainsHero');
+  let sheet: SheetPayload | null = null;
+  socket.on('sheet', (s) => (sheet = s));
+  try {
+    assert.deepEqual(payload.system.statPointGains, saved.body.system.statPointGains);
+    const p = server.ctx.world.player(payload.character.id)!;
+    server.ctx.world.runner.setExp(p, 0, false, 2);
+    for (let i = 0; i < 100 && (!sheet || (sheet as SheetPayload).freePoints < 4); i++) await wait(10);
+    const baseAtk = sheet!.params.atk;
+    const baseMhp = sheet!.params.mhp;
+    const free = sheet!.freePoints;
+
+    socket.emit('allocate', 'atk');
+    for (let i = 0; i < 100 && sheet!.allocated.atk !== 1; i++) await wait(10);
+    assert.equal(sheet!.params.atk, baseAtk + 4, 'attack uses the configured +4 gain');
+
+    socket.emit('allocate', 'mhp');
+    for (let i = 0; i < 100 && sheet!.allocated.mhp !== 1; i++) await wait(10);
+    assert.equal(sheet!.params.mhp, baseMhp + 15, 'max HP uses the configured +15 gain');
+    assert.equal(server.ctx.world.maxVitals(p).maxHp, baseMhp + 15);
+
+    // A stat whose gain is 0 refuses allocation instead of wasting a point.
+    socket.emit('allocate', 'luk');
+    await wait(80);
+    assert.equal(sheet!.allocated.luk, undefined);
+    assert.equal(sheet!.freePoints, free - 2);
+  } finally {
+    socket.close();
+    assert.equal((await admin.api('PUT', '/system', { system: { statPointGains: before.statPointGains } })).status, 200);
+  }
+});
+
+test('changing points per level or stat point gains resets every character’s distributed points, online and offline', async () => {
+  const before = (await admin.api<{ system: SystemSettings }>('GET', '/system')).body.system;
+  const onlineAcc = await account('ResetOnline');
+  const offlineAcc = await account('ResetOffline');
+  const online = await enter(onlineAcc.client, 'EnLigne');
+  const offline = await enter(offlineAcc.client, 'HorsLigne');
+  let sheet: SheetPayload | null = null;
+  const notes: string[] = [];
+  const updates: SystemPayload[] = [];
+  online.socket.on('sheet', (s) => (sheet = s));
+  online.socket.on('notify', (n) => notes.push(n.key));
+  online.socket.on('systemUpdate', (s) => updates.push(s));
+  try {
+    const pOnline = server.ctx.world.player(online.payload.character.id)!;
+    const pOffline = server.ctx.world.player(offline.payload.character.id)!;
+    const offlineId = pOffline.characterId;
+    server.ctx.world.runner.setExp(pOnline, 0, false, 3);
+    server.ctx.world.runner.setExp(pOffline, 0, false, 3);
+    server.ctx.world.sheet.allocate(pOnline, 'atk');
+    server.ctx.world.sheet.allocate(pOnline, 'mhp');
+    server.ctx.world.sheet.allocate(pOffline, 'def');
+    server.ctx.world.sheet.allocate(pOffline, 'mhp');
+    // Disconnect the offline character and wait for its session to close.
+    offline.socket.close();
+    for (let i = 0; i < 100 && server.ctx.world.isLive(pOffline); i++) await wait(10);
+    assert.deepEqual(server.ctx.progression.allocated(offlineId), { def: 1, mhp: 1 });
+
+    // Changing an unrelated System setting does NOT reset points.
+    assert.equal((await admin.api('PUT', '/system', { system: { currencyName: 'Pièces' } })).status, 200);
+    assert.deepEqual(pOnline.allocated, { atk: 1, mhp: 1 });
+    assert.deepEqual(server.ctx.progression.allocated(offlineId), { def: 1, mhp: 1 });
+
+    // Increasing points per level resets both online and offline characters and pushes all new free points live.
+    notes.length = 0;
+    assert.equal((await admin.api('PUT', '/system', { system: { statPointsPerLevel: 5 } })).status, 200);
+    for (let i = 0; i < 100 && (!sheet || (sheet as SheetPayload).freePoints !== 10); i++) await wait(10);
+    assert.deepEqual(pOnline.allocated, {});
+    assert.deepEqual(sheet!.allocated, {});
+    assert.equal(sheet!.freePoints, 10, 'level 3 × 5 points/level = 10 free points immediately');
+    assert.ok(notes.includes('notify.points_reset'));
+    assert.deepEqual(server.ctx.progression.allocated(pOnline.characterId), {});
+    assert.deepEqual(server.ctx.progression.allocated(offlineId), {}, 'offline character reset in SQLite too');
+
+    // Redistribute, then change statPointGains: resets again and applies the new gain live.
+    const baseAtk = sheet!.params.atk;
+    server.ctx.world.sheet.allocate(pOnline, 'atk');
+    server.ctx.world.sheet.allocate(pOnline, 'atk');
+    assert.deepEqual(pOnline.allocated, { atk: 2 });
+    notes.length = 0;
+    updates.length = 0;
+    assert.equal((await admin.api('PUT', '/system', { system: { statPointGains: { ...before.statPointGains, atk: 3 } } })).status, 200);
+    for (let i = 0; i < 100 && updates.length === 0; i++) await wait(10);
+    for (let i = 0; i < 100 && Object.keys(sheet!.allocated).length > 0; i++) await wait(10);
+    assert.equal(updates.at(-1)!.statPointGains.atk, 3);
+    assert.ok(notes.includes('notify.points_reset'));
+    assert.equal(sheet!.freePoints, 10);
+    assert.equal(sheet!.params.atk, baseAtk);
+
+    online.socket.emit('allocate', 'atk');
+    for (let i = 0; i < 100 && sheet!.allocated.atk !== 1; i++) await wait(10);
+    assert.equal(sheet!.params.atk, baseAtk + 3, 'redistributed point uses the new +3 gain');
+  } finally {
+    online.socket.close();
+    offline.socket.close();
+    assert.equal(
+      (await admin.api('PUT', '/system', { system: { currencyName: before.currencyName, statPointsPerLevel: before.statPointsPerLevel, statPointGains: before.statPointGains } })).status,
+      200,
+    );
+  }
 });

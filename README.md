@@ -13,7 +13,7 @@
   [![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
   [![Socket.io](https://img.shields.io/badge/Socket.io-4.x-0f172a?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
   [![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2B%20better--sqlite3-0369a1?style=for-the-badge&logo=sqlite&logoColor=white)](https://github.com/WiseLibs/better-sqlite3)
-  [![Tests](https://img.shields.io/badge/tests-393%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+  [![Tests](https://img.shields.io/badge/tests-395%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
   [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
   <br />
@@ -37,7 +37,7 @@
 
 > [!TIP]
 > 🎉 **La bêta 2 est disponible !** &nbsp;`1.0.0-beta.2` · 29/11/2026
-> Sécurité durcie, serveur plus robuste, fin de la duplication d'objets à la déconnexion, questions sans réponse annulées au lieu d'être validées, rangs de guilde traduits, déplacements fluides des autres joueurs, changements de l'éditeur visibles en direct, meilleur affichage sur téléphone et guides d'installation complets, le tout vérifié par **393 tests**.
+> Sécurité durcie, serveur plus robuste, fin de la duplication d'objets à la déconnexion, questions sans réponse annulées au lieu d'être validées, rangs de guilde traduits, déplacements fluides des autres joueurs, changements de l'éditeur visibles en direct, meilleur affichage sur téléphone et guides d'installation complets, le tout vérifié par **395 tests**.
 > ⚠️ Venant de la bêta 1 ? Le schéma de la base a changé : repartez d'une base neuve.
 > 👉 [Télécharger la bêta 2](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-beta.2) · [Les nouveautés](#fr-changelog) · [Le journal complet](CHANGELOG.md#fr-beta-2)
 
@@ -47,7 +47,7 @@
 
 > [!NOTE]
 > **Un projet conçu par IA & validé par l'humain**  
-> L'ensemble du code (serveur, client, éditeur, générateurs SVG et tests) est rédigé par intelligence artificielle sous direction technique et créative humaine, puis éprouvé par **393 tests automatisés** (`npm test`), un banc de charge multi-clients et des campagnes de jeu en navigateur. Comme pour tout logiciel, une relecture et des essais en pré-production sont recommandés avant ouverture publique.
+> L'ensemble du code (serveur, client, éditeur, générateurs SVG et tests) est rédigé par intelligence artificielle sous direction technique et créative humaine, puis éprouvé par **395 tests automatisés** (`npm test`), un banc de charge multi-clients et des campagnes de jeu en navigateur. Comme pour tout logiciel, une relecture et des essais en pré-production sont recommandés avant ouverture publique.
 
 ---
 
@@ -90,7 +90,7 @@ Brindiwanko/
 ├── views/        # Gabarits EJS des pages web (authentification, personnages, compte, admin)
 ├── locales/      # Dictionnaires de traduction fr.json et en.json (2 399 clés)
 ├── scripts/      # Pipeline de build, serveur dev, load-test, export démo, vérifications CI
-└── tests/        # Suite de 393 tests automatisés (node --test)
+└── tests/        # Suite de 395 tests automatisés (node --test)
 ```
 
 </details>
@@ -347,7 +347,7 @@ Toutes les variables d'environnement sont optionnelles :
 ## 🧪 Tests & Assurance Qualité
 
 ```bash
-# Contrôles lexicaux, parité i18n (clés + {{placeholders}} + vues .ejs) et 393 tests
+# Contrôles lexicaux, parité i18n (clés + {{placeholders}} + vues .ejs) et 395 tests
 npm test
 
 # Vérification TypeScript stricte (serveur, client, outils)
@@ -642,7 +642,7 @@ La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la ver
 - 🧩 **Évènements & guildes :** un joueur qui se déconnecte, ou ouvre un autre onglet, en plein évènement n'en garde plus la moitié (fin de la duplication d'objets sur les coffres), une question laissée sans réponse est annulée au lieu d'être validée sur son premier choix, et les rangs de guilde par défaut suivent la langue du serveur.
 - 🔄 **En direct :** les autres joueurs et les monstres se déplacent de façon fluide ; les fichiers ajoutés, l'onglet Système, les quêtes et les objets modifiés parviennent aux joueurs déjà connectés sans recharger la page.
 - 📱 **Téléphone et écrans étroits :** plus de chevauchements dans le jeu, l'éditeur et les pages du site ; gestionnaire de ressources, base de données en paysage et fenêtre Guilde lisibles.
-- 🧪 **Tests en navigateur :** 32 anomalies corrigées au fil de deux campagnes complètes, la suite passant à **393 tests**.
+- 🧪 **Tests en navigateur :** 32 anomalies corrigées au fil de deux campagnes complètes, la suite passant à **395 tests**.
 
 > [!IMPORTANT]
 > **Mise à jour depuis la bêta 1 :** le protocole de jeu passe en `v6` (les pages ouvertes se rechargent seules) et le schéma `001_init.sql` a changé : une base créée avec la bêta 1 est à recréer, et ses sauvegardes ne se restaurent plus.
@@ -675,7 +675,7 @@ La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la ver
   [![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
   [![Socket.io](https://img.shields.io/badge/Socket.io-4.x-0f172a?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
   [![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2B%20better--sqlite3-0369a1?style=for-the-badge&logo=sqlite&logoColor=white)](https://github.com/WiseLibs/better-sqlite3)
-  [![Tests](https://img.shields.io/badge/tests-393%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+  [![Tests](https://img.shields.io/badge/tests-395%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
   [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
   <br />
@@ -699,7 +699,7 @@ La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la ver
 
 > [!TIP]
 > 🎉 **Beta 2 is out!** &nbsp;`1.0.0-beta.2` · 2026-11-29
-> Hardened security, a sturdier server, no more item duplication on disconnection, unanswered questions cancelled instead of accepted, translated guild ranks, smooth movement of other players, editor changes shown live, a better phone layout and complete install guides, all checked by **393 tests**.
+> Hardened security, a sturdier server, no more item duplication on disconnection, unanswered questions cancelled instead of accepted, translated guild ranks, smooth movement of other players, editor changes shown live, a better phone layout and complete install guides, all checked by **395 tests**.
 > ⚠️ Coming from beta 1? The database schema changed: start from a fresh database.
 > 👉 [Download beta 2](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-beta.2) · [What's new](#en-changelog) · [Full changelog](CHANGELOG.md#en-beta-2)
 
@@ -709,7 +709,7 @@ La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la ver
 
 > [!NOTE]
 > **An AI-Engineered & Human-Validated Project**  
-> All source code (server, client, editor, SVG generators, and test suites) was authored by AI under human creative and technical direction, and validated by **393 automated tests** (`npm test`), a multi-client stress tester, and browser verification sessions. Review and stage-test before production rollouts; bug reports and PRs are always welcome.
+> All source code (server, client, editor, SVG generators, and test suites) was authored by AI under human creative and technical direction, and validated by **395 automated tests** (`npm test`), a multi-client stress tester, and browser verification sessions. Review and stage-test before production rollouts; bug reports and PRs are always welcome.
 
 ---
 
@@ -752,7 +752,7 @@ Brindiwanko/
 ├── views/        # EJS templates for account, auth, character, and admin pages
 ├── locales/      # Bilingual dictionaries en.json and fr.json (2,399 keys)
 ├── scripts/      # Build pipeline, dev watcher, load tester, demo export, CI checks
-└── tests/        # Automated suite of 393 tests (node --test)
+└── tests/        # Automated suite of 395 tests (node --test)
 ```
 
 </details>
@@ -1009,7 +1009,7 @@ All environment variables are optional:
 ## 🧪 Testing & Quality Assurance
 
 ```bash
-# Runs naming lint, i18n parity/placeholder/EJS checks, and all 393 tests
+# Runs naming lint, i18n parity/placeholder/EJS checks, and all 395 tests
 npm test
 
 # Strict TypeScript checks across server, client, and build tools
@@ -1306,7 +1306,7 @@ Beta **`1.0.0-beta.2`** is out since 2026-11-29 ([release page](https://github.c
 - 🧩 **Events & guilds:** a player who disconnects, or opens another tab, in the middle of an event no longer keeps half of it (no more item duplication on chests), an unanswered question is cancelled instead of being accepted with its first choice, and default guild ranks follow the server's language.
 - 🔄 **Live:** other players and monsters move smoothly; added files, the System tab and edited quests and items reach the players already connected without reloading the page.
 - 📱 **Phones and narrow screens:** nothing overlaps any more in the game, the editor and the website pages; the resource manager, the database held sideways and the Guild window are readable.
-- 🧪 **Browser testing:** 32 issues fixed over two full campaigns, the suite reaching **393 tests**.
+- 🧪 **Browser testing:** 32 issues fixed over two full campaigns, the suite reaching **395 tests**.
 
 > [!IMPORTANT]
 > **Upgrading from beta 1:** the game protocol moves to `v6` (open pages reload by themselves) and the `001_init.sql` schema changed: a database created with beta 1 must be recreated, and its backups can no longer be restored.
