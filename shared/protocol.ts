@@ -20,7 +20,7 @@ import type { QuestJournalPayload } from './quests.js';
 import type { Direction } from './settings.js';
 
 /** Version of the wire protocol. Bumped whenever an event payload changes shape. */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 /** Events emitted by the server and received by the client. */
 export interface ServerToClientEvents {
@@ -348,6 +348,7 @@ export interface SystemPayload {
   bagSize: number;
   sellRate: number;
   guildCreationCost: number;
+  statPointGains: ParamValues;
 }
 
 /** Payload of the `enterWorld` event. */

@@ -486,6 +486,7 @@ export class Game implements MenuHost {
    */
   async reenter(payload: EnterWorldPayload): Promise<void> {
     this.character = payload.character;
+    this.applySystem(payload.system);
     this.startedAt = Date.now();
     this.screenFaded = false;
     this.applyTint([0, 0, 0, 0], 0);
@@ -541,6 +542,7 @@ export class Game implements MenuHost {
       sheet: () => this.sheet,
       inventory: () => this.inventory,
       paramName: (p: string) => this.paramName(p),
+      pointGains: () => this.system.statPointGains,
       allocate: (p: ParamName) => this.socket.emit('allocate', p),
       equip: (slot: EquipSlot, id: number) => this.socket.emit('equip', slot, id),
       openEquipment: () => this.openEquipment(),

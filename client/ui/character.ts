@@ -12,7 +12,7 @@
  */
 import { drawCharacterFrame } from '../../shared/art/character.js';
 import { drawFace } from '../../shared/art/face.js';
-import { POINT_GAIN, type SheetPayload } from '../../shared/character.js';
+import type { SheetPayload } from '../../shared/character.js';
 import { EQUIP_SLOTS, PARAMS, type EquipSlot, type ParamName, type ParamValues } from '../../shared/database.js';
 import type { IconName } from '../../shared/icons.js';
 import type { InventoryEntry, InventoryPayload, PlayerCharacterInfo } from '../../shared/protocol.js';
@@ -27,6 +27,7 @@ export interface SheetHost {
   sheet(): SheetPayload | null;
   inventory(): InventoryPayload;
   paramName(param: string): string;
+  pointGains(): ParamValues;
   allocate(param: ParamName): void;
   equip(slot: EquipSlot, id: number): void;
   /** Opens the equipment window (from the character window). */
@@ -56,6 +57,8 @@ export class StatusWindow extends GameWindow {
    */
   refresh(): void {
     if (!this.manager?.isOpen(this)) return;
+    const gains = this.host.pointGains();
+    for (const p of PARAMS) if (gains[p] <= 0) this.pending[p] = 0;
     if (this.pendingCount() > (this.host.sheet()?.freePoints ?? 0)) this.pending = zero();
     this.render();
   }
@@ -109,21 +112,26 @@ export class StatusWindow extends GameWindow {
       ]),
     ]);
     const rows: HTMLElement[] = [];
+    const gains = this.host.pointGains();
+    const canAllocate = Boolean(sheet && sheet.freePoints > 0 && PARAMS.some((p) => gains[p] > 0));
     const draft = this.pendingCount();
     const left = sheet ? sheet.freePoints - draft : 0;
     if (sheet) {
       const equipBonus = zero();
       for (const e of Object.values(sheet.equipment)) if (e) for (const p of PARAMS) equipBonus[p] += e.params[p];
       for (const p of PARAMS) {
-        const points = (sheet.allocated[p] ?? 0) * POINT_GAIN[p];
+        const perPoint = gains[p];
+        const points = (sheet.allocated[p] ?? 0) * perPoint;
         const extra = [equipBonus[p] ? t('status.from_equipment', { value: signed(equipBonus[p]) }) : '', points ? t('status.from_points', { value: signed(points) }) : ''].filter(Boolean).join(' ');
-        const gain = this.pending[p] * POINT_GAIN[p];
+        const gain = this.pending[p] * perPoint;
         // What one point gives, and what the parameter does in a fight, in the tooltip of its name.
-        const help = `${tDynamic(`status.param_help.${p}`)} ${t('status.point_gain', { value: POINT_GAIN[p], param: this.host.paramName(p) })}`;
-        const controls = sheet.freePoints > 0
+        const help = perPoint > 0
+          ? `${tDynamic(`status.param_help.${p}`)} ${t('status.point_gain', { value: perPoint, param: this.host.paramName(p) })}`
+          : tDynamic(`status.param_help.${p}`);
+        const controls = sheet.freePoints > 0 && perPoint > 0
           ? el('span', { className: 'status-alloc' }, [
               el('button', { className: 'button small status-minus', text: '−', title: t('status.remove_point'), attrs: { type: 'button', 'aria-label': `${t('status.remove_point')} — ${this.host.paramName(p)}`, ...(this.pending[p] > 0 ? {} : { disabled: '' }) }, on: { click: () => this.change(p, -1) } }),
-              el('button', { className: 'button small status-plus', text: `+${POINT_GAIN[p]}`, title: t('status.add_point'), attrs: { type: 'button', 'aria-label': `${t('status.add_point')} — ${this.host.paramName(p)}`, ...(left > 0 ? {} : { disabled: '' }) }, on: { click: () => this.change(p, 1) } }),
+              el('button', { className: 'button small status-plus', text: `+${perPoint}`, title: t('status.add_point'), attrs: { type: 'button', 'aria-label': `${t('status.add_point')} — ${this.host.paramName(p)}`, ...(left > 0 ? {} : { disabled: '' }) }, on: { click: () => this.change(p, 1) } }),
             ])
           : null;
         rows.push(el('div', { className: 'status-param', title: help }, [
@@ -134,7 +142,7 @@ export class StatusWindow extends GameWindow {
         ]));
       }
     }
-    const pointsBar = sheet && sheet.freePoints > 0
+    const pointsBar = canAllocate
       ? el('div', { className: 'status-points' }, [
           el('span', { text: t('status.free_points', { points: left }) }),
           el('button', { className: 'button small primary', text: t('status.confirm_points', { count: draft }), attrs: { type: 'button', ...(draft > 0 ? {} : { disabled: '' }) }, on: { click: () => this.confirmPoints() } }),
@@ -144,7 +152,7 @@ export class StatusWindow extends GameWindow {
     this.body.replaceChildren(
       header,
       pointsBar,
-      sheet && sheet.freePoints > 0 ? el('p', { className: 'hint', text: t('status.points_help') }) : el('span'),
+      canAllocate ? el('p', { className: 'hint', text: t('status.points_help') }) : el('span'),
       el('div', { className: 'status-params' }, rows),
       el('div', { className: 'status-footer' }, [
         el('p', { className: 'status-gold' }, [icon('gold'), el('span', { text: String(c.gold) })]),
@@ -158,7 +166,7 @@ export class StatusWindow extends GameWindow {
     const sheet = this.host.sheet();
     if (!sheet) return;
     if (p === null) this.pending = zero();
-    else if (step > 0 && this.pendingCount() < sheet.freePoints) this.pending[p]++;
+    else if (step > 0 && this.host.pointGains()[p] > 0 && this.pendingCount() < sheet.freePoints) this.pending[p]++;
     else if (step < 0 && this.pending[p] > 0) this.pending[p]--;
     this.manager?.audio.play('cursor');
     this.render();

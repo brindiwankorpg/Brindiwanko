@@ -67,7 +67,7 @@ type FieldBase =
   | { key: string; type: 'switch'; allowNone?: boolean }
   /** Name of a base parameter (`mhp`, `atk`...); an unknown name is stored as `''` and reported on saving. */
   | { key: string; type: 'param' }
-  | { key: string; type: 'params' }
+  | { key: string; type: 'params'; min?: number; max?: number }
   | { key: string; type: 'curves' }
   | { key: string; type: 'group'; fields: Field[] }
   | { key: string; type: 'list'; fields: Field[]; max: number }
@@ -500,7 +500,7 @@ function normalizeField(field: Field, value: unknown, path: string): unknown {
     }
     case 'params': {
       const src = (value ?? {}) as Record<string, unknown>;
-      return Object.fromEntries(PARAMS.map((p) => [p, num(src[p] ?? 0, -9999, 99_999, true, `${path}.${p}`)]));
+      return Object.fromEntries(PARAMS.map((p) => [p, num(src[p] ?? 0, field.min ?? -9999, field.max ?? 99_999, true, `${path}.${p}`)]));
     }
     case 'curves': {
       const src = (value ?? {}) as Record<string, Partial<ParamCurve>>;

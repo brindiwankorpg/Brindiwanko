@@ -16,7 +16,7 @@
  */
 import { Router, type Response } from 'express';
 import { SchemaError, defaultRecord, findMissingRef, normalizeRecord } from '../../shared/database-schema.js';
-import { DATABASE_TYPES, PARAMS, type DatabaseType, type GameDataTypes } from '../../shared/database.js';
+import { DATABASE_TYPES, PARAMS, type DatabaseType, type GameDataTypes, type ParamValues } from '../../shared/database.js';
 import { isValidPosition } from '../../shared/map.js';
 import { quarantineList } from '../../shared/quarantine.js';
 import { canMove } from '../../shared/passability.js';
@@ -70,6 +70,7 @@ export function normalizeSystem(raw: Record<string, unknown>, current: SystemSet
   const start = (raw.startPosition ?? {}) as Partial<SystemSettings['startPosition']>;
   const terms = (raw.terms ?? {}) as Partial<Terms>;
   const params = (terms.params ?? {}) as Partial<Terms['params']>;
+  const pointGains = (typeof raw.statPointGains === 'object' && raw.statPointGains !== null ? raw.statPointGains : {}) as Partial<ParamValues>;
   return {
     gameTitle: text(raw.gameTitle, current.gameTitle),
     startPosition: {
@@ -92,6 +93,7 @@ export function normalizeSystem(raw: Record<string, unknown>, current: SystemSet
     skillTypes: names(raw.skillTypes, current.skillTypes),
     startingGold: int(raw.startingGold, current.startingGold, 0, 99_999_999),
     statPointsPerLevel: int(raw.statPointsPerLevel, current.statPointsPerLevel, 0, 20),
+    statPointGains: Object.fromEntries(PARAMS.map((p) => [p, int(pointGains[p], current.statPointGains?.[p] ?? DEFAULT_SETTINGS.statPointGains[p], 0, 9999)])) as ParamValues,
     sellRate: int(raw.sellRate, current.sellRate, 0, 100),
     bagSize: int(raw.bagSize, current.bagSize, 10, 200),
     terms: {
@@ -115,6 +117,13 @@ export function isValidStart(ctx: ServerContext, start: StartPosition): boolean 
   if (!map || !isValidPosition(map, start.x, start.y)) return false;
   const flags = ctx.gameData.get('tileset', map.tilesetId)?.flags ?? [];
   return ([2, 4, 6, 8] as const).some((d) => canMove(map, flags, start.x, start.y, d));
+}
+
+/** Tells whether a System save or import changed the number of points per level or what each point gives. */
+function pointRulesChanged(before: SystemSettings, after: Partial<SystemSettings>): boolean {
+  if (after.statPointsPerLevel !== undefined && after.statPointsPerLevel !== before.statPointsPerLevel) return true;
+  if (!after.statPointGains) return false;
+  return PARAMS.some((p) => after.statPointGains![p] !== before.statPointGains[p]);
 }
 
 /** Current System / Terms settings. */
@@ -290,9 +299,12 @@ export function databaseRouter(ctx: ServerContext): Router {
       fail(res, 400, 'error.db.invalid_start');
       return;
     }
+    const pointsReset = pointRulesChanged(current, values);
     ctx.db.transaction(() => {
       for (const [key, value] of Object.entries(values)) ctx.settings.set(key, value);
+      if (pointsReset) ctx.progression.resetAllAllocated();
     })();
+    if (pointsReset) ctx.world.resetAllocatedPoints();
     ctx.world.systemChanged();
     res.json({ system: readSystem(ctx) });
   });
@@ -396,15 +408,19 @@ export function databaseRouter(ctx: ServerContext): Router {
     })();
     ctx.world.ownedCopiesRemoved([...owners.characters], [...owners.guilds]);
     for (const [type, id] of dropped) ctx.world.recordDeleted(type, id);
+    let pointsReset = false;
     if (body.system) {
       const current = readSystem(ctx);
       const values = normalizeSystem(body.system, current);
       // A start position made for other maps is not taken: the current one stays.
       if (!isValidStart(ctx, values.startPosition!)) values.startPosition = current.startPosition;
+      pointsReset = pointRulesChanged(current, values);
       ctx.db.transaction(() => {
         for (const [key, value] of Object.entries(values)) ctx.settings.set(key, value);
+        if (pointsReset) ctx.progression.resetAllAllocated();
       })();
     }
+    if (pointsReset) ctx.world.resetAllocatedPoints();
     ctx.world.systemChanged();
     ctx.world.combat.enemiesChanged();
     ctx.world.statsContentChanged();

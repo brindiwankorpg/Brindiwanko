@@ -7,8 +7,8 @@
  * with the traits of their states. Traits also give hit / evasion /
  * critical bonuses, element rates and the element of normal attacks.
  */
-import { POINT_GAIN } from '../../shared/character.js';
 import { PARAMS, paramAt, zeroParams, type EnemyData, type ParamName, type ParamValues, type Trait } from '../../shared/database.js';
+import { DEFAULT_SETTINGS } from '../../shared/settings.js';
 import type { ServerContext } from '../context.js';
 
 /** Parameters and traits of a battler, ready for the combat formulas. */
@@ -58,7 +58,8 @@ export function playerStats(ctx: ServerContext, characterId: number, classId: nu
   const cls = ctx.gameData.get('class', classId);
   const params = classParams(ctx, classId, level);
   const traits: Trait[] = [...(cls?.traits ?? [])];
-  for (const p of PARAMS) params[p] += (allocated[p] ?? 0) * POINT_GAIN[p];
+  const gains = ctx.settings.peek('statPointGains', DEFAULT_SETTINGS.statPointGains);
+  for (const p of PARAMS) params[p] += (allocated[p] ?? 0) * (gains[p] ?? DEFAULT_SETTINGS.statPointGains[p]);
   let attackRange = 1;
   let attackAnimation = 0;
   for (const [slot, item] of ctx.progression.equipment(characterId)) {

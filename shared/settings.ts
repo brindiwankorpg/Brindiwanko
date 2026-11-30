@@ -6,7 +6,8 @@
  * title, currency, element names, terms...) are authored freely by the game
  * creator and are displayed as-is; the defaults are sample content.
  */
-import type { ParamName } from './database.js';
+import { POINT_GAIN } from './character.js';
+import type { ParamName, ParamValues } from './database.js';
 
 /** Facing direction using the engine's numeric-keypad convention: 2 down, 4 left, 6 right, 8 up. */
 export type Direction = 2 | 4 | 6 | 8;
@@ -74,6 +75,8 @@ export interface SystemSettings {
   startingGold: number;
   /** Parameter points given at each level up (0 = no distribution). */
   statPointsPerLevel: number;
+  /** Parameter gained per distributed stat point (0 = parameter cannot receive points). */
+  statPointGains: ParamValues;
   /** Price paid by shops for an item, in percent of its price. */
   sellRate: number;
   /** Number of different entries a bag can hold. */
@@ -104,6 +107,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   skillTypes: ['Aucun', 'Magie', 'Technique'],
   startingGold: 50,
   statPointsPerLevel: 3,
+  statPointGains: { ...POINT_GAIN },
   sellRate: 50,
   bagSize: 48,
   terms: {
@@ -120,7 +124,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
 /** Keys of the settings editable in the System tab. */
 export const SYSTEM_SETTING_KEYS = [
   'gameTitle', 'startPosition', 'currencyName', 'maxLevel', 'maxPartySize', 'maxRaidSize', 'instanceIdleMinutes', 'instanceLockMinutes', 'guildCreationCost', 'guildMaxMembers',
-  'elements', 'weaponTypes', 'armorTypes', 'skillTypes', 'startingGold', 'statPointsPerLevel', 'sellRate', 'bagSize', 'terms', 'switches', 'variables',
+  'elements', 'weaponTypes', 'armorTypes', 'skillTypes', 'startingGold', 'statPointsPerLevel', 'statPointGains', 'sellRate', 'bagSize', 'terms', 'switches', 'variables',
 ] as const;
 
 /** Automatic backups (administration panel): one a day at `hour` (server time), the last `keep` kept. */

@@ -398,6 +398,11 @@ export class ProgressionRepository {
     prepareCached(this.db, 'UPDATE characters SET allocated = ? WHERE id = ?').run(JSON.stringify(allocated), characterId);
   }
 
+  /** Clears every character's distributed parameter points (when point rules change in System settings). */
+  resetAllAllocated(): void {
+    prepareCached(this.db, "UPDATE characters SET allocated = '{}' WHERE allocated != '{}'").run();
+  }
+
   /** Stores the level and experience of a character. */
   setLevel(characterId: number, level: number, xp: number): void {
     this.stmts.levelSet.run(level, Math.max(0, Math.min(MAX_EXP, Math.floor(xp))), characterId);

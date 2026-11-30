@@ -25,6 +25,7 @@
  * events that look different.
  */
 import type { Server, Socket } from 'socket.io';
+import { PARAMS, type ParamValues } from '../../shared/database.js';
 import { Trigger } from '../../shared/events.js';
 import { deltaX, deltaY, isValidPosition, loopsHorizontally, loopsVertically } from '../../shared/map.js';
 import { isCounter, isDamageFloor, isLadder } from '../../shared/passability.js';
@@ -431,6 +432,18 @@ export class World {
     this.globalVariableIds = ids(this.ctx.settings.get<DataName[]>('variables', DEFAULT_SETTINGS.variables));
   }
 
+  /**
+   * Clears every online character's distributed parameter points in memory (after the database reset
+   * triggered by a change of points per level or point gains) and notifies those who had spent points.
+   */
+  resetAllocatedPoints(): void {
+    for (const p of this.players.values()) {
+      const hadPoints = Object.keys(p.allocated).length > 0;
+      p.allocated = {};
+      if (hadPoints && this.isLive(p)) p.socket.emit('notify', { key: 'notify.points_reset' });
+    }
+  }
+
   /** The System settings changed (switch scopes...): re-read them and refresh every player's events. */
   systemChanged(): void {
     this.loadScopes();
@@ -440,8 +453,9 @@ export class World {
       p.socket.emit('systemUpdate', system);
       this.refreshEvents(p);
     }
-    // The skill type names are part of the skills list.
+    // The skill type names are part of the skills list, and point gains / points per level affect character sheets.
     this.skillsContentChanged();
+    this.statsContentChanged();
   }
 
   /**
@@ -891,6 +905,8 @@ export class World {
   /** Names and settings of the System tab shown in game (on entering the world, and after each change). */
   private systemPayload(): SystemPayload {
     const terms = this.ctx.settings.peek('terms', DEFAULT_SETTINGS.terms);
+    const rawGains = this.ctx.settings.peek('statPointGains', DEFAULT_SETTINGS.statPointGains);
+    const statPointGains = Object.fromEntries(PARAMS.map((p) => [p, rawGains[p] ?? DEFAULT_SETTINGS.statPointGains[p]])) as ParamValues;
     return {
       currencyName: this.currencyName(),
       params: terms.params,
@@ -901,6 +917,7 @@ export class World {
       bagSize: this.ctx.settings.get('bagSize', DEFAULT_SETTINGS.bagSize),
       sellRate: this.ctx.settings.get('sellRate', DEFAULT_SETTINGS.sellRate),
       guildCreationCost: this.ctx.settings.get('guildCreationCost', DEFAULT_SETTINGS.guildCreationCost),
+      statPointGains,
     };
   }
 

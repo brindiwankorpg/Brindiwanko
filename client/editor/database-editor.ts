@@ -236,7 +236,7 @@ const PANELS: Partial<Record<string, Panel[]>> = {
   system: [
     { title: 'game', fields: ['gameTitle', 'currencyName', 'maxLevel'] },
     { title: 'economy', fields: ['startingGold', 'sellRate', 'guildCreationCost'] },
-    { title: 'characters', fields: ['statPointsPerLevel', 'bagSize'], side: true },
+    { title: 'characters', fields: ['statPointsPerLevel', 'bagSize', 'statPointGains'], side: true },
     { title: 'groups', fields: ['maxPartySize', 'maxRaidSize', 'instanceIdleMinutes', 'instanceLockMinutes', 'guildMaxMembers'], side: true },
     { title: 'start_position', fields: ['startPosition'], side: true },
   ],
@@ -996,8 +996,13 @@ class RecordForm {
       }
       case 'params': {
         const box = el('div', { className: 'param-grid' });
+        const bounds = {
+          ...(field.min !== undefined ? { min: String(field.min) } : {}),
+          ...(field.max !== undefined ? { max: String(field.max) } : {}),
+        };
         for (const p of PARAMS) {
-          const input = el('input', { attrs: { type: 'number', step: '1' } });
+          const input = el('input', { attrs: { type: 'number', step: '1', ...bounds } });
+          input.required = true;
           input.value = String((value as Record<string, number>)?.[p] ?? 0);
           input.addEventListener('input', () => this.change([...path, p], Number(input.value)));
           box.append(el('label', {}, [el('span', { text: this.paramName(p) }), input]));
@@ -1647,6 +1652,7 @@ export class DatabaseEditor {
             { key: 'currencyName', type: 'text', max: 30 },
             { key: 'startingGold', type: 'int', min: 0, max: 99_999_999 },
             { key: 'statPointsPerLevel', type: 'int', min: 0, max: 20 },
+            { key: 'statPointGains', type: 'params', min: 0, max: 9999 },
             { key: 'sellRate', type: 'int', min: 0, max: 100 },
             { key: 'bagSize', type: 'int', min: 10, max: 200 },
             { key: 'maxLevel', type: 'int', min: 1, max: 999 },

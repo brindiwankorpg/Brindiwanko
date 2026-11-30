@@ -163,6 +163,8 @@ export class CharacterSheet {
   /** Puts one free point in a parameter. */
   allocate(p: PlayerSession, param: ParamName): void {
     if (!PARAMS.includes(param)) return;
+    const gains = this.ctx.settings.peek('statPointGains', DEFAULT_SETTINGS.statPointGains);
+    if ((gains[param] ?? DEFAULT_SETTINGS.statPointGains[param]) <= 0) return;
     if (freePoints(p.level, this.setting('statPointsPerLevel'), p.allocated) < 1) return;
     p.allocated = { ...p.allocated, [param]: (p.allocated[param] ?? 0) + 1 };
     this.ctx.progression.setAllocated(p.characterId, p.allocated);
