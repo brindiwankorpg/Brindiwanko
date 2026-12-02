@@ -364,14 +364,14 @@ npm run load-test -- 80 15
 
 <a id="fr-deploiement"></a>
 
-## 🌐 Mettre son jeu en ligne sur un VPS (Guide pas à pas)
+## 🌐 Mettre votre jeu en ligne sur un VPS (guide pas à pas)
 
 > [!NOTE]
 > **Configuration VPS recommandée :** un **VPS Linux** (**Debian / Ubuntu** recommandé) avec **4 Go de RAM** et **au moins 2 vCore**, ainsi qu'un nom de domaine *(ex. `mondomaine.fr`)*.
 
 Pas besoin d'être administrateur système pour héberger Brindiwanko. Voici l'idée générale en deux phrases :
 
-- Ton jeu tourne **en privé à l'intérieur du VPS** (sur `127.0.0.1:3000`, fermé à Internet).
+- Votre jeu tourne **en privé à l'intérieur du VPS** (sur `127.0.0.1:3000`, inaccessible depuis Internet).
 - **Nginx** sert de porte d'entrée publique : il accueille les joueurs sur `https://mondomaine.fr`, gère le **cadenas HTTPS** gratuit (via Certbot) et transmet tout au jeu en coulisses.
 
 | Ce que tapent les joueurs | Porte d'entrée publique | Où tourne réellement le jeu |
@@ -384,7 +384,7 @@ Pas besoin d'être administrateur système pour héberger Brindiwanko. Voici l'i
 
 ### 🐧 Installer Node.js et `npm` via `nvm`
 
-Sur Ubuntu ou Debian, les dépôts `apt` par défaut proposent souvent une version de Node.js inférieure à `24`. **`nvm`** (Node Version Manager) permet d'installer **Node.js 26 LTS** et **`npm`** directement dans ton dossier utilisateur, sans privilèges `root` :
+Sur Ubuntu ou Debian, les dépôts `apt` par défaut proposent souvent une version de Node.js inférieure à `24`. **`nvm`** (Node Version Manager) permet d'installer **Node.js 26 LTS** et **`npm`** directement dans votre dossier utilisateur, sans privilèges `root` :
 
 ```bash
 # Télécharger et installer nvm :
@@ -402,26 +402,26 @@ npm -v  # Ex. "11.x.x"
 ```
 
 > [!NOTE]
-> **Utilisateurs avancés :** si tu maîtrises Linux et préfères une installation système de Node.js (`>= 24`) via `apt` *(par exemple avec les dépôts NodeSource)*, c'est tout à fait possible. Ce guide reste toutefois volontairement axé sur **`nvm`**, car c'est la méthode la plus simple pour obtenir immédiatement la bonne version sur un VPS sans modifier les paquets système.
+> **Utilisateurs avancés :** si vous maîtrisez Linux et préférez une installation système de Node.js (`>= 24`) via `apt` *(par exemple avec les dépôts NodeSource)*, c'est tout à fait possible. Ce guide reste toutefois volontairement axé sur **`nvm`**, car c'est la méthode la plus simple pour obtenir immédiatement la bonne version sur un VPS sans modifier les paquets système.
 
 ---
 
-### Étape 1 — Faire pointer ton nom de domaine vers l'IP du VPS
+### Étape 1 — Faire pointer votre nom de domaine vers l'IP du VPS
 
-Avant d'installer quoi que ce soit, il faut dire à Internet que `mondomaine.fr` correspond à ton serveur (VPS) :
+Avant d'installer quoi que ce soit, il faut indiquer à Internet que `mondomaine.fr` correspond à votre serveur (VPS) :
 
-1. Connecte-toi chez le fournisseur où tu as acheté ton nom de domaine (OVH, Namecheap, Gandi, Cloudflare…) et ouvre la rubrique **Zone DNS**.
-2. Crée un enregistrement de type **`A`** :
-   - **Nom / Hôte :** `@` *(ou laisse vide selon le site — cela correspond au domaine principal `mondomaine.fr`)*
-   - **Cible / IPv4 :** **l'adresse IP publique de ton VPS** *(là où le jeu va se lancer)*
-3. *(Optionnel, pour que `www.mondomaine.fr` fonctionne aussi)* Ajoute un second enregistrement **`A`** avec **Nom :** `www` et la **même adresse IP du VPS**.
-4. Attends quelques minutes que la modification soit prise en compte, puis connecte-toi en SSH sur ton VPS (Ubuntu ou Debian) pour vérifier et ouvrir les ports web du pare-feu :
+1. Connectez-vous chez le fournisseur où vous avez acheté votre nom de domaine (OVH, Namecheap, Gandi, Cloudflare…) et ouvrez la rubrique **Zone DNS**.
+2. Créez un enregistrement de type **`A`** :
+   - **Nom / Hôte :** `@` *(ou laissez vide, selon le site ; cela correspond au domaine principal `mondomaine.fr`)*
+   - **Cible / IPv4 :** **l'adresse IP publique de votre VPS** *(là où le jeu va tourner)*
+3. *(Facultatif, pour que `www.mondomaine.fr` fonctionne aussi)* Ajoutez un second enregistrement **`A`** avec **Nom :** `www` et la **même adresse IP du VPS**.
+4. Attendez quelques minutes que la modification soit prise en compte, puis connectez-vous en SSH à votre VPS (Ubuntu ou Debian) pour vérifier le domaine et ouvrir les ports web du pare-feu :
 
 ```bash
-# Doit afficher exactement l'adresse IP publique de ton VPS :
+# Doit afficher exactement l'adresse IP publique de votre VPS :
 dig +short mondomaine.fr
 
-# Si tu utilises le pare-feu UFW sur ton VPS, autorise le trafic web (ports 80 et 443) :
+# Si vous utilisez le pare-feu UFW sur votre VPS, autorisez le trafic web (ports 80 et 443) :
 sudo ufw allow 'Nginx Full'
 sudo ufw status
 ```
@@ -430,7 +430,7 @@ sudo ufw status
 
 ### Étape 2 — Télécharger, compiler et lancer Brindiwanko sur le VPS (`git clone` + `pm2`)
 
-Si tu lances le jeu avec un simple `npm start`, **il s'arrêtera dès que tu fermeras la fenêtre SSH**. On clone donc le projet sur le VPS, on le compile, puis on utilise **`pm2`** pour le garder allumé 24h/24 et le relancer automatiquement si le VPS redémarre.
+Si vous lancez le jeu avec un simple `npm start`, **il s'arrêtera dès que vous fermerez la fenêtre SSH**. On clone donc le projet sur le VPS, on le compile, puis on utilise **`pm2`** pour le garder allumé 24h/24 et le relancer automatiquement si le VPS redémarre.
 
 **1. Télécharger le projet sur le VPS (`git clone`) :**
 
@@ -447,11 +447,11 @@ npm install -g pm2
 ```
 
 > [!NOTE]
-> **Pourquoi sans `sudo` ?** Avec **`nvm`** *(la méthode suivie dans ce guide)*, Node.js et `npm` sont installés dans ton dossier utilisateur (`~/.nvm`) : **n'utilise surtout pas `sudo`**, sinon Linux renverra `sudo: npm: command not found`.
+> **Pourquoi sans `sudo` ?** Avec **`nvm`** *(la méthode suivie dans ce guide)*, Node.js et `npm` sont installés dans votre dossier utilisateur (`~/.nvm`) : **n'utilisez surtout pas `sudo`**, sinon Linux renverra `sudo: npm: command not found`.
 >
-> En revanche, si tu as installé Node.js `>= 24` au niveau système via **`apt`**, lance `sudo npm install -g pm2`.
+> En revanche, si vous avez installé Node.js `>= 24` au niveau système via **`apt`**, lancez `sudo npm install -g pm2`.
 
-**3. Compiler et démarrer le jeu en arrière-plan** *(remplace `mondomaine.fr` par ton vrai domaine)* :
+**3. Compiler et démarrer le jeu en arrière-plan** *(remplacez `mondomaine.fr` par votre vrai domaine)* :
 
 ```bash
 # Installer les paquets et compiler le jeu pour la production
@@ -462,28 +462,28 @@ NODE_ENV=production HOST=127.0.0.1 TRUST_PROXY=1 CONTENT_LANGUAGE=fr PUBLIC_URL=
 
 # Enregistrer le démarrage automatique au reboot du VPS
 pm2 startup
-# Après avoir saisi pm2 startup, copie-colle et exécute la commande indiquée dans le terminal, puis lance :
+# Après avoir saisi pm2 startup, copiez-collez et exécutez la commande indiquée dans le terminal, puis lancez :
 pm2 save
 ```
 
 > [!IMPORTANT]
 > **À retenir :**
 > - `HOST=127.0.0.1` garantit que personne ne peut contourner Nginx en tapant `http://IP_DU_VPS:3000`.
-> - N'utilise **jamais** l'option cluster (`-i`) de `pm2` : le monde du jeu doit vivre dans un seul processus.
-> - Évite de lancer le jeu en `root` si possible (crée un utilisateur Linux standard pour ton serveur).
+> - N'utilisez **jamais** l'option cluster (`-i`) de `pm2` : le monde du jeu doit vivre dans un seul processus.
+> - Évitez si possible de lancer le jeu en `root` (créez un utilisateur Linux standard pour votre serveur).
 
 ---
 
 ### Étape 3 — Installer Nginx (la porte d'entrée)
 
-1. Installe Nginx et ouvre un nouveau fichier de configuration pour ton domaine *(remplace `mondomaine.fr` partout par ton vrai domaine)* :
+1. Installez Nginx et ouvrez un nouveau fichier de configuration pour votre domaine *(remplacez `mondomaine.fr` partout par votre vrai domaine)* :
 
 ```bash
 sudo apt update && sudo apt install nginx -y
 sudo nano /etc/nginx/sites-available/mondomaine.fr
 ```
 
-2. Colle exactement ce texte dans l'éditeur *(si tu n'as pas créé le sous-domaine `www` à l'étape 1, enlève simplement `www.mondomaine.fr` sur la ligne `server_name`)* :
+2. Collez exactement ce texte dans l'éditeur *(si vous n'avez pas créé le sous-domaine `www` à l'étape 1, retirez simplement `www.mondomaine.fr` de la ligne `server_name`)* :
 
 ```nginx
 server {
@@ -507,9 +507,9 @@ server {
 }
 ```
 
-> 💡 **Pour enregistrer et quitter `nano` :** appuie sur <kbd>Ctrl</kbd>+<kbd>O</kbd>, puis <kbd>Entrée</kbd>, puis <kbd>Ctrl</kbd>+<kbd>X</kbd>.
+> 💡 **Pour enregistrer et quitter `nano` :** appuyez sur <kbd>Ctrl</kbd>+<kbd>O</kbd>, puis <kbd>Entrée</kbd>, puis <kbd>Ctrl</kbd>+<kbd>X</kbd>.
 
-3. Active ce fichier, teste que tout est bien écrit, puis recharge Nginx :
+3. Activez ce fichier, vérifiez qu'il ne contient pas d'erreur, puis rechargez Nginx :
 
 ```bash
 sudo ln -s /etc/nginx/sites-available/mondomaine.fr /etc/nginx/sites-enabled/
@@ -523,17 +523,17 @@ sudo systemctl reload nginx
 
 ### Étape 4 — Ajouter le cadenas HTTPS gratuitement (`Certbot`)
 
-Certbot va demander un certificat SSL gratuit à Let's Encrypt et modifier le fichier Nginx tout seul pour activer `https://` *(enlève `-d www.mondomaine.fr` si tu n'as pas configuré `www`)* :
+Certbot va demander un certificat SSL gratuit à Let's Encrypt et modifier lui-même le fichier Nginx pour activer `https://` *(retirez `-d www.mondomaine.fr` si vous n'avez pas configuré `www`)* :
 
 ```bash
 sudo apt install certbot python3-certbot-nginx -y
 sudo certbot --nginx --cert-name mondomaine.fr -d mondomaine.fr -d www.mondomaine.fr
 ```
 
-Pendant l'installation, réponds aux questions à l'écran :
-1. Entre ton **adresse e-mail** *(pour les alertes d'expiration)*.
-2. Accepte les conditions (`Y`) et valide la redirection automatique vers HTTPS.
-3. Vérifie que le renouvellement automatique fonctionne bien :
+Pendant l'installation, répondez aux questions affichées à l'écran :
+1. Saisissez votre **adresse e-mail** *(pour recevoir les alertes d'expiration)*.
+2. Acceptez les conditions (`Y`) et validez la redirection automatique vers HTTPS.
+3. Vérifiez ensuite que le renouvellement automatique fonctionne bien :
 
 ```bash
 sudo certbot renew --dry-run
@@ -541,30 +541,30 @@ sudo certbot renew --dry-run
 
 ---
 
-### Étape 5 — Créer ton premier compte Administrateur 🎉
+### Étape 5 — Créer votre premier compte administrateur 🎉
 
-1. Ouvre **`https://mondomaine.fr`** dans ton navigateur : le cadenas vert/sécurisé doit être présent et le jeu s'affiche !
-2. Clique sur **Créer un compte** *(le tout premier compte créé obtient automatiquement les droits d'administrateur)*.
-3. En production, un **code d'installation** est demandé la première fois : récupère-le dans les journaux du serveur avec :
+1. Ouvrez **`https://mondomaine.fr`** dans votre navigateur : le cadenas de connexion sécurisée doit apparaître, et le jeu s'affiche !
+2. Cliquez sur **Créer un compte** *(le tout premier compte créé obtient automatiquement les droits d'administrateur)*.
+3. En production, un **code d'installation** est demandé la première fois : récupérez-le dans les journaux du serveur avec :
 
 ```bash
 pm2 logs Brindiwanko --lines 30
 ```
 
-*(Tu peux aussi fixer ton propre code au lancement à l'étape 2 en ajoutant `SETUP_CODE=mon-code-secret` devant la commande `pm2 start`).*
+*(Vous pouvez aussi définir votre propre code dès l'étape 2, en ajoutant `SETUP_CODE=mon-code-secret` devant la commande `pm2 start`.)*
 
 <details>
-<summary>🩺 En cas de problème (blocages courants & solutions)</summary>
+<summary>🩺 En cas de problème (blocages courants et solutions)</summary>
 
-| Ce que tu vois | Ce qui se passe | Comment régler ça |
+| Ce que vous voyez | Ce qui se passe | Comment régler le problème |
 | :--- | :--- | :--- |
-| `sudo: npm: command not found` lors de l'installation de `pm2` | Node.js et `npm` ont été installés via `nvm` (dans `~/.nvm`, inaccessible à `sudo`). | Lance `npm install -g pm2` **sans `sudo`** *(réserve `sudo` aux installations système via `apt`)*. |
-| Page **`502 Bad Gateway`** | Nginx fonctionne, mais le jeu est arrêté ou plante au démarrage. | Lance `pm2 status` et `pm2 logs Brindiwanko` pour voir l'erreur, puis `pm2 restart Brindiwanko`. |
-| `dig +short mondomaine.fr` n'affiche pas l'IP du VPS | Le DNS n'est pas encore configuré ou pas encore propagé. | Vérifie ton enregistrement `A` chez ton registrar et patiente 5–15 min avant de lancer Certbot. |
-| `nginx -t` dit `No such file` | Un lien symbolique dans `/etc/nginx/sites-enabled/` pointe vers un fichier supprimé. | Supprime le lien cassé (`sudo rm /etc/nginx/sites-enabled/<nom>`) et refais `sudo ln -s ...`. |
-| `bind() to 0.0.0.0:80 failed` | Un autre serveur web (souvent **Apache2**) est déjà allumé sur le port `80`. | Trouve-le avec `sudo ss -tulpn \| grep :80` puis arrête Apache : `sudo systemctl stop apache2 && sudo systemctl disable apache2`. |
-| Certbot échoue sur `www` | Tu n'as pas mis d'enregistrement DNS pour `www.mondomaine.fr`. | Relance sans `www` : `sudo certbot --nginx --cert-name mondomaine.fr -d mondomaine.fr`. |
-| **`WebSocket ... code: 400`** dans le navigateur | Soit les en-têtes `Upgrade`/`Connection` manquent dans le bloc Nginx actif (port `443`), soit `PUBLIC_URL` ne correspond pas exactement à l'URL ouverte (`www` vs sans `www`, `http` vs `https`). | Vérifie `pm2 logs Brindiwanko` (affiche le détail du rejet) et `sudo nginx -T`, puis assure-toi que `Upgrade` + `Connection "upgrade"` sont présents sur le port `443` et que `PUBLIC_URL` correspond exactement à l'adresse du navigateur. |
+| `sudo: npm: command not found` lors de l'installation de `pm2` | Node.js et `npm` ont été installés via `nvm` (dans `~/.nvm`, inaccessible à `sudo`). | Lancez `npm install -g pm2` **sans `sudo`** *(réservez `sudo` aux installations système via `apt`)*. |
+| Page **`502 Bad Gateway`** | Nginx fonctionne, mais le jeu est arrêté ou plante au démarrage. | Lancez `pm2 status` et `pm2 logs Brindiwanko` pour voir l'erreur, puis `pm2 restart Brindiwanko`. |
+| `dig +short mondomaine.fr` n'affiche pas l'IP du VPS | Le DNS n'est pas encore configuré ou pas encore propagé. | Vérifiez votre enregistrement `A` chez votre registrar et patientez 5 à 15 min avant de lancer Certbot. |
+| `nginx -t` affiche `No such file` | Un lien symbolique dans `/etc/nginx/sites-enabled/` pointe vers un fichier supprimé. | Supprimez le lien cassé (`sudo rm /etc/nginx/sites-enabled/<nom>`) et refaites `sudo ln -s ...`. |
+| `bind() to 0.0.0.0:80 failed` | Un autre serveur web (souvent **Apache2**) occupe déjà le port `80`. | Trouvez-le avec `sudo ss -tulpn \| grep :80`, puis arrêtez Apache : `sudo systemctl stop apache2 && sudo systemctl disable apache2`. |
+| Certbot échoue sur `www` | Vous n'avez pas créé d'enregistrement DNS pour `www.mondomaine.fr`. | Relancez sans `www` : `sudo certbot --nginx --cert-name mondomaine.fr -d mondomaine.fr`. |
+| **`WebSocket ... code: 400`** dans le navigateur | Soit les en-têtes `Upgrade`/`Connection` manquent dans le bloc Nginx actif (port `443`), soit `PUBLIC_URL` ne correspond pas exactement à l'adresse ouverte (avec ou sans `www`, `http` ou `https`). | Consultez `pm2 logs Brindiwanko` (qui affiche le détail du rejet) et `sudo nginx -T`, puis assurez-vous que `Upgrade` et `Connection "upgrade"` sont présents sur le port `443` et que `PUBLIC_URL` correspond exactement à l'adresse affichée dans le navigateur. |
 
 </details>
 
@@ -633,25 +633,25 @@ pm2 restart Brindiwanko
 
 ## 📜 Nouveautés de la bêta 2
 
-La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la version](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-beta.2)). Historique détaillé dans [CHANGELOG.md](CHANGELOG.md#fr-beta-2). Principaux apports depuis `1.0.0-beta.1` :
+La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la version](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-beta.2)). L'historique détaillé se trouve dans le [CHANGELOG.md](CHANGELOG.md#fr-beta-2). Voici les principaux changements depuis la `1.0.0-beta.1` :
 
-- 🔒 **Sécurité & restauration à chaud :** vérification du mot de passe et du verrou `restoring` avant le buffering sur `POST /api/admin/restore`, `prepareRestore` asynchrone (Worker + `fs.promises.cp`), contrôle anti-chevauchement ZIP, durcissement SVG/sandbox/Socket.io (`Sec-Fetch-Site`) et libération des verrous d'édition au changement de mot de passe.
-- ⚡ **Performance, fiabilité & cycle de vie :** `11` index secondaires consolidés dans `001_init.sql`, cache `SettingsRepository`, requêtes unifiées sur l'annuaire des guildes, parsing JSON défensif, suppression atomique de compte par transaction SQLite, contrôle multi-onglets (`characterId`), nettoyage `AbortController`/`destroy()` côté client et validation `i18n:check` étendue.
-- 🗺️ **Combat & IA des régions :** confinement des monstres dans leur région en `idle` et fuite sur zone peinte, détection d'aggro à 1 case des bordures et retour maison au-delà de 2 cases hors zone *(boss à 1 case non bridés)*.
-- 🎮 **Ergonomie joueur & éditeur :** focus clavier rendu au clic carte, buffer d'action de `150 ms`, masquage des barres/chat pendant les dialogues actifs, bascule tactile dynamique sans `F5`, mémoire par onglet de la palette, boutons `+ Ajouter` ancrés, commandes d'évènement insérées dans l'ordre choisi et fenêtres retraduites après un changement de langue en jeu.
-- 🧩 **Évènements & guildes :** un joueur qui se déconnecte, ou ouvre un autre onglet, en plein évènement n'en garde plus la moitié (fin de la duplication d'objets sur les coffres), une question laissée sans réponse est annulée au lieu d'être validée sur son premier choix, et les rangs de guilde par défaut suivent la langue du serveur.
-- 🔄 **En direct :** les autres joueurs et les monstres se déplacent de façon fluide ; les fichiers ajoutés, l'onglet Système, les quêtes et les objets modifiés parviennent aux joueurs déjà connectés sans recharger la page.
-- 📱 **Téléphone et écrans étroits :** plus de chevauchements dans le jeu, l'éditeur et les pages du site ; gestionnaire de ressources, base de données en paysage et fenêtre Guilde lisibles.
-- 🧪 **Tests en navigateur :** 32 anomalies corrigées au fil de deux campagnes complètes, la suite passant à **395 tests**.
+- 🔒 **Sécurité et restauration sans interruption :** lors d'une restauration (`POST /api/admin/restore`), le mot de passe et le verrou `restoring` sont vérifiés avant même la réception du fichier, et la préparation (`prepareRestore`) se fait désormais en arrière-plan (Worker + `fs.promises.cp`). Les archives ZIP dont les fichiers se chevauchent sont refusées, les SVG, le bac à sable des scripts et les connexions Socket.io (`Sec-Fetch-Site`) sont mieux protégés, et un changement de mot de passe libère les verrous d'édition.
+- ⚡ **Performances, fiabilité et cycle de vie :** `11` index secondaires regroupés dans `001_init.sql`, mise en cache des réglages (`SettingsRepository`), requêtes unifiées pour l'annuaire des guildes, lecture du JSON plus tolérante aux erreurs, suppression d'un compte en une seule transaction SQLite, vérification du personnage (`characterId`) quand plusieurs onglets sont ouverts, meilleure libération des ressources côté client (`AbortController`, `destroy()`) et contrôle `i18n:check` plus complet.
+- 🗺️ **Combat et IA des monstres :** les monstres restent dans leur région, au repos (`idle`) comme en fuite ; ils repèrent les joueurs jusqu'à 1 case au-delà des bords de leur zone et rentrent chez eux s'ils s'en éloignent de plus de 2 cases *(les boss placés sur une seule case ne sont pas concernés)*.
+- 🎮 **Confort de jeu et d'édition :** un clic sur la carte rend la main au clavier ; une action demandée dans les `150 ms` qui précèdent la fin d'un pas est prise en compte ; les barres et la discussion se masquent pendant les dialogues ; le passage au mode tactile se fait en direct, sans `F5` ; la palette mémorise la sélection de chaque onglet ; les boutons `+ Ajouter` restent en place ; les commandes d'événement s'insèrent dans l'ordre choisi ; et les fenêtres se traduisent à nouveau après un changement de langue en jeu.
+- 🧩 **Événements et guildes :** un événement interrompu par une déconnexion ou par l'ouverture d'un autre onglet n'est plus appliqué à moitié (ce qui permettait de dupliquer des objets dans les coffres) ; une question laissée sans réponse est annulée au lieu de valider son premier choix ; et les rangs de guilde par défaut suivent la langue du serveur.
+- 🔄 **Tout en direct :** les autres joueurs et les monstres se déplacent de façon fluide ; les fichiers ajoutés ainsi que les modifications de l'onglet Système, des quêtes et des objets parviennent aux joueurs déjà connectés, sans qu'ils aient à recharger la page.
+- 📱 **Téléphones et écrans étroits :** plus aucun élément ne se chevauche dans le jeu, l'éditeur ou les pages du site ; le gestionnaire de ressources, la base de données en mode paysage et la fenêtre Guilde sont désormais lisibles.
+- 🧪 **Tests en navigateur :** deux campagnes de tests complètes ont permis de corriger 32 anomalies, et la suite compte désormais **395 tests**.
 
 > [!IMPORTANT]
-> **Mise à jour depuis la bêta 1 :** le protocole de jeu passe en `v6` (les pages ouvertes se rechargent seules) et le schéma `001_init.sql` a changé : une base créée avec la bêta 1 est à recréer, et ses sauvegardes ne se restaurent plus.
+> **Mise à jour depuis la bêta 1 :** le protocole de jeu passe en `v6` (les pages déjà ouvertes se rechargent d'elles-mêmes) et le schéma `001_init.sql` a changé. Une base créée avec la bêta 1 doit donc être recréée, et ses sauvegardes ne peuvent plus être restaurées.
 
 ---
 
 <div align="center">
 
-📄 Sous licence **[Apache 2.0](LICENSE)** &nbsp;·&nbsp; [⬆️ Haut de page (FR)](#fr-top) &nbsp;·&nbsp; [🇬🇧 English README](#en-top)
+📄 Publié sous licence **[Apache 2.0](LICENSE)** &nbsp;·&nbsp; [⬆️ Retour en haut de page](#fr-top) &nbsp;·&nbsp; [🇬🇧 English README](#en-top)
 
 </div>
 
@@ -680,7 +680,7 @@ La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la ver
 
   <br />
 
-  [🇫🇷 Lire en Français](#fr-top) &nbsp;·&nbsp; **🇬🇧 English**
+  [🇫🇷 Lire en français](#fr-top) &nbsp;·&nbsp; **🇬🇧 English**
 
   <br />
 
@@ -699,17 +699,17 @@ La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la ver
 
 > [!TIP]
 > 🎉 **Beta 2 is out!** &nbsp;`1.0.0-beta.2` · 2026-11-29
-> Hardened security, a sturdier server, no more item duplication on disconnection, unanswered questions cancelled instead of accepted, translated guild ranks, smooth movement of other players, editor changes shown live, a better phone layout and complete install guides, all checked by **395 tests**.
-> ⚠️ Coming from beta 1? The database schema changed: start from a fresh database.
+> What's inside: tighter security, a sturdier server, no more item duplication on disconnect, unanswered questions now cancelled instead of accepted, translated guild ranks, smooth movement for other players, editor changes visible live, a better layout on phones and complete installation guides. All of it is checked by **395 tests**.
+> ⚠️ Coming from beta 1? The database schema has changed: you need to start from a fresh database.
 > 👉 [Download beta 2](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-beta.2) · [What's new](#en-changelog) · [Full changelog](CHANGELOG.md#en-beta-2)
 
-> 🎮 **A living world in your browser:** design your maps, script your quests, place monsters… and players see changes go **live**, with zero page reloads.
+> 🎮 **A persistent world, right in your browser:** draw your maps, write your quests, place your monsters… and your players see every change **live**, without reloading the page.
 
-**Brindiwanko** packs everything needed to run a persistent online RPG inside **a single Node.js process** backed by **a single SQLite database**: tilemaps, scripted cutscenes, multi-step quests, real-time combat, parties, guilds, instanced dungeons, and raids — with no external database server to maintain.
+**Brindiwanko** brings together, in **a single Node.js process** backed by **a single SQLite database**, everything you need to run and manage a complete online world: tile maps, cutscenes, multi-step quests, real-time combat, parties, guilds, instanced dungeons and raids. There is no external database server to install or configure.
 
 > [!NOTE]
-> **An AI-Engineered & Human-Validated Project**  
-> All source code (server, client, editor, SVG generators, and test suites) was authored by AI under human creative and technical direction, and validated by **395 automated tests** (`npm test`), a multi-client stress tester, and browser verification sessions. Review and stage-test before production rollouts; bug reports and PRs are always welcome.
+> **Written by AI, validated by a human**  
+> All of the code (server, client, editor, SVG generators and tests) was written by an AI under human technical and creative direction. It is checked by **395 automated tests** (`npm test`), a load test that simulates many players connected at once, and test campaigns run in a real browser. As with any software, review the code and try it on a staging server before opening your game to the public. Bug reports and pull requests are always welcome.
 
 ---
 
@@ -717,20 +717,20 @@ La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la ver
 
 ## ✨ Highlights
 
-| Area | Capabilities |
+| Area | Main features |
 | :--- | :--- |
-| 🗺️ **Live World Editor** | Palettes A–E with per-tab selection memory, auto-layers, autotiles, dynamic shadows, region IDs, manual passability overrides, toroidal wrap-around maps, version snapshots, *"Test Map"* quick preview. |
-| 🧩 **Events & Cutscenes** | Conditional pages, flexible triggers (action, touch, autorun, parallel), visual command builder, fades, tints, flashes, camera shakes, pictures, weather, scrolling, timers. |
-| ⚔️ **Real-Time Combat** | Action battles directly on the map, custom skills & states, elemental affinities, critical strikes, region-confined monster AI, and configurable drop tables. |
-| 📜 **Quests & Progression** | Sequential steps, talk/kill/collect/reach/switch objectives, `!` and `?` map markers, rewards, chapters, and player quest journal. |
-| 🎒 **Character & Economy** | Allocatable stats, grid inventory, equipment slots, shops, resting inns, bank storage, automatic lock-down on knock-out or map change. |
-| 💬 **Social & Guilds** | All/Map/Party/Guild/Whisper/System chat channels, friends and ignore lists, secure player trades, emotes, guild ranks/permissions, bank vault, log, and generated crests. |
-| 🏰 **Dungeons & Raids** | Dynamic party instances, multi-phase raid bosses, party entrance readiness check, weekly lockouts, and dice-roll loot distribution. |
-| 👑 **Administration** | Live dashboard (CPU, event loop lag, instances), staff commands (`/kick`, `/mute`, `/ban`), GM tools, audit logs, scheduled backups, and schema-checked restores. |
-| 🎨 **100% Generated Art** | Tilesets, characters, facesets, monsters, bosses, icons, and window skins compiled as vector pixel art from `assets/generators/` (`npm run assets:build`) with zero external asset packs. |
-| 📱 **Mobile & Bilingual** | Virtual joystick, `A`/`B` touch controls, skill arc layout, automatic mobile/desktop adaptation, fullscreen PWA, software and content available in **English and French**. |
+| 🗺️ **Live world editor** | Palettes A to E that remember the selection on each tab, automatic layers, autotiles, dynamic shadows, regions, per-tile passability, toroidal maps that wrap around, version history and a *"Test the map"* button. |
+| 🧩 **Events & cutscenes** | Multi-page events with conditions, triggers (action, touch, autorun, parallel), a visual command editor, fades, tints, flashes, screen shakes, pictures, weather, camera scrolling and timers. |
+| ⚔️ **Real-time combat** | Fights right on the map, skills, status effects, elemental affinities, critical hits, monster AI that stays within its region, and configurable drop tables. |
+| 📜 **Quests & progression** | Sequential steps, varied objectives (talk, defeat, collect, reach a place, switch), `!` and `?` markers on the map, rewards, chapters and a quest journal. |
+| 🎒 **Character & economy** | Stat points to allocate, grid inventory, equipment slots, shops, inns and bank storage, which close automatically on knock-out or map change to prevent any item duplication. |
+| 💬 **Social & guilds** | Chat channels (World, Map, Party, Guild, System and private messages), friends and ignore lists, secure trades between players, emotes; guilds with ranks and permissions, a bank, a log and an automatically generated crest. |
+| 🏰 **Dungeons & raids** | Private instances for each party, multi-phase scripted bosses, an entrance check that the whole party is there, weekly lockouts and dice-roll loot. |
+| 👑 **Administration** | Live dashboard (CPU, event loop lag, instances), sanctions (`/kick`, `/mute`, `/ban`), game master tools, audit logs, automatic backups and verified restores. |
+| 🎨 **100% generated art** | Tilesets, characters, portraits, monsters, bosses, icons and window skins are generated as vector pixel art from `assets/generators/` (`npm run assets:build`): they are free to use and rely on no third-party asset pack. |
+| 📱 **Mobile & bilingual** | Virtual joystick, `A` and `B` buttons, skills laid out in an arc, automatic switch between mobile and desktop layouts, fullscreen web app (PWA); both the software and the content are available in **English and French**. |
 
-### 🏗️ Architecture Overview
+### 🏗️ Architecture overview
 
 ```mermaid
 flowchart LR
@@ -763,89 +763,89 @@ Brindiwanko/
 
 ## 📸 Screenshots
 
-> 💡 **Fully Responsive:** The entire interface (game, map editor, database, and event editor) adapts seamlessly to desktop, tablet, and mobile screens.
+> 💡 **Fully responsive:** the game, the map editor, the database and the event editor all adapt automatically to desktop, tablet and phone screens.
 
-### Authentication & Characters
+### Login & characters
 
-**Login (Desktop / Mobile)**
+**Login (desktop / mobile)**
 ![Login](docs/screenshots/pc/01-login.png)
-<img src="docs/screenshots/mobile/01-login-mobile.png" alt="Login mobile" width="260">
+<img src="docs/screenshots/mobile/01-login-mobile.png" alt="Login on mobile" width="260">
 
-**Register (Desktop / Mobile)**
-![Register](docs/screenshots/pc/02-register.png)
-<img src="docs/screenshots/mobile/02-register-mobile.png" alt="Register mobile" width="260">
+**Sign-up (desktop / mobile)**
+![Sign-up](docs/screenshots/pc/02-register.png)
+<img src="docs/screenshots/mobile/02-register-mobile.png" alt="Sign-up on mobile" width="260">
 
-**Character Creation (Desktop / Mobile)**
-![Character Creation](docs/screenshots/pc/03-character-creation.png)
-<img src="docs/screenshots/mobile/03-character-creation-mobile.png" alt="Character Creation mobile" width="260">
+**Character creation (desktop / mobile)**
+![Character creation](docs/screenshots/pc/03-character-creation.png)
+<img src="docs/screenshots/mobile/03-character-creation-mobile.png" alt="Character creation on mobile" width="260">
 
-**Character Selection (Desktop / Mobile)**
-![Character Selection](docs/screenshots/pc/04-character-selection.png)
-<img src="docs/screenshots/mobile/04-character-selection-mobile.png" alt="Character Selection mobile" width="260">
+**Character selection (desktop / mobile)**
+![Character selection](docs/screenshots/pc/04-character-selection.png)
+<img src="docs/screenshots/mobile/04-character-selection-mobile.png" alt="Character selection on mobile" width="260">
 
-### In-Game
+### In game
 
-**World & HUD (Desktop / Mobile)**
-![World and HUD](docs/screenshots/pc/05-ingame-world-hud.png)
-<img src="docs/screenshots/mobile/05-ingame-world-hud-mobile.png" alt="World and HUD mobile" width="260">
+**The world and the game interface (desktop / mobile)**
+![The world and the game interface](docs/screenshots/pc/05-ingame-world-hud.png)
+<img src="docs/screenshots/mobile/05-ingame-world-hud-mobile.png" alt="The world and the game interface on mobile" width="260">
 
-**Character Stats (Desktop / Mobile)**
-![Character Stats](docs/screenshots/pc/06-ingame-character-stats.png)
-<img src="docs/screenshots/mobile/06-ingame-character-stats-mobile.png" alt="Character Stats mobile" width="260">
+**Character stats (desktop / mobile)**
+![Character stats](docs/screenshots/pc/06-ingame-character-stats.png)
+<img src="docs/screenshots/mobile/06-ingame-character-stats-mobile.png" alt="Character stats on mobile" width="260">
 
-**NPC Dialogue (Desktop / Mobile)**
-![NPC Dialogue](docs/screenshots/pc/07-ingame-npc-dialogue.png)
-<img src="docs/screenshots/mobile/07-ingame-npc-dialogue-mobile.png" alt="NPC Dialogue mobile" width="260">
+**Talking to an NPC (desktop / mobile)**
+![Talking to an NPC](docs/screenshots/pc/07-ingame-npc-dialogue.png)
+<img src="docs/screenshots/mobile/07-ingame-npc-dialogue-mobile.png" alt="Talking to an NPC on mobile" width="260">
 
-### World Editor, Database & Events
+### World editor, database & events
 
-**Map Editor — Tiles (Desktop / Mobile)**
-![Map Editor - Tiles](docs/screenshots/pc/08-map-editor-tiles.png)
-<img src="docs/screenshots/mobile/08-map-editor-tiles-mobile.png" alt="Map Editor Tiles mobile" width="260">
+**Map editor: tiles (desktop / mobile)**
+![Map editor: tiles](docs/screenshots/pc/08-map-editor-tiles.png)
+<img src="docs/screenshots/mobile/08-map-editor-tiles-mobile.png" alt="Map editor, tiles, on mobile" width="260">
 
-**Map Editor — Events (Desktop / Mobile)**
-![Map Editor - Events](docs/screenshots/pc/09-map-editor-events.png)
-<img src="docs/screenshots/mobile/09-map-editor-events-mobile.png" alt="Map Editor Events mobile" width="260">
+**Map editor: events (desktop / mobile)**
+![Map editor: events](docs/screenshots/pc/09-map-editor-events.png)
+<img src="docs/screenshots/mobile/09-map-editor-events-mobile.png" alt="Map editor, events, on mobile" width="260">
 
-**Database — Items (Desktop / Mobile)**
-![Database - Items](docs/screenshots/pc/10-database-items.png)
-<img src="docs/screenshots/mobile/10-database-items-mobile.png" alt="Database Items mobile" width="260">
+**Database: items (desktop / mobile)**
+![Database: items](docs/screenshots/pc/10-database-items.png)
+<img src="docs/screenshots/mobile/10-database-items-mobile.png" alt="Database, items, on mobile" width="260">
 
-**Database — Enemies (Desktop / Mobile)**
-![Database - Enemies](docs/screenshots/pc/11-database-enemies.png)
-<img src="docs/screenshots/mobile/11-database-enemies-mobile.png" alt="Database Enemies mobile" width="260">
+**Database: enemies (desktop / mobile)**
+![Database: enemies](docs/screenshots/pc/11-database-enemies.png)
+<img src="docs/screenshots/mobile/11-database-enemies-mobile.png" alt="Database, enemies, on mobile" width="260">
 
-**Quick Event Editor (Desktop / Mobile)**
-![Quick Event Editor](docs/screenshots/pc/12-quick-event-editor.png)
-<img src="docs/screenshots/mobile/12-quick-event-editor-mobile.png" alt="Quick Event Editor mobile" width="260">
+**Quick event creation (desktop / mobile)**
+![Quick event creation](docs/screenshots/pc/12-quick-event-editor.png)
+<img src="docs/screenshots/mobile/12-quick-event-editor-mobile.png" alt="Quick event creation on mobile" width="260">
 
-**Full Event Editor (Desktop / Mobile)**
-![Full Event Editor](docs/screenshots/pc/13-full-event-editor.png)
-<img src="docs/screenshots/mobile/13-full-event-editor-mobile.png" alt="Full Event Editor mobile" width="260">
+**Full event editor (desktop / mobile)**
+![Full event editor](docs/screenshots/pc/13-full-event-editor.png)
+<img src="docs/screenshots/mobile/13-full-event-editor-mobile.png" alt="Full event editor on mobile" width="260">
 
-**Command Picker (Desktop / Mobile)**
-![Command Picker](docs/screenshots/pc/14-event-command-picker.png)
-<img src="docs/screenshots/mobile/14-event-command-picker-mobile.png" alt="Command Picker mobile" width="260">
+**Picking an event command (desktop / mobile)**
+![Picking an event command](docs/screenshots/pc/14-event-command-picker.png)
+<img src="docs/screenshots/mobile/14-event-command-picker-mobile.png" alt="Picking an event command on mobile" width="260">
 
 ---
 
 <a id="en-quick-start"></a>
 
-## 🚀 Local Setup & Quick Start (Windows / macOS / Linux)
+## 🚀 Local setup & quick start (Windows / macOS / Linux)
 
-Want to test Brindiwanko or build your world right on your computer? Follow these two steps:
+Want to try Brindiwanko or build your game right on your computer? Just follow these two steps.
 
 ### 1. Install Node.js (and Git)
 
-Brindiwanko requires **Node.js 26 LTS** *(recommended)* or **Node.js 24 minimum**.
+Brindiwanko needs **Node.js 26 LTS** *(recommended)*, or at least **Node.js 24**.
 
 | OS | Where to download and install Node.js |
 | :--- | :--- |
-| 🪟 **Windows** | Download the **`.msi` (LTS)** installer from **[nodejs.org/en/download](https://nodejs.org/en/download)** *(or run `winget install OpenJS.NodeJS.LTS` in PowerShell)*, then open a new terminal. To clone via Git, also install **[git-scm.com](https://git-scm.com/downloads/win)** *(or download the repository ZIP from GitHub)*. |
-| 🍎 **macOS** | Download the **`.pkg` (LTS)** installer from **[nodejs.org/en/download](https://nodejs.org/en/download)** *(or via Homebrew: `brew install node git`)*. |
-| 🐧 **Linux (Ubuntu / Debian / etc.)** | Use the official Linux selector at **[nodejs.org/en/download](https://nodejs.org/en/download)** or **`nvm`** *(see [the Linux VPS guide](#en-nvm))* *(avoid plain `sudo apt install nodejs`, which often installs an outdated version)* and install `git` (`sudo apt install -y git`). |
+| 🪟 **Windows** | Download the **`.msi` (LTS)** installer from **[nodejs.org/en/download](https://nodejs.org/en/download)** *(or, in PowerShell: `winget install OpenJS.NodeJS.LTS`)*, then open a new terminal. To clone the repository, also install Git from **[git-scm.com](https://git-scm.com/downloads/win)** *(or simply download the ZIP archive from GitHub)*. |
+| 🍎 **macOS** | Download the **`.pkg` (LTS)** installer from **[nodejs.org/en/download](https://nodejs.org/en/download)** *(or, with Homebrew: `brew install node git`)*. |
+| 🐧 **Linux (Ubuntu / Debian / etc.)** | Use the official selector at **[nodejs.org/en/download](https://nodejs.org/en/download)** or **`nvm`** *(see [the Linux VPS guide](#en-nvm))*. Avoid a plain `sudo apt install nodejs`, which often installs an outdated version. Also install `git` if it isn't there yet (`sudo apt install -y git`). |
 
-Verify in your terminal that Node.js works *(should show `v24...` or `v26...`)*:
+Then check in your terminal that Node.js is recognized *(the command should print `v24...` or `v26...`)*:
 
 ```bash
 node -v
@@ -854,7 +854,7 @@ npm -v
 
 ### 2. Clone, build, and run locally
 
-Open a terminal (PowerShell, macOS Terminal, or Linux shell) and run:
+Open a terminal (PowerShell on Windows, Terminal on macOS, or your Linux distribution's terminal) and run:
 
 ```bash
 # 1. Clone the repository (or unzip the GitHub archive and enter the folder)
@@ -872,110 +872,110 @@ npm start
 ```
 
 > [!NOTE]
-> The repository's `.npmrc` disables unnecessary third-party install scripts: `better-sqlite3` and `bcrypt` ship prebuilt binaries (Windows, Linux, macOS), so no C++ compiler toolchain is required.
+> The repository's `.npmrc` stops dependencies from running their install scripts: `better-sqlite3` and `bcrypt` install straight from their prebuilt binaries (Windows, Linux, macOS), so you don't need any C++ compiler.
 
-🌐 Open **<http://localhost:3000>** in your browser!  
-On first startup, the terminal asks which language to seed the starter world in (`EN` or `FR`), creates `data/game.db`, and populates the demo village.
+🌐 Then open **<http://localhost:3000>** in your browser!  
+On the very first start, the terminal asks which language to create the demo world in (`EN` or `FR`). The server then creates the `data/game.db` database and generates the starting village.
 
-- **Development mode:** run `npm run dev` instead of `npm start` for automatic server restarts and client rebundling when editing files.
-- **Stopping the server:** press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal *(next time, just run `npm start` — no need to reinstall packages)*.
+- **To develop or change the code:** run `npm run dev` instead of `npm start`. The game is then rebuilt and restarted automatically whenever you edit a file.
+- **To stop the local server:** press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal. *(To start it again later, `npm start` is enough: no need to run `npm install` again.)*
 
-### 👑 First Administrator Account
+### 👑 First administrator account
 
-The **very first account** registered becomes **administrator** automatically. Subsequent registrations start as regular players; staff promotions/demotions from `/admin` take effect immediately, even for players currently in game.
+The **very first account** to sign up automatically gets the **administrator** role. Later accounts are created as regular players. Promotions and demotions made from `/admin` take effect immediately, even for a player in the middle of a game.
 
 > [!IMPORTANT]
-> **Production safeguard (`NODE_ENV=production`):** while the database has zero accounts, registering the first user requires a **Setup Code** (`SETUP_CODE`) supplied via the environment variable or printed once to the startup log.
+> **Production safeguard (`NODE_ENV=production`):** as long as the database has no accounts, the first sign-up requires a **setup code** (`SETUP_CODE`). The code is read from the environment variable of the same name or, failing that, printed once in the server's startup log.
 
 ---
 
 <a id="en-playing"></a>
 
-## 🕹️ Playing the Game
+## 🕹️ Playing the game
 
 <details open>
-<summary>🎮 Keyboard, touch, and UI shortcuts</summary>
+<summary>🎮 Keyboard shortcuts, touch controls and interface windows</summary>
 
-| Action | Keyboard / Mouse | Touch / Mobile |
+| Action | Keyboard / mouse | Mobile / touch |
 | :--- | :--- | :--- |
-| **Move** | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd>, or Left Click | Virtual Joystick |
-| **Interact / Front Attack** | <kbd>Space</kbd> or <kbd>Enter</kbd> | Button <kbd>A</kbd> |
-| **Attack** | <kbd>F</kbd> | Attack Button |
-| **Hotbar (1–8)** | <kbd>1</kbd> through <kbd>8</kbd> | Skill Arc Buttons |
-| **Main Menu / Cancel** | <kbd>Escape</kbd> | Button <kbd>B</kbd> / Menu |
+| **Move** | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> or left click | Virtual joystick |
+| **Interact / attack straight ahead** | <kbd>Space</kbd> or <kbd>Enter</kbd> | <kbd>A</kbd> button |
+| **Attack** | <kbd>F</kbd> | Attack button |
+| **Hotbar (1 to 8)** | <kbd>1</kbd> to <kbd>8</kbd> | Skills laid out in an arc |
+| **Main menu / cancel** | <kbd>Escape</kbd> | <kbd>B</kbd> button / menu |
 
 | Window | Key | Window | Key |
 | :--- | :---: | :--- | :---: |
-| 🎒 **Bag (Inventory)** | <kbd>I</kbd> | 📜 **Quest Journal** | <kbd>J</kbd> |
-| 👤 **Character Sheet** | <kbd>C</kbd> | 👥 **Friends & Ignore** | <kbd>L</kbd> |
-| 🔮 **Skills & Spells** | <kbd>K</kbd> | 🛡️ **Guild** | <kbd>G</kbd> |
-| ⚔️ **Party** | <kbd>P</kbd> | 🗺️ **World Map** | <kbd>M</kbd> |
-| ⚙️ **Settings** | <kbd>O</kbd> | 💬 **Focus Chat** | <kbd>Enter</kbd> |
+| 🎒 **Bag (inventory)** | <kbd>I</kbd> | 📜 **Quest journal** | <kbd>J</kbd> |
+| 👤 **Character sheet** | <kbd>C</kbd> | 👥 **Friends & ignored players** | <kbd>L</kbd> |
+| 🔮 **Skills** | <kbd>K</kbd> | 🛡️ **Guild** | <kbd>G</kbd> |
+| ⚔️ **Party** | <kbd>P</kbd> | 🗺️ **World map** | <kbd>M</kbd> |
+| ⚙️ **Options** | <kbd>O</kbd> | 💬 **Write in chat** | <kbd>Enter</kbd> |
 
 </details>
 
-- **Getting started:** one active character per account at a time; update passwords, email, or permanently delete your account under **My Account**; reset lost passwords via **Forgotten Password?** *(1-hour token, requires `SMTP_URL`)*.
-- **Targeting & Social:** drag skills or items onto slots 1–8; click players or chat names to whisper, trade, invite, inspect, ignore, or report *(10s invite cooldown, 1 min after refusal)*.
-- **XP, Loot & Raids:** XP and gold scale with damage contribution *(+10% party bonus per nearby member)*; item drops go to the highest-damage player or party; raid bosses stay invulnerable until every party member enters the arena.
-- **Economic protection:** shops, inns, and banks automatically close if knocked out or transferred off the map.
+- **Getting started:** each account can play only one character at a time. The **My account** page lets you change your password or email address, and permanently delete your account. If you forget your password, the **Forgotten password?** link emails you a reset link valid for 1 hour *(requires `SMTP_URL`)*.
+- **Hotbar & social:** drag a skill or an item onto the 1–8 bar. Click a player, or their name in the chat, to send them a private message, offer a trade, invite, inspect, ignore or report them *(anti-spam: at least 10 s between two invitations, 1 min after a refusal)*.
+- **Experience, loot & raids:** experience and gold are shared in proportion to the damage dealt *(+10% per party member nearby)*, and item drops go to the player or party who dealt the most damage. A raid boss stays invulnerable until the whole party has gone through the entrance.
+- **Economy protection:** shops, inns and bank storage close automatically if your character is knocked out or changes map.
 
 ---
 
 <a id="en-editor"></a>
 
-## 🗺️ World Editor Guide
+## 🗺️ World editor guide
 
-Administrators can launch the live editor straight from the game menu via **Administration** 👑 ➔ **"Open the map editor"**. Saved changes propagate **immediately** to connected players.
+Administrators open the editor straight from the game, via **Administration** 👑 ➔ **"Open the map editor"**. Every save is applied to the world **in real time**, right in front of connected players.
 
-| Toolset | Main Capabilities |
+| Module | What it does |
 | :--- | :--- |
-| **Maps & Passability** | Map hierarchy tree, auto-layers, autotiles, shadows, regions, toroidal loops, multi-admin edit locks, and manual cell passability overrides. |
-| **Properties & Spawns** | Display name, size, tileset, PvP flag, instancing toggle, BGM/BGS audio, monster spawn zones and counts. |
-| **Events & Database** | Quick NPC/chest/teleporter helpers, multi-page conditions, classes, skills, items, enemies, quests, raids, lossless JSON import/export. |
+| **Maps & passability** | Map tree, automatic layers and autotiles, shadows, regions, maps that wrap around, an edit lock when several administrators work at the same time, and per-tile passability. |
+| **Properties & spawns** | Display name, size, tileset, PvP toggle, instanced map (dungeon), music (BGM) and ambient sound (BGS), monster spawn zones and how many monsters appear in each. |
+| **Events & database** | Quick event creation (NPCs, chests, teleporters), pages and conditions; records for classes, skills, items, enemies, quests and raids; lossless JSON import and export. |
 
-- ▶️ **"Test Map":** saves your edits, hides the editor, and warps your character directly onto the clicked tile.
-- 🖼️ **Resources & Imports:** validates formats and pixel bounds, protects existing uploads from partial transfers, and **quarantines** all imported script logic until manually approved in *"Scripts to review"*.
-- 🗑️ **Safe deletions:** warns with a full usage list before removing referenced maps or records; deleted entity IDs are never reused.
-- 🪜 **Special tiles & Switches:** **ladder** tiles lock character facing upward; **damage floors** deal 10 HP per step without knocking out; **instance switches** (System tab) scope dungeon puzzle state per run.
+- ▶️ **"Test the map":** saves your changes, closes the editor and teleports your character to the last tile you clicked.
+- 🖼️ **Resources & imports:** each file's type and dimensions are checked, an interrupted upload can't damage an existing file, and every imported script is automatically **quarantined** until an administrator approves it in *"Scripts to review"*.
+- 🗑️ **No bad surprises when deleting:** before you delete anything, the editor lists everything that uses it. Deleted IDs (accounts, characters, maps, records) are never reused.
+- 🪜 **Special tiles & switches:** on a **ladder** tile, the character always faces up; a **damage floor** takes 10 HP per step but never knocks anyone out; **instance switches** (System tab) keep a separate state for each dungeon run.
 
 ---
 
 <a id="en-administration"></a>
 
-## 🛡️ Administration & Moderation
+## 🛡️ Administration & moderation
 
-### 📊 Panel (`/admin`)
-- **Live dashboard:** periodic CPU usage sampling, event loop lag monitor, active players, maps, and instances.
-- **Account tools & GM panel:** roles, warnings, mutes, bans, password resets *(moderators see masked emails with no IP visibility; the server owner cannot be demoted)*, teleportation, staff invisibility, item/gold grants, global progress flags, and announcements.
-- **Audit logs & Backups:** connection, trade, sale, rare drop, and report history; downloads stripped of sessions and secrets; schema-validated restores requiring admin password confirmation for both server backups and uploaded archives.
+### 📊 The `/admin` panel
+- **Live dashboard:** CPU load (sampled at regular intervals), Node.js event loop lag, players online, active maps and instances.
+- **Accounts & game master tools:** role management, warnings, mutes, bans and password resets *(moderators see neither IP addresses nor full email addresses, and the server owner cannot be demoted)*; teleportation, staff invisibility, item and gold grants, switches and variables, and announcements.
+- **Logs & backups:** history of connections, trades, sales, rare drops and moderation actions; database downloads stripped of sessions and secrets; restores that go through a double SQLite schema check and ask for the administrator password again, for server backups and uploaded archives alike.
 
-### 💬 Staff Chat Commands
+### 💬 In-game moderation commands
 
-| Command | Min Role | Effect |
+| Command | Minimum role | Effect |
 | :--- | :---: | :--- |
 | `/kick <player> [reason]` | Moderator | Disconnects the player immediately. |
-| `/mute <player> [duration] [reason]` | Moderator | Silences chat (`30m`, `2h`, `7d`). |
-| `/unmute <player>` | Moderator | Lifts an active mute. |
-| `/ban <player> [duration\|perm] [reason]` | Moderator | Suspends an account: up to 7 days for a moderator, any duration or permanently for an administrator. |
-| `/unban <player>` | Moderator | Revokes an active ban (a moderator only lifts the bans a moderator could have given). |
-| `/all <message>` | Moderator | Broadcasts on the global staff channel. |
-| `/pkick <player>` | Player (Leader) | Removes a member from your party. |
+| `/mute <player> [duration] [reason]` | Moderator | Stops the player from writing in chat (`30m`, `2h`, `7d`). |
+| `/unmute <player>` | Moderator | Lifts a mute. |
+| `/ban <player> [duration\|perm] [reason]` | Moderator | Suspends the account: up to 7 days for a moderator; any duration, or a permanent ban, for an administrator. |
+| `/unban <player>` | Moderator | Lifts an active ban (a moderator can only lift bans that a moderator could have given). |
+| `/all <message>` | Moderator | Posts an announcement on the World channel, which every player reads and only staff can write to. |
+| `/pkick <player>` | Player (party leader) | Removes a member from your party. |
 
 > [!TIP]
-> **Retention & Privacy:** nightly automated backups run at the configured hour (default 4:00 AM) with 1 / 7 / 14 / 31-day rotation, logs older than 90 days are pruned daily, and deleting an account permanently wipes its IP history.
+> **Data retention & privacy:** an automatic backup runs every night at the configured hour (4:00 AM by default) and is kept on a 1 / 7 / 14 / 31-day rotation; logs older than 90 days are purged every day; and deleting an account permanently erases its IP addresses.
 
 ---
 
-## 🌳 Demonstration World
+## 🌳 Demo world
 
-Every clean install includes a starter adventure: **Village of Brindiwanko**, **Bruyère Forest**, **House Interiors**, **Bruyère Cavern** *(instanced dungeon featuring the Goblin King raid)*, and **Chapter 1** storyline quests.
+Every new database starts with a complete playable world: the **Village of Brindiwanko**, the **Bruyère Forest**, the **House Interiors**, the **Bruyère Cavern** *(an instanced dungeon where the Goblin King awaits)* and the **Chapter 1** quests.
 
 ```bash
 # Export the demo world into JSON files under demo/
 npm run demo:export
 ```
 
-> **Resetting the world:** stop the server, delete `data/game.db*` (including `-wal` and `-shm`), and restart. In unattended environments (pm2, Docker), set `CONTENT_LANGUAGE=en` or `fr`.
+> **To reset the world:** stop the server, delete the `data/game.db*` files (including `-wal` and `-shm`), then start it again. If the server runs without an interactive terminal (pm2, Docker…), set `CONTENT_LANGUAGE=en` or `fr` to choose the world's language.
 
 ---
 
@@ -987,26 +987,26 @@ All environment variables are optional:
 
 | Variable | Default | Purpose |
 | :--- | :---: | :--- |
-| `PORT` / `HOST` | `3000` / `0.0.0.0` | Listener port and interface (`127.0.0.1` advised behind nginx). |
-| `DB_PATH` | `data/game.db` | SQLite database path (absolute or project-relative; backups sit alongside). |
-| `DATA_DIR` / `UPLOADS_DIR` | `data/` / `uploads/` | Default data folder and uploaded resource directory. |
-| `NODE_ENV` | — | `production` enables `Secure` cookies, HSTS headers, and static asset caching. |
-| `SESSION_SECRET` | auto-generated | Secret key used to sign session cookies. |
-| `TRUST_PROXY` | `false` | Accepts `1` or `true` behind a reverse proxy (`0`/`false` to disable; invalid values fail startup). |
-| `PUBLIC_URL` | — | Canonical public origin (e.g. `https://mydomain.com`), required to block CSWSH attacks. |
-| `SETUP_CODE` | random token | Setup code required for first admin registration in production (set explicitly when logs are centralized). |
-| `CONTENT_LANGUAGE` | terminal prompt | `en` or `fr` to seed the starter world non-interactively. |
-| `REGISTRATIONS_PER_HOUR` | `10` *(prod)* | Account registration rate limit per IP per hour (`0` = unlimited). |
-| `IMPORTS_PER_15_MIN` | `3` *(prod)* | Project import limit (up to 200 MB each) per account per 15 min (`0` = unlimited). |
-| `SOCKET_CONNECTIONS_PER_MIN` | `12` *(prod)* | Game connections per account per minute; one IP (or IPv6 /64) gets three times as many (`0` = unlimited). |
-| `SANDBOX_WITHOUT_NETWORK_ISOLATION` | — | `1`: run event scripts even on a Node.js that cannot cut their sandbox off the network (no `--allow-net`). Otherwise scripts are refused there. |
-| `UV_THREADPOOL_SIZE` | `4` | Node.js threads (password hashes, compression, files); at most half of them hash passwords at once. `8` advised on a public server (set it in the process environment, before Node.js starts). |
-| `MAX_CHARACTERS` | `4` | Maximum characters per account. |
-| `SMTP_URL` / `MAIL_FROM` | — | Outbound SMTP URI and sender address for password reset emails, address-change notices and address confirmation links (sent at registration and after each change; an unconfirmed address blocks nothing). |
+| `PORT` / `HOST` | `3000` / `0.0.0.0` | Port and address the server listens on (`127.0.0.1` advised behind nginx). |
+| `DB_PATH` | `data/game.db` | Path to the SQLite database, absolute or relative to the project folder (backups are stored next to it). |
+| `DATA_DIR` / `UPLOADS_DIR` | `data/` / `uploads/` | Data folder and folder for imported resources. |
+| `NODE_ENV` | — | `production` turns on `Secure` cookies, the HSTS header and caching of static files. |
+| `SESSION_SECRET` | auto-generated | Secret key used to sign HTTP sessions. |
+| `TRUST_PROXY` | `false` | Set to `1` or `true` behind a reverse proxy (`0` or `false` to disable; any other value prevents startup). |
+| `PUBLIC_URL` | — | The game's public address (e.g. `https://mydomain.com`), required to block CSWSH (cross-site WebSocket hijacking) attacks. |
+| `SETUP_CODE` | random | Code required in production to create the first administrator account (set it yourself if your logs are centralized). |
+| `CONTENT_LANGUAGE` | terminal prompt | `en` or `fr`: language of the demo world, chosen without the terminal prompt. |
+| `REGISTRATIONS_PER_HOUR` | `10` *(prod)* | Maximum number of sign-ups per hour and per IP address (`0` = unlimited). |
+| `IMPORTS_PER_15_MIN` | `3` *(prod)* | Maximum number of project imports (up to 200 MB each) per account every 15 minutes (`0` = unlimited). |
+| `SOCKET_CONNECTIONS_PER_MIN` | `12` *(prod)* | Maximum number of game connections per account per minute; a single IP address (or IPv6 /64 block) gets three times as many (`0` = unlimited). |
+| `SANDBOX_WITHOUT_NETWORK_ISOLATION` | — | `1`: runs event scripts even on a Node.js version that can't cut their sandbox off from the network (no `--allow-net` option). Without it, scripts are refused on such a version. |
+| `UV_THREADPOOL_SIZE` | `4` | Number of Node.js threads (password hashing, compression, files); at most half of them can hash passwords at the same time. `8` is advised on a public server (set it in the process environment, before Node.js starts). |
+| `MAX_CHARACTERS` | `4` | Maximum number of characters per account. |
+| `SMTP_URL` / `MAIL_FROM` | — | Outgoing SMTP server and sender address, used for password reset emails, address-change notices and address confirmation links (sent at sign-up and after each change; an unconfirmed address blocks nothing). |
 
 ---
 
-## 🧪 Testing & Quality Assurance
+## 🧪 Testing & quality assurance
 
 ```bash
 # Runs naming lint, i18n parity/placeholder/EJS checks, and all 395 tests
@@ -1020,7 +1020,7 @@ npm run load-test -- 80 15
 ```
 
 > [!NOTE]
-> All automated tests run against isolated temporary storage: live `data/` and `uploads/` folders are never modified.
+> All tests run in an isolated temporary folder: your `data/` and `uploads/` folders are never modified.
 
 ---
 
@@ -1295,26 +1295,26 @@ pm2 restart Brindiwanko
 
 <a id="en-changelog"></a>
 
-## 📜 What's New in Beta 2
+## 📜 What's new in beta 2
 
-Beta **`1.0.0-beta.2`** is out since 2026-11-29 ([release page](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-beta.2)). See [CHANGELOG.md](CHANGELOG.md#en-beta-2) for complete release notes. Key updates since `1.0.0-beta.1`:
+Beta **`1.0.0-beta.2`** has been available since 2026-11-29 ([release page](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-beta.2)). The full release notes are in [CHANGELOG.md](CHANGELOG.md#en-beta-2). Here are the main changes since `1.0.0-beta.1`:
 
-- 🔒 **Security & non-blocking restore:** `POST /api/admin/restore` verifies admin password and `restoring` lock before body buffering; `prepareRestore` runs asynchronously via Worker + `fs.promises.cp`; hardening covers ZIP overlaps, SVG bounds/CSS escapes, script ID bounds, `Sec-Fetch-Site` handshakes, and edit-lock release on password resets.
-- ⚡ **Performance, reliability & lifecycle:** `11` secondary indexes consolidated into `001_init.sql`, transaction-safe `SettingsRepository` cache, unified guild directory SQL queries, defensive JSON parsing, transactional account deletion, multi-tab reconnect `characterId` checks, `AbortController`/`destroy()` cleanup, and extended `i18n:check` checks for placeholders and `.ejs` views.
-- 🗺️ **Monster region confinement:** monsters remain within their spawn region while idle and fleeing on multi-cell zones, spot players within 1 cell of painted region borders, and leash home beyond 2 cells outside *(single-tile boss markers stay unrestricted)*.
-- 🎮 **Player & editor ergonomics:** clicking the canvas restores keyboard focus, a `150 ms` input buffer captures step-end interactions, bottom bars/chat hide during active dialogues, `touch-mode` updates live without reloads, tile palettes keep per-tab selection/scroll, database `+ Add` buttons stay anchored, event commands are inserted in the order they are chosen, and windows follow an in-game language switch.
-- 🧩 **Events & guilds:** a player who disconnects, or opens another tab, in the middle of an event no longer keeps half of it (no more item duplication on chests), an unanswered question is cancelled instead of being accepted with its first choice, and default guild ranks follow the server's language.
-- 🔄 **Live:** other players and monsters move smoothly; added files, the System tab and edited quests and items reach the players already connected without reloading the page.
-- 📱 **Phones and narrow screens:** nothing overlaps any more in the game, the editor and the website pages; the resource manager, the database held sideways and the Guild window are readable.
-- 🧪 **Browser testing:** 32 issues fixed over two full campaigns, the suite reaching **395 tests**.
+- 🔒 **Security & restores without downtime:** during a restore (`POST /api/admin/restore`), the password and the `restoring` lock are checked before the file is even received, and the preparation step (`prepareRestore`) now runs in the background (Worker + `fs.promises.cp`). ZIP archives with overlapping entries are rejected; SVG files (bounds, CSS escapes), script IDs, the script sandbox and Socket.io handshakes (`Sec-Fetch-Site`) are better protected; and resetting a password releases edit locks.
+- ⚡ **Performance, reliability & lifecycle:** `11` secondary indexes merged into `001_init.sql`, a transaction-safe settings cache (`SettingsRepository`), unified SQL queries for the guild directory, more forgiving JSON parsing, account deletion in a single SQLite transaction, character checks (`characterId`) when several tabs reconnect, better client-side cleanup (`AbortController`, `destroy()`), and a broader `i18n:check` that now also covers placeholders and `.ejs` views.
+- 🗺️ **Combat & monster AI:** monsters stay inside their region, whether idle (`idle`) or fleeing; they spot players up to 1 tile beyond the edges of their zone, and head home once they stray more than 2 tiles outside it *(bosses placed on a single tile are not affected)*.
+- 🎮 **Play & editing comfort:** clicking the map gives focus back to the keyboard; an action pressed in the last `150 ms` of a step is still taken into account; the bottom bars and the chat hide during dialogues; touch mode (`touch-mode`) switches live, without reloading; tile palettes remember each tab's selection and scroll position; the database `+ Add` buttons stay in place; event commands are inserted in the order you pick them; and windows are translated again after an in-game language switch.
+- 🧩 **Events & guilds:** an event interrupted by a disconnect or by opening another tab is no longer half-applied (which allowed items to be duplicated from chests); an unanswered question is cancelled instead of accepting its first choice; and default guild ranks follow the server's language.
+- 🔄 **Everything live:** other players and monsters move smoothly; added files and changes to the System tab, quests and items reach players who are already connected, without them having to reload the page.
+- 📱 **Phones & narrow screens:** nothing overlaps anymore in the game, the editor or the website pages; the resource manager, the database in landscape mode and the Guild window are now readable.
+- 🧪 **Browser testing:** two complete test campaigns fixed 32 issues, and the suite now has **395 tests**.
 
 > [!IMPORTANT]
-> **Upgrading from beta 1:** the game protocol moves to `v6` (open pages reload by themselves) and the `001_init.sql` schema changed: a database created with beta 1 must be recreated, and its backups can no longer be restored.
+> **Upgrading from beta 1:** the game protocol moves to `v6` (pages that are already open reload on their own) and the `001_init.sql` schema has changed. A database created with beta 1 must therefore be recreated, and its backups can no longer be restored.
 
 ---
 
 <div align="center">
 
-📄 Released under the **[Apache 2.0 License](LICENSE)** &nbsp;·&nbsp; [⬆️ Back to Top (EN)](#en-top) &nbsp;·&nbsp; [🇫🇷 Version Française](#fr-top)
+📄 Released under the **[Apache 2.0 License](LICENSE)** &nbsp;·&nbsp; [⬆️ Back to top](#en-top) &nbsp;·&nbsp; [🇫🇷 Version française](#fr-top)
 
 </div>
