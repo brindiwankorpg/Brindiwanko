@@ -6,7 +6,7 @@
 
   # 🌿 Brindiwanko
 
-  **Moteur de MMORPG 2D navigateur avec éditeur de monde temps réel intégré**
+  **Un moteur de MMORPG 2D jouable dans le navigateur, avec un éditeur de monde intégré qui fonctionne en temps réel**
 
   [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
   [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D24.0.0-16a34a?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
@@ -23,7 +23,7 @@
   <br />
 
   [✨ Fonctionnalités](#fr-fonctionnalites) •
-  [🚀 Démarrage](#fr-demarrage) •
+  [🚀 Installation](#fr-demarrage) •
   [🕹️ Jouer](#fr-jouer) •
   [🗺️ Éditeur](#fr-editeur) •
   [🛡️ Administration](#fr-administration) •
@@ -37,38 +37,38 @@
 
 > [!TIP]
 > 🎉 **La bêta 2 est disponible !** &nbsp;`1.0.0-beta.2` · 29/11/2026
-> Sécurité durcie, serveur plus robuste, fin de la duplication d'objets à la déconnexion, questions sans réponse annulées au lieu d'être validées, rangs de guilde traduits, déplacements fluides des autres joueurs, changements de l'éditeur visibles en direct, meilleur affichage sur téléphone et guides d'installation complets, le tout vérifié par **395 tests**.
-> ⚠️ Venant de la bêta 1 ? Le schéma de la base a changé : repartez d'une base neuve.
+> Au programme : une sécurité renforcée, un serveur plus robuste, la fin de la duplication d'objets lors d'une déconnexion, des questions laissées sans réponse désormais annulées au lieu d'être validées, des rangs de guilde traduits, des déplacements fluides pour les autres joueurs, des modifications de l'éditeur visibles en direct, un meilleur affichage sur téléphone et des guides d'installation complets. Le tout est vérifié par **395 tests**.
+> ⚠️ Vous venez de la bêta 1 ? Le schéma de la base de données a changé : il faut repartir d'une base neuve.
 > 👉 [Télécharger la bêta 2](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-beta.2) · [Les nouveautés](#fr-changelog) · [Le journal complet](CHANGELOG.md#fr-beta-2)
 
-> 🎮 **Un monde persistant directement dans le navigateur :** dessinez vos cartes, écrivez vos quêtes, placez vos monstres… et vos joueurs voient chaque mise à jour **en direct**, sans recharger la page.
+> 🎮 **Un monde persistant, directement dans le navigateur :** dessinez vos cartes, écrivez vos quêtes, placez vos monstres… et vos joueurs découvrent chaque modification **en direct**, sans avoir à recharger la page.
 
-**Brindiwanko** réunit dans **un seul processus Node.js** et **une seule base SQLite** tout le nécessaire pour lancer et administrer un monde en ligne complet : cartes en tuiles, cinématiques, quêtes à étapes, combats temps réel, groupes, guildes, donjons instanciés et raids — sans serveur de base de données externe à configurer.
+**Brindiwanko** rassemble dans **un seul processus Node.js**, adossé à **une seule base SQLite**, tout ce qu'il faut pour lancer et administrer un monde en ligne complet : cartes en tuiles, cinématiques, quêtes en plusieurs étapes, combats en temps réel, groupes, guildes, donjons instanciés et raids. Aucun serveur de base de données externe n'est à installer ni à configurer.
 
 > [!NOTE]
-> **Un projet conçu par IA & validé par l'humain**  
-> L'ensemble du code (serveur, client, éditeur, générateurs SVG et tests) est rédigé par intelligence artificielle sous direction technique et créative humaine, puis éprouvé par **395 tests automatisés** (`npm test`), un banc de charge multi-clients et des campagnes de jeu en navigateur. Comme pour tout logiciel, une relecture et des essais en pré-production sont recommandés avant ouverture publique.
+> **Un projet écrit par une IA et validé par un humain**  
+> L'intégralité du code (serveur, client, éditeur, générateurs SVG et tests) a été écrite par une intelligence artificielle, sous une direction technique et artistique humaine. Elle est vérifiée par **395 tests automatisés** (`npm test`), par un test de charge qui simule de nombreux joueurs connectés en même temps et par des campagnes de tests menées dans un vrai navigateur. Comme pour tout logiciel, il est conseillé de relire le code et de faire des essais sur un serveur de préproduction avant d'ouvrir votre jeu au public.
 
 ---
 
 <a id="fr-fonctionnalites"></a>
 
-## ✨ Panorama des capacités
+## ✨ Les fonctionnalités en un coup d'œil
 
-| Domaine | Fonctionnalités clés |
+| Domaine | Principales fonctionnalités |
 | :--- | :--- |
-| 🗺️ **Éditeur temps réel** | Palettes A–E avec mémoire par onglet, couches automatiques, autotiles, ombres dynamiques, régions, passabilité manuelle, cartes toroïdales, historique des versions, bouton *« Tester la carte »*. |
-| 🧩 **Événements & Cinématiques** | Multi-pages conditionnelles, déclencheurs (action, contact, auto, parallèle), éditeur visuel de commandes, fondus, teintes, flashs, secousses, images, météo, caméra, minuteurs. |
-| ⚔️ **Combat temps réel** | Affrontements directs sur carte, compétences, altérations d'état, affinités élémentaires, critiques, IA à confinement de région et tables de butin. |
-| 📜 **Quêtes & Progression** | Étapes séquentielles, objectifs variés (parler, vaincre, collecter, atteindre une zone), marqueurs `!` / `?`, récompenses et journal de quêtes. |
-| 🎒 **Personnage & Économie** | Attributs à répartir, inventaire en grille, équipement, marchands, auberges, coffre de banque, sécurité anti-duplication lors des KO ou changements de carte. |
-| 💬 **Social & Guildes** | Canaux All/Carte/Groupe/Guilde/Privé/Système, liste d'amis et d'ignorés, échanges sécurisés, émoticônes, rangs/permissions, banque et journal de guilde, blason généré. |
-| 🏰 **Donjons & Raids** | Instances privées par groupe, boss à phases scriptées, verrouillage de présence de groupe à l'entrée, lockouts hebdomadaires et butin aux dés. |
-| 👑 **Administration** | Tableau de bord live (CPU, lag, instances), sanctions (`/kick`, `/mute`, `/ban`), outils MJ, journaux d'audit, sauvegardes automatiques et restauration vérifiée. |
-| 🎨 **100 % Graphismes générés** | Tilesets, personnages, portraits, monstres, boss, icônes et fenêtres générés en pixel-art vectoriel depuis `assets/generators/` (`npm run assets:build`), libres et sans dépendance tierce. |
-| 📱 **Mobile & Bilingue** | Joystick virtuel, boutons `A`/`B`, compétences en arc, adaptation automatique mobile/PC, PWA plein écran, logiciel et contenu disponibles en **français et en anglais**. |
+| 🗺️ **Éditeur en temps réel** | Palettes A à E qui mémorisent la sélection de chaque onglet, couches automatiques, autotiles, ombres dynamiques, régions, passabilité réglable case par case, cartes toroïdales (qui bouclent sur elles-mêmes), historique des versions et bouton *« Tester la carte »*. |
+| 🧩 **Événements et cinématiques** | Événements à plusieurs pages soumises à conditions, déclencheurs variés (action, contact, automatique, parallèle), éditeur visuel de commandes, fondus, teintes, flashs, tremblements d'écran, images, météo, mouvements de caméra et minuteurs. |
+| ⚔️ **Combat en temps réel** | Affrontements directement sur la carte, compétences, altérations d'état, affinités élémentaires, coups critiques, monstres dont l'IA reste cantonnée à leur région, et tables de butin. |
+| 📜 **Quêtes et progression** | Étapes successives, objectifs variés (parler à un personnage, vaincre, collecter, atteindre un lieu), marqueurs `!` et `?` sur la carte, récompenses et journal de quêtes. |
+| 🎒 **Personnage et économie** | Points de caractéristiques à répartir, inventaire en grille, équipement, marchands, auberges et coffre à la banque, avec fermeture automatique de ces fenêtres en cas de K.O. ou de changement de carte pour empêcher toute duplication d'objets. |
+| 💬 **Social et guildes** | Canaux de discussion (Monde, Carte, Groupe, Guilde, Système et messages privés), listes d'amis et de joueurs ignorés, échanges sécurisés entre joueurs, émoticônes ; guildes avec rangs et permissions, banque, journal et blason généré automatiquement. |
+| 🏰 **Donjons et raids** | Instances privées pour chaque groupe, boss à plusieurs phases scriptées, vérification à l'entrée que tout le groupe est bien présent, verrouillages hebdomadaires (*lockouts*) et partage du butin aux dés. |
+| 👑 **Administration** | Tableau de bord en direct (processeur, latence, instances), sanctions (`/kick`, `/mute`, `/ban`), outils de maître du jeu, journaux d'audit, sauvegardes automatiques et restauration vérifiée. |
+| 🎨 **Graphismes 100 % générés** | Tilesets, personnages, portraits, monstres, boss, icônes et habillages de fenêtres sont générés en pixel art vectoriel à partir de `assets/generators/` (`npm run assets:build`) : ils sont libres et ne dépendent d'aucune ressource tierce. |
+| 📱 **Mobile et bilingue** | Joystick virtuel, boutons `A` et `B`, compétences disposées en arc de cercle, bascule automatique entre l'affichage mobile et l'affichage PC, application web (PWA) en plein écran ; le logiciel comme le contenu sont disponibles en **français et en anglais**. |
 
-### 🏗️ Architecture technique en bref
+### 🏗️ L'architecture technique en bref
 
 ```mermaid
 flowchart LR
@@ -101,89 +101,89 @@ Brindiwanko/
 
 ## 📸 Captures d'écran
 
-> 💡 **100 % Responsive :** L'ensemble de l'interface (jeu, éditeur de map, base de données et éditeur d'évènements) s'adapte automatiquement aux écrans PC, tablettes et mobiles.
+> 💡 **Une interface 100 % adaptative :** le jeu, l'éditeur de cartes, la base de données et l'éditeur d'événements s'adaptent automatiquement aux écrans d'ordinateur, de tablette et de téléphone.
 
-### Authentification & Personnages
+### Connexion et personnages
 
-**Connexion (PC / Mobile)**
+**Connexion (PC / mobile)**
 ![Connexion](docs/screenshots/pc/01-login.png)
-<img src="docs/screenshots/mobile/01-login-mobile.png" alt="Connexion mobile" width="260">
+<img src="docs/screenshots/mobile/01-login-mobile.png" alt="Connexion sur mobile" width="260">
 
-**Inscription (PC / Mobile)**
+**Inscription (PC / mobile)**
 ![Inscription](docs/screenshots/pc/02-register.png)
-<img src="docs/screenshots/mobile/02-register-mobile.png" alt="Inscription mobile" width="260">
+<img src="docs/screenshots/mobile/02-register-mobile.png" alt="Inscription sur mobile" width="260">
 
-**Création de personnage (PC / Mobile)**
-![Création de personnage](docs/screenshots/pc/03-character-creation.png)
-<img src="docs/screenshots/mobile/03-character-creation-mobile.png" alt="Création de personnage mobile" width="260">
+**Création d'un personnage (PC / mobile)**
+![Création d'un personnage](docs/screenshots/pc/03-character-creation.png)
+<img src="docs/screenshots/mobile/03-character-creation-mobile.png" alt="Création d'un personnage sur mobile" width="260">
 
-**Choix du personnage (PC / Mobile)**
+**Choix du personnage (PC / mobile)**
 ![Choix du personnage](docs/screenshots/pc/04-character-selection.png)
-<img src="docs/screenshots/mobile/04-character-selection-mobile.png" alt="Choix du personnage mobile" width="260">
+<img src="docs/screenshots/mobile/04-character-selection-mobile.png" alt="Choix du personnage sur mobile" width="260">
 
 ### En jeu
 
-**Monde & HUD (PC / Mobile)**
-![Monde et HUD](docs/screenshots/pc/05-ingame-world-hud.png)
-<img src="docs/screenshots/mobile/05-ingame-world-hud-mobile.png" alt="Monde et HUD mobile" width="260">
+**Le monde et l'interface de jeu (PC / mobile)**
+![Le monde et l'interface de jeu](docs/screenshots/pc/05-ingame-world-hud.png)
+<img src="docs/screenshots/mobile/05-ingame-world-hud-mobile.png" alt="Le monde et l'interface de jeu sur mobile" width="260">
 
-**Statistiques du personnage (PC / Mobile)**
-![Statistiques du personnage](docs/screenshots/pc/06-ingame-character-stats.png)
-<img src="docs/screenshots/mobile/06-ingame-character-stats-mobile.png" alt="Statistiques mobile" width="260">
+**Caractéristiques du personnage (PC / mobile)**
+![Caractéristiques du personnage](docs/screenshots/pc/06-ingame-character-stats.png)
+<img src="docs/screenshots/mobile/06-ingame-character-stats-mobile.png" alt="Caractéristiques du personnage sur mobile" width="260">
 
-**Dialogue PNJ (PC / Mobile)**
-![Dialogue PNJ](docs/screenshots/pc/07-ingame-npc-dialogue.png)
-<img src="docs/screenshots/mobile/07-ingame-npc-dialogue-mobile.png" alt="Dialogue PNJ mobile" width="260">
+**Dialogue avec un PNJ (PC / mobile)**
+![Dialogue avec un PNJ](docs/screenshots/pc/07-ingame-npc-dialogue.png)
+<img src="docs/screenshots/mobile/07-ingame-npc-dialogue-mobile.png" alt="Dialogue avec un PNJ sur mobile" width="260">
 
-### Éditeur de monde, Base de données & Évènements
+### Éditeur de monde, base de données et événements
 
-**Éditeur de map — Tuiles (PC / Mobile)**
-![Éditeur de map - Tuiles](docs/screenshots/pc/08-map-editor-tiles.png)
-<img src="docs/screenshots/mobile/08-map-editor-tiles-mobile.png" alt="Éditeur tuiles mobile" width="260">
+**Éditeur de cartes : les tuiles (PC / mobile)**
+![Éditeur de cartes : les tuiles](docs/screenshots/pc/08-map-editor-tiles.png)
+<img src="docs/screenshots/mobile/08-map-editor-tiles-mobile.png" alt="Éditeur de cartes, les tuiles, sur mobile" width="260">
 
-**Éditeur de map — Évènements (PC / Mobile)**
-![Éditeur de map - Évènements](docs/screenshots/pc/09-map-editor-events.png)
-<img src="docs/screenshots/mobile/09-map-editor-events-mobile.png" alt="Éditeur évènements mobile" width="260">
+**Éditeur de cartes : les événements (PC / mobile)**
+![Éditeur de cartes : les événements](docs/screenshots/pc/09-map-editor-events.png)
+<img src="docs/screenshots/mobile/09-map-editor-events-mobile.png" alt="Éditeur de cartes, les événements, sur mobile" width="260">
 
-**Base de données — Objets (PC / Mobile)**
-![Base de données - Objets](docs/screenshots/pc/10-database-items.png)
-<img src="docs/screenshots/mobile/10-database-items-mobile.png" alt="Base de données objets mobile" width="260">
+**Base de données : les objets (PC / mobile)**
+![Base de données : les objets](docs/screenshots/pc/10-database-items.png)
+<img src="docs/screenshots/mobile/10-database-items-mobile.png" alt="Base de données, les objets, sur mobile" width="260">
 
-**Base de données — Ennemis (PC / Mobile)**
-![Base de données - Ennemis](docs/screenshots/pc/11-database-enemies.png)
-<img src="docs/screenshots/mobile/11-database-enemies-mobile.png" alt="Base de données ennemis mobile" width="260">
+**Base de données : les ennemis (PC / mobile)**
+![Base de données : les ennemis](docs/screenshots/pc/11-database-enemies.png)
+<img src="docs/screenshots/mobile/11-database-enemies-mobile.png" alt="Base de données, les ennemis, sur mobile" width="260">
 
-**Ajout d'évènement rapide (PC / Mobile)**
-![Ajout d'évènement rapide](docs/screenshots/pc/12-quick-event-editor.png)
-<img src="docs/screenshots/mobile/12-quick-event-editor-mobile.png" alt="Évènement rapide mobile" width="260">
+**Ajout rapide d'un événement (PC / mobile)**
+![Ajout rapide d'un événement](docs/screenshots/pc/12-quick-event-editor.png)
+<img src="docs/screenshots/mobile/12-quick-event-editor-mobile.png" alt="Ajout rapide d'un événement sur mobile" width="260">
 
-**Éditeur d'évènement complet (PC / Mobile)**
-![Éditeur d'évènement complet](docs/screenshots/pc/13-full-event-editor.png)
-<img src="docs/screenshots/mobile/13-full-event-editor-mobile.png" alt="Éditeur d'évènement complet mobile" width="260">
+**Éditeur d'événements complet (PC / mobile)**
+![Éditeur d'événements complet](docs/screenshots/pc/13-full-event-editor.png)
+<img src="docs/screenshots/mobile/13-full-event-editor-mobile.png" alt="Éditeur d'événements complet sur mobile" width="260">
 
-**Sélecteur de commande (PC / Mobile)**
-![Sélecteur de commande](docs/screenshots/pc/14-event-command-picker.png)
-<img src="docs/screenshots/mobile/14-event-command-picker-mobile.png" alt="Sélecteur de commande mobile" width="260">
+**Choix d'une commande d'événement (PC / mobile)**
+![Choix d'une commande d'événement](docs/screenshots/pc/14-event-command-picker.png)
+<img src="docs/screenshots/mobile/14-event-command-picker-mobile.png" alt="Choix d'une commande d'événement sur mobile" width="260">
 
 ---
 
 <a id="fr-demarrage"></a>
 
-## 🚀 Installation & Lancement en local (PC / Mac / Linux)
+## 🚀 Installation et lancement en local (PC / Mac / Linux)
 
-Envie de tester ou de créer votre jeu directement sur votre ordinateur ? Suivez ces deux étapes simples :
+Vous voulez essayer Brindiwanko ou créer votre jeu directement sur votre ordinateur ? Il suffit de suivre ces deux étapes.
 
 ### 1. Installer Node.js (et Git)
 
-Brindiwanko nécessite **Node.js 26 LTS** *(recommandé)* ou **Node.js 24 minimum**.
+Brindiwanko a besoin de **Node.js 26 LTS** *(recommandé)*, ou au minimum de **Node.js 24**.
 
 | Système | Où télécharger et installer Node.js |
 | :--- | :--- |
-| 🪟 **Windows** | Téléchargez l'installeur **`.msi` (LTS)** sur **[nodejs.org/fr/download](https://nodejs.org/fr/download)** *(ou via PowerShell : `winget install OpenJS.NodeJS.LTS`)*, puis ouvrez un nouveau terminal. Pour cloner avec Git, installez aussi **[git-scm.com](https://git-scm.com/downloads/win)** *(ou téléchargez simplement le ZIP depuis GitHub)*. |
-| 🍎 **macOS** | Téléchargez l'installeur **`.pkg` (LTS)** sur **[nodejs.org/fr/download](https://nodejs.org/fr/download)** *(ou via Homebrew : `brew install node git`)*. |
-| 🐧 **Linux (Ubuntu / Debian / etc.)** | Utilisez le sélecteur officiel sur **[nodejs.org/fr/download](https://nodejs.org/fr/download)** ou **`nvm`** *(voir [la procédure VPS Linux](#fr-nvm))* *(évitez `sudo apt install nodejs` seul, qui installe souvent une version trop ancienne)* et vérifiez que `git` est installé (`sudo apt install -y git`). |
+| 🪟 **Windows** | Téléchargez le programme d'installation **`.msi` (LTS)** sur **[nodejs.org/fr/download](https://nodejs.org/fr/download)** *(ou, dans PowerShell : `winget install OpenJS.NodeJS.LTS`)*, puis ouvrez un nouveau terminal. Pour cloner le dépôt, installez aussi Git depuis **[git-scm.com](https://git-scm.com/downloads/win)** *(ou téléchargez simplement l'archive ZIP depuis GitHub)*. |
+| 🍎 **macOS** | Téléchargez le programme d'installation **`.pkg` (LTS)** sur **[nodejs.org/fr/download](https://nodejs.org/fr/download)** *(ou, avec Homebrew : `brew install node git`)*. |
+| 🐧 **Linux (Ubuntu / Debian / etc.)** | Utilisez le sélecteur officiel sur **[nodejs.org/fr/download](https://nodejs.org/fr/download)** ou **`nvm`** *(voir [la procédure pour un VPS Linux](#fr-nvm))*. Évitez un simple `sudo apt install nodejs`, qui installe souvent une version trop ancienne. Installez aussi `git` s'il n'est pas déjà présent (`sudo apt install -y git`). |
 
-Vérifiez dans votre terminal que Node.js est bien reconnu *(doit afficher `v24...` ou `v26...`)* :
+Vérifiez ensuite dans votre terminal que Node.js est bien reconnu *(la commande doit afficher `v24...` ou `v26...`)* :
 
 ```bash
 node -v
@@ -192,7 +192,7 @@ npm -v
 
 ### 2. Télécharger, compiler et démarrer le jeu en local
 
-Ouvrez un terminal (PowerShell, Terminal macOS ou Linux) et tapez simplement :
+Ouvrez un terminal (PowerShell sous Windows, Terminal sous macOS ou celui de votre distribution Linux) et tapez :
 
 ```bash
 # 1. Télécharger le projet (ou décompressez le ZIP puis placez-vous dans le dossier)
@@ -210,52 +210,52 @@ npm start
 ```
 
 > [!NOTE]
-> Le fichier `.npmrc` bloque l'exécution de scripts d'installation tiers : `better-sqlite3` et `bcrypt` utilisent leurs binaires précompilés (Windows, Linux, macOS). Aucun compilateur C++ n'est nécessaire.
+> Le fichier `.npmrc` du dépôt empêche les dépendances d'exécuter leurs scripts d'installation : `better-sqlite3` et `bcrypt` s'installent directement à partir de leurs binaires précompilés (Windows, Linux, macOS). Vous n'avez donc besoin d'aucun compilateur C++.
 
 🌐 Ouvrez ensuite **<http://localhost:3000>** dans votre navigateur !  
-Au tout premier lancement, le terminal vous demande la langue du monde de démonstration (`EN` ou `FR`), crée la base `data/game.db` et génère le village de départ.
+Au tout premier lancement, le terminal vous demande dans quelle langue créer le monde de démonstration (`EN` ou `FR`). Le serveur crée ensuite la base `data/game.db` et génère le village de départ.
 
-- **Pour développer / modifier le code :** utilisez `npm run dev` à la place de `npm start` pour recompiler et relancer automatiquement à chaque modification.
-- **Pour arrêter le serveur local :** appuyez sur <kbd>Ctrl</kbd>+<kbd>C</kbd> dans le terminal *(pour le relancer plus tard, un simple `npm start` suffit sans refaire `npm install`)*.
+- **Pour développer ou modifier le code :** lancez `npm run dev` au lieu de `npm start`. Le jeu est alors recompilé et relancé automatiquement à chaque modification.
+- **Pour arrêter le serveur local :** appuyez sur <kbd>Ctrl</kbd>+<kbd>C</kbd> dans le terminal. *(Pour le relancer plus tard, un simple `npm start` suffit : inutile de refaire `npm install`.)*
 
 ### 👑 Premier compte administrateur
 
-Le **tout premier utilisateur** inscrit reçoit automatiquement le rôle d'**administrateur**. Les comptes suivants démarrent en joueurs standards ; les promotions/rétrogradations depuis `/admin` s'appliquent instantanément, y compris en cours de partie.
+Le **tout premier compte** inscrit reçoit automatiquement le rôle d'**administrateur**. Les comptes suivants sont créés comme simples joueurs. Les promotions et rétrogradations faites depuis `/admin` prennent effet immédiatement, même pour un joueur en pleine partie.
 
 > [!IMPORTANT]
-> **Protection en production (`NODE_ENV=production`) :** tant que la base ne contient aucun compte, l'inscription initiale exige un **code d'installation** (`SETUP_CODE`) lu depuis la variable d'environnement ou affiché une fois dans le journal de démarrage.
+> **Protection en production (`NODE_ENV=production`) :** tant que la base ne contient aucun compte, la première inscription exige un **code d'installation** (`SETUP_CODE`). Ce code est lu dans la variable d'environnement du même nom ou, à défaut, affiché une seule fois dans le journal de démarrage du serveur.
 
 ---
 
 <a id="fr-jouer"></a>
 
-## 🕹️ Commandes & Guide du Joueur
+## 🕹️ Commandes et guide du joueur
 
 <details open>
-<summary>🎮 Raccourcis clavier, mobile et fenêtres d'interface</summary>
+<summary>🎮 Raccourcis clavier, commandes tactiles et fenêtres de l'interface</summary>
 
-| Action | Clavier / Souris | Mobile / Tactile |
+| Action | Clavier / souris | Mobile / tactile |
 | :--- | :--- | :--- |
 | **Se déplacer** | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd>, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou clic gauche | Joystick virtuel |
-| **Interagir / Attaque frontale** | <kbd>Espace</kbd> ou <kbd>Entrée</kbd> | Bouton <kbd>A</kbd> |
+| **Interagir / attaquer droit devant** | <kbd>Espace</kbd> ou <kbd>Entrée</kbd> | Bouton <kbd>A</kbd> |
 | **Attaquer** | <kbd>F</kbd> | Bouton d'attaque |
-| **Barre d'actions (1–8)** | <kbd>1</kbd> à <kbd>8</kbd> | Compétences en arc |
-| **Menu principal / Annuler** | <kbd>Échap</kbd> | Bouton <kbd>B</kbd> / Menu |
+| **Barre d'actions (1 à 8)** | <kbd>1</kbd> à <kbd>8</kbd> | Compétences disposées en arc |
+| **Menu principal / annuler** | <kbd>Échap</kbd> | Bouton <kbd>B</kbd> / menu |
 
 | Fenêtre | Touche | Fenêtre | Touche |
 | :--- | :---: | :--- | :---: |
-| 🎒 **Sac (Inventaire)** | <kbd>I</kbd> | 📜 **Journal de quêtes** | <kbd>J</kbd> |
-| 👤 **Fiche Personnage** | <kbd>C</kbd> | 👥 **Amis & Ignorés** | <kbd>L</kbd> |
+| 🎒 **Sac (inventaire)** | <kbd>I</kbd> | 📜 **Journal de quêtes** | <kbd>J</kbd> |
+| 👤 **Fiche du personnage** | <kbd>C</kbd> | 👥 **Amis et joueurs ignorés** | <kbd>L</kbd> |
 | 🔮 **Compétences** | <kbd>K</kbd> | 🛡️ **Guilde** | <kbd>G</kbd> |
 | ⚔️ **Groupe** | <kbd>P</kbd> | 🗺️ **Carte du monde** | <kbd>M</kbd> |
-| ⚙️ **Options** | <kbd>O</kbd> | 💬 **Tchat** | <kbd>Entrée</kbd> |
+| ⚙️ **Options** | <kbd>O</kbd> | 💬 **Écrire dans la discussion** | <kbd>Entrée</kbd> |
 
 </details>
 
-- **Premiers pas :** un seul personnage actif par compte à la fois ; gestion du mot de passe, de l'e-mail et suppression définitive depuis **Mon compte** ; récupération d'accès via **Mot de passe oublié ?** *(lien valide 1 h, requiert `SMTP_URL`)*.
-- **Ciblage & Social :** glisser-déposer vers la barre 1–8, clic sur un joueur ou un pseudo pour chuchoter, échanger, inviter, inspecter, ignorer ou signaler *(anti-spam 10 s entre invitations, 1 min après refus)*.
-- **Partage XP, Butin & Raids :** XP et or répartis au prorata des dégâts *(+10 % par allié de groupe présent)* ; le butin revient au plus gros contributeur ; un boss de raid reste invulnérable tant que tout le groupe n'a pas franchi l'entrée.
-- **Sécurité économique :** boutiques, auberges et coffres se ferment automatiquement en cas de KO ou de changement de carte.
+- **Premiers pas :** chaque compte ne peut jouer qu'un seul personnage à la fois. La page **Mon compte** permet de changer de mot de passe ou d'adresse e-mail, et de supprimer définitivement son compte. En cas d'oubli, le lien **Mot de passe oublié ?** envoie par e-mail un lien de réinitialisation valable 1 heure *(nécessite `SMTP_URL`)*.
+- **Barre d'actions et vie sociale :** glissez une compétence ou un objet sur la barre 1 à 8. Cliquez sur un joueur, ou sur son pseudo dans la discussion, pour lui écrire en privé, lui proposer un échange, l'inviter, l'inspecter, l'ignorer ou le signaler *(anti-spam : 10 s minimum entre deux invitations, 1 min après un refus)*.
+- **Expérience, butin et raids :** l'expérience et l'or sont partagés au prorata des dégâts infligés *(+10 % par membre du groupe présent)*, et le butin revient à celui qui a infligé le plus de dégâts. Un boss de raid reste invulnérable tant que tout le groupe n'a pas franchi l'entrée.
+- **Protection de l'économie :** les boutiques, les auberges et les coffres se ferment automatiquement si le personnage tombe K.O. ou change de carte.
 
 ---
 
@@ -263,57 +263,57 @@ Le **tout premier utilisateur** inscrit reçoit automatiquement le rôle d'**adm
 
 ## 🗺️ Prise en main de l'éditeur de monde
 
-Accessible aux administrateurs depuis le jeu via **Administration** 👑 ➔ **« Ouvrir l'éditeur de cartes »**. Les sauvegardes mettent à jour le monde connecté **en temps réel**.
+Les administrateurs ouvrent l'éditeur directement depuis le jeu, via **Administration** 👑 ➔ **« Ouvrir l'éditeur de cartes »**. Chaque sauvegarde s'applique **en temps réel** au monde, sous les yeux des joueurs connectés.
 
-| Module | Rôle principal |
+| Module | À quoi il sert |
 | :--- | :--- |
-| **Cartes & Passabilité** | Arborescence, calques auto/tuiles, ombres, régions, boucle toroïdale, verrou d'édition multi-admin et surcharge de passabilité par case. |
-| **Propriétés & Spawns** | Dimensions, tileset, PvP, instanciation de donjon, musiques BGM/BGS, zones et effectifs d'apparition des monstres. |
-| **Événements & Base de données** | Événements rapides (PNJ, coffres, téléporteurs), pages/conditions, classes, sorts, objets, monstres, quêtes, raids, import/export JSON sans perte. |
+| **Cartes et passabilité** | Arborescence des cartes, couches automatiques et autotiles, ombres, régions, cartes qui bouclent sur elles-mêmes, verrou d'édition lorsque plusieurs administrateurs travaillent en même temps, et passabilité modifiable case par case. |
+| **Propriétés et apparitions** | Dimensions, tileset, activation du PvP, carte instanciée (donjon), musique (BGM) et ambiance sonore (BGS), zones d'apparition des monstres et nombre de monstres par zone. |
+| **Événements et base de données** | Création rapide d'événements (PNJ, coffres, téléporteurs), pages et conditions ; fiches des classes, sorts, objets, monstres, quêtes et raids ; import et export JSON sans aucune perte. |
 
-- ▶️ **« Tester la carte » :** sauvegarde, ferme l'éditeur et téléporte votre personnage directement sur la case visée.
-- 🖼️ **Ressources & Imports :** détection de type et dimensions, protection contre les fichiers tronqués, mise en **quarantaine** automatique de tout script importé tant qu'un administrateur ne l'a pas validé dans *« Scripts à vérifier »*.
-- 🗑️ **Sécurité d'édition :** avertissement listant les dépendances avant suppression ; les identifiants supprimés (comptes, personnages, cartes, fiches) ne sont jamais réattribués.
-- 🪜 **Cases spéciales & Interrupteurs :** une tuile **échelle** oriente vers le haut ; un **sol à dégâts** retire 10 PV par pas sans tuer ; les interrupteurs **d'instance** (onglet Système) isolent l'état d'une session de donjon.
+- ▶️ **« Tester la carte » :** enregistre vos modifications, ferme l'éditeur et téléporte votre personnage sur la dernière case cliquée.
+- 🖼️ **Ressources et imports :** le type et les dimensions de chaque fichier sont vérifiés, un envoi interrompu ne peut pas abîmer un fichier existant, et tout script importé est automatiquement mis en **quarantaine** jusqu'à ce qu'un administrateur l'approuve dans *« Scripts à vérifier »*.
+- 🗑️ **Des suppressions sans mauvaise surprise :** avant de supprimer quoi que ce soit, l'éditeur affiche la liste de tout ce qui l'utilise. Les identifiants supprimés (comptes, personnages, cartes, fiches) ne sont jamais réattribués.
+- 🪜 **Cases spéciales et interrupteurs :** sur une tuile **échelle**, le personnage regarde toujours vers le haut ; un **sol dangereux** retire 10 PV à chaque pas, sans jamais mettre K.O. ; les **interrupteurs d'instance** (onglet Système) gardent un état propre à chaque partie de donjon.
 
 ---
 
 <a id="fr-administration"></a>
 
-## 🛡️ Administration & Modération
+## 🛡️ Administration et modération
 
-### 📊 Console `/admin`
-- **Tableau de bord live :** charge CPU échantillonnée périodiquement, latence de boucle d'événements, joueurs en ligne et instances actives.
-- **Comptes & Outils MJ :** rôles, avertissements, sourdine, bannissements, réinitialisation de mot de passe *(modérateurs sans accès IP et e-mails masqués ; le propriétaire initial ne peut être rétrogradé)*, téléportation, invisibilité, dons, interrupteurs/variables et annonces.
-- **Audit & Sauvegardes :** journaux de connexions, échanges, ventes, butins rares et modération ; export `.db` nettoyé des sessions/secrets ; restauration avec double contrôle de schéma SQLite et redemande de mot de passe administrateur.
+### 📊 Le panneau `/admin`
+- **Tableau de bord en direct :** charge du processeur (mesurée à intervalles réguliers), latence de la boucle d'événements de Node.js, joueurs en ligne et instances actives.
+- **Comptes et outils de maître du jeu :** gestion des rôles, avertissements, mises en sourdine, bannissements et réinitialisation des mots de passe *(les modérateurs ne voient ni les adresses IP ni les e-mails en clair, et le propriétaire du serveur ne peut pas être rétrogradé)* ; téléportation, invisibilité, dons d'objets ou d'or, modification des interrupteurs et des variables, et annonces.
+- **Journaux et sauvegardes :** historique des connexions, des échanges, des ventes, des butins rares et des actions de modération ; export de la base `.db` débarrassée des sessions et des secrets ; restauration soumise à une double vérification du schéma SQLite et à une nouvelle saisie du mot de passe administrateur.
 
 ### 💬 Commandes de modération en jeu
 
-| Commande | Rôle minimal | Action |
+| Commande | Rôle minimum | Effet |
 | :--- | :---: | :--- |
-| `/kick <joueur> [motif]` | Modérateur | Expulse immédiatement la session. |
-| `/mute <joueur> [durée] [motif]` | Modérateur | Coupe le chat (`30m`, `2h`, `7j`). |
-| `/unmute <joueur>` | Modérateur | Lève la mise en sourdine. |
-| `/ban <joueur> [durée\|perm] [motif]` | Modérateur | Suspend le compte : 7 jours au plus pour un modérateur, toute durée ou définitivement pour un administrateur. |
-| `/unban <joueur>` | Modérateur | Révoque un bannissement actif (un modérateur ne lève que ceux qu'un modérateur aurait pu donner). |
-| `/all <message>` | Modérateur | Annonce sur le canal global staff. |
-| `/pkick <joueur>` | Joueur (Chef) | Retire un membre du groupe. |
+| `/kick <joueur> [motif]` | Modérateur | Déconnecte immédiatement le joueur. |
+| `/mute <joueur> [durée] [motif]` | Modérateur | Empêche le joueur d'écrire dans la discussion (`30m`, `2h`, `7j`). |
+| `/unmute <joueur>` | Modérateur | Lève une mise en sourdine. |
+| `/ban <joueur> [durée\|perm] [motif]` | Modérateur | Suspend le compte : 7 jours au maximum pour un modérateur ; durée libre, ou bannissement définitif, pour un administrateur. |
+| `/unban <joueur>` | Modérateur | Lève un bannissement en cours (un modérateur ne peut lever que les bannissements qu'un modérateur aurait pu prononcer). |
+| `/all <message>` | Modérateur | Publie une annonce sur le canal Monde, lu par tous les joueurs et réservé à l'équipe de modération. |
+| `/pkick <joueur>` | Joueur (chef de groupe) | Exclut un membre de son groupe. |
 
 > [!TIP]
-> **Rétention & Confidentialité :** sauvegardes nocturnes automatiques (par défaut 4 h, conservation 1 / 7 / 14 / 31 jours), purge quotidienne des journaux de plus de 90 jours, et effacement irréversible des IP lors de la suppression d'un compte.
+> **Conservation des données et vie privée :** une sauvegarde automatique est faite chaque nuit (à 4 h par défaut) et conservée selon une rotation de 1, 7, 14 et 31 jours ; les journaux de plus de 90 jours sont purgés chaque jour ; et la suppression d'un compte efface définitivement ses adresses IP.
 
 ---
 
 ## 🌳 Monde de démonstration
 
-Une base neuve démarre avec un monde jouable complet : **Village de Brindiwanko**, **Forêt de Bruyère**, **Intérieurs**, **Grotte de Bruyère** *(donjon instancié avec le Roi Gobelin)* et **Chapitre 1**.
+Toute nouvelle base démarre avec un monde jouable complet : le **Village de Brindiwanko**, la **Forêt de Bruyère**, les **Intérieurs** des maisons, la **Grotte de Bruyère** *(un donjon instancié où vous attend le Roi Gobelin)* et les quêtes du **Chapitre 1**.
 
 ```bash
 # Exporter le monde de démonstration vers demo/
 npm run demo:export
 ```
 
-> **Réinitialiser le monde :** arrêtez le serveur, supprimez `data/game.db*` (`-wal` et `-shm` inclus), puis relancez. Sans terminal interactif (pm2, Docker), définissez `CONTENT_LANGUAGE=fr` ou `en`.
+> **Pour réinitialiser le monde :** arrêtez le serveur, supprimez les fichiers `data/game.db*` (y compris `-wal` et `-shm`), puis relancez-le. Si le serveur tourne sans terminal interactif (pm2, Docker…), définissez `CONTENT_LANGUAGE=fr` ou `en` pour choisir la langue du monde.
 
 ---
 
@@ -321,30 +321,30 @@ npm run demo:export
 
 ## ⚙️ Configuration
 
-Toutes les variables d'environnement sont optionnelles :
+Toutes les variables d'environnement sont facultatives :
 
-| Variable | Défaut | Rôle |
+| Variable | Par défaut | Rôle |
 | :--- | :---: | :--- |
-| `PORT` / `HOST` | `3000` / `0.0.0.0` | Port et adresse d'écoute (`127.0.0.1` conseillé derrière nginx). |
-| `DB_PATH` | `data/game.db` | Chemin absolu ou relatif au projet de la base SQLite (backups à côté). |
-| `DATA_DIR` / `UPLOADS_DIR` | `data/` / `uploads/` | Dossiers des données par défaut et des ressources importées. |
-| `NODE_ENV` | — | `production` active cookies `Secure`, HSTS et caches statiques. |
-| `SESSION_SECRET` | auto-généré | Secret de signature des sessions HTTP. |
-| `TRUST_PROXY` | `false` | Accepter `1` ou `true` derrière un reverse proxy (`0`/`false` pour désactiver ; échoue au démarrage sinon). |
-| `PUBLIC_URL` | — | Origine publique (ex. `https://mondomaine.fr`) requise contre les attaques CSWSH. |
-| `SETUP_CODE` | aléatoire | Code du premier compte administrateur en production (à fixer explicitement si vos logs sont centralisés). |
-| `CONTENT_LANGUAGE` | prompt terminal | `fr` ou `en` pour générer le monde de démonstration sans saisie interactive. |
-| `REGISTRATIONS_PER_HOUR` | `10` *(prod)* | Limite d'inscriptions par heure et par IP (`0` = illimité). |
-| `IMPORTS_PER_15_MIN` | `3` *(prod)* | Limite d'imports de projet (200 Mo max) par compte / 15 min (`0` = illimité). |
-| `SOCKET_CONNECTIONS_PER_MIN` | `12` *(prod)* | Connexions au jeu par compte et par minute ; une même IP (ou /64 IPv6) en a trois fois plus (`0` = illimité). |
-| `SANDBOX_WITHOUT_NETWORK_ISOLATION` | — | `1` : exécute les scripts d'événements même sur un Node.js qui ne peut pas couper le réseau de leur bac à sable (sans `--allow-net`). Sinon, les scripts y sont refusés. |
-| `UV_THREADPOOL_SIZE` | `4` | Threads de Node.js (mots de passe, compression, fichiers) ; la moitié au plus hache des mots de passe en même temps. `8` conseillé sur un serveur public (à fixer dans l'environnement du processus, avant le démarrage de Node.js). |
-| `MAX_CHARACTERS` | `4` | Nombre maximum de personnages par compte. |
-| `SMTP_URL` / `MAIL_FROM` | — | Relais SMTP sortant et expéditeur pour la réinitialisation de mot de passe, l'avis de changement d'adresse et les liens de confirmation d'adresse (envoyés à l'inscription et à chaque changement ; une adresse non confirmée ne bloque rien). |
+| `PORT` / `HOST` | `3000` / `0.0.0.0` | Port et adresse d'écoute du serveur (`127.0.0.1` conseillé derrière nginx). |
+| `DB_PATH` | `data/game.db` | Chemin de la base SQLite, absolu ou relatif au dossier du projet (les sauvegardes sont rangées à côté). |
+| `DATA_DIR` / `UPLOADS_DIR` | `data/` / `uploads/` | Dossier des données et dossier des ressources importées. |
+| `NODE_ENV` | — | `production` active les cookies `Secure`, l'en-tête HSTS et la mise en cache des fichiers statiques. |
+| `SESSION_SECRET` | généré automatiquement | Clé secrète qui sert à signer les sessions HTTP. |
+| `TRUST_PROXY` | `false` | À mettre à `1` ou `true` derrière un proxy inverse (`0` ou `false` pour désactiver ; toute autre valeur empêche le démarrage). |
+| `PUBLIC_URL` | — | Adresse publique du jeu (ex. `https://mondomaine.fr`), indispensable pour bloquer les attaques CSWSH (détournement de WebSocket depuis un autre site). |
+| `SETUP_CODE` | aléatoire | Code demandé en production pour créer le premier compte administrateur (à définir vous-même si vos journaux sont centralisés). |
+| `CONTENT_LANGUAGE` | question dans le terminal | `fr` ou `en` : langue du monde de démonstration, choisie sans passer par la question du terminal. |
+| `REGISTRATIONS_PER_HOUR` | `10` *(prod)* | Nombre maximal d'inscriptions par heure et par adresse IP (`0` = illimité). |
+| `IMPORTS_PER_15_MIN` | `3` *(prod)* | Nombre maximal d'imports de projet (200 Mo chacun au maximum) par compte et par quart d'heure (`0` = illimité). |
+| `SOCKET_CONNECTIONS_PER_MIN` | `12` *(prod)* | Nombre maximal de connexions au jeu par compte et par minute ; une même adresse IP (ou un même bloc IPv6 /64) a droit au triple (`0` = illimité). |
+| `SANDBOX_WITHOUT_NETWORK_ISOLATION` | — | `1` : exécute les scripts d'événements même avec une version de Node.js incapable de couper l'accès réseau de leur bac à sable (pas d'option `--allow-net`). Sans cette variable, les scripts sont refusés sur une telle version. |
+| `UV_THREADPOOL_SIZE` | `4` | Nombre de threads de Node.js (hachage des mots de passe, compression, fichiers) ; la moitié d'entre eux au plus peut hacher des mots de passe en même temps. `8` est conseillé sur un serveur public (à définir dans l'environnement du processus, avant le démarrage de Node.js). |
+| `MAX_CHARACTERS` | `4` | Nombre maximal de personnages par compte. |
+| `SMTP_URL` / `MAIL_FROM` | — | Serveur SMTP sortant et adresse d'expéditeur, utilisés pour les e-mails de réinitialisation de mot de passe, les avis de changement d'adresse et les liens de confirmation d'adresse (envoyés à l'inscription et à chaque changement ; une adresse non confirmée ne bloque rien). |
 
 ---
 
-## 🧪 Tests & Assurance Qualité
+## 🧪 Tests et assurance qualité
 
 ```bash
 # Contrôles lexicaux, parité i18n (clés + {{placeholders}} + vues .ejs) et 395 tests
@@ -358,7 +358,7 @@ npm run load-test -- 80 15
 ```
 
 > [!NOTE]
-> Tous les tests s'exécutent dans un répertoire temporaire isolé : `data/` et `uploads/` restent intacts.
+> Tous les tests s'exécutent dans un dossier temporaire isolé : vos dossiers `data/` et `uploads/` ne sont jamais modifiés.
 
 ---
 
