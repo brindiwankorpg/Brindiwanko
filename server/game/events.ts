@@ -314,6 +314,7 @@ export class EventRunner {
     this.world.trade.cancel(p);
     e.locked = true;
     const gen = p.mapGen;
+    const startPage = e.pageIndex;
     const prelock = e.direction;
     const turned = !e.directionFix && page.trigger === Trigger.Action;
     if (turned) {
@@ -333,7 +334,9 @@ export class EventRunner {
       e.locked = false;
       // Talking to an event (or touching it) fulfils "talk to" objectives.
       if (page.trigger <= Trigger.EventTouch && this.world.isLive(p)) this.world.quests.onTalk(p, mapId, e.def.id);
-      if (turned && !ctx.movedSelf && p.mapGen === gen && e.direction !== prelock && p.events.get(e.def.id) === e) {
+      // Only restore the pre-talk facing if the event stayed on the same page: switching pages (or erasing the
+      // event) during the run already applied the new page's own direction, which must not be overwritten.
+      if (turned && !ctx.movedSelf && p.mapGen === gen && e.pageIndex === startPage && e.direction !== prelock && p.events.get(e.def.id) === e) {
         e.direction = prelock;
         if (this.world.isLive(p)) p.socket.emit('eventUpdate', { id: e.def.id, direction: prelock });
       }

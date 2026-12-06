@@ -1872,6 +1872,8 @@
     "json_block_help": "Cette commande n’a pas de formulaire dédié : modifiez-la en JSON.",
     "field": {
       "switch": "Interrupteur",
+      "switch_1": "Interrupteur 1",
+      "switch_2": "Interrupteur 2",
       "variable": "Variable",
       "value": "Valeur",
       "self_switch": "Interrupteur local",
@@ -1910,6 +1912,8 @@
       "show_level_up": "Annoncer la montée de niveau",
       "slot": "Emplacement",
       "from_variables": "Destination dans des variables",
+      "cell_from_variables": "Case dans des variables",
+      "position_from_variables": "Position dans des variables",
       "map_variable": "Variable de la carte",
       "x_variable": "Variable X",
       "y_variable": "Variable Y",
@@ -2068,6 +2072,7 @@
       "sepia": "Sépia"
     },
     "wait_short": "attendre",
+    "ko_short": "K.O.",
     "respawn_here": "Position actuelle du joueur",
     "respawn_cell": "Case choisie",
     "quarantine": {

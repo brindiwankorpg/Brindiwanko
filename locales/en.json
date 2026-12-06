@@ -1872,6 +1872,8 @@
     "json_block_help": "This command has no dedicated form: edit it as JSON.",
     "field": {
       "switch": "Switch",
+      "switch_1": "Switch 1",
+      "switch_2": "Switch 2",
       "variable": "Variable",
       "value": "Value",
       "self_switch": "Self switch",
@@ -1910,6 +1912,8 @@
       "show_level_up": "Announce level up",
       "slot": "Slot",
       "from_variables": "Destination in variables",
+      "cell_from_variables": "Cell in variables",
+      "position_from_variables": "Position in variables",
       "map_variable": "Map variable",
       "x_variable": "X variable",
       "y_variable": "Y variable",
@@ -2068,6 +2072,7 @@
       "sepia": "Sepia"
     },
     "wait_short": "wait",
+    "ko_short": "KO",
     "respawn_here": "Player’s current position",
     "respawn_cell": "Chosen cell",
     "quarantine": {

@@ -142,6 +142,18 @@ function dataSelect(list: DataName[], value: number): HTMLSelectElement {
   return select(options, String(Math.max(1, value)));
 }
 
+/**
+ * Keeps the end of a switch or variable range aligned when editing a single entry
+ * (or prevents an inverted range if `from` moves past `to`).
+ */
+export function syncRangeEnd(from: HTMLSelectElement, to: HTMLSelectElement): void {
+  let previous = from.value;
+  from.addEventListener('change', () => {
+    if (to.value === previous || Number(to.value) < Number(from.value)) to.value = from.value;
+    previous = from.value;
+  });
+}
+
 /** Select of character targets: player, this event, other events of the map. */
 function characterSelect(look: CommandLookups, value: number, withPlayer = true): HTMLSelectElement {
   const options: [string, string][] = [];
@@ -381,7 +393,7 @@ function pictureLayoutForm(look: CommandLookups, p: unknown[]): { element: HTMLE
   const blend = select([0, 1, 2, 3].map((b): [string, string] => [String(b), tDynamic(`ev.blend.${b}`)]), String(int(p[9])));
   return {
     element: el('div', {}, [
-      grid([field(t('ev.field.origin'), origin), field(t('ev.field.from_variables'), byVars)]),
+      grid([field(t('ev.field.origin'), origin), field(t('ev.field.position_from_variables'), byVars)]),
       direct,
       variables,
       grid([field(t('ev.field.width_percent'), scaleX), field(t('ev.field.height_percent'), scaleY), field(t('ev.field.opacity'), opacity), field(t('ev.field.blend'), blend)]),
@@ -511,7 +523,14 @@ export const COMMAND_SPECS: CommandSpec[] = [
     form: (_look, block) => {
       const p = block?.[0]?.parameters ?? [[t('ev.default_yes'), t('ev.default_no')], 1, 0, 2, 0];
       const choices = textArea(((p[0] as string[]) ?? []).join('\n'), 4, 600);
-      const cancel = select([['-2', t('ev.cancel.branch')], ['-1', t('ev.cancel.forbidden')], ['0', t('ev.cancel.choice', { n: 1 })], ['1', t('ev.cancel.choice', { n: 2 })], ['2', t('ev.cancel.choice', { n: 3 })], ['3', t('ev.cancel.choice', { n: 4 })]], String(int(p[1], -2)));
+      const cancel = select(
+        [
+          ['-2', t('ev.cancel.branch')],
+          ['-1', t('ev.cancel.forbidden')],
+          ...Array.from({ length: 6 }, (_, i): [string, string] => [String(i), t('ev.cancel.choice', { n: i + 1 })]),
+        ],
+        String(int(p[1], -2)),
+      );
       const def = select([['0', '1'], ['1', '2'], ['2', '3'], ['3', '4'], ['4', '5'], ['5', '6']], String(int(p[2])));
       return {
         element: el('div', {}, [grid([field(t('ev.field.choices'), choices), field(t('ev.field.cancel'), cancel), field(t('ev.field.default_choice'), def)]), el('p', { className: 'hint', text: t('ev.choices_help') })]),
@@ -614,6 +633,7 @@ export const COMMAND_SPECS: CommandSpec[] = [
       const p = block?.[0]?.parameters ?? [1, 1, 0];
       const from = dataSelect(look.switches, int(p[0], 1));
       const to = dataSelect(look.switches, int(p[1], 1));
+      syncRangeEnd(from, to);
       const value = onOff(int(p[2]));
       return {
         element: el('div', {}, [grid([field(t('ev.field.switch'), from), field(t('ev.field.range_end'), to), field(t('ev.field.value'), value)]), el('p', { className: 'hint', text: t('ev.scope_help') })]),
@@ -632,6 +652,7 @@ export const COMMAND_SPECS: CommandSpec[] = [
       const p = block?.[0]?.parameters ?? [1, 1, 0, 0, 0];
       const from = dataSelect(look.variables, int(p[0], 1));
       const to = dataSelect(look.variables, int(p[1], 1));
+      syncRangeEnd(from, to);
       const op = select([['0', t('ev.varop.set')], ['1', t('ev.varop.add')], ['2', t('ev.varop.sub')], ['3', t('ev.varop.mul')], ['4', t('ev.varop.div')], ['5', t('ev.varop.mod')]], String(int(p[2])));
       const kind = select([['0', t('ev.operand.constant')], ['1', t('ev.operand.variable')], ['2', t('ev.operand.random')], ['3', t('ev.operand.game_data')], ['4', t('ev.operand.script')]], String(int(p[3])));
       const extra = el('div', { className: 'form-grid' });
@@ -773,7 +794,10 @@ export const COMMAND_SPECS: CommandSpec[] = [
         if (code === Cmd.ChangeExp || code === Cmd.ChangeLevel) rows.push(field(t('ev.field.show_level_up'), flag));
         return { element: grid(rows), read: () => [cmd(code, [0, 0, Number(op.value), ...operand.read(), ...(code === Cmd.ChangeMp ? [] : [flag.checked])])] };
       },
-      summary: (c, look) => `${opSign(c.parameters[2])} ${operandText(look, c.parameters[3], c.parameters[4])}`,
+      summary: (c, look) => {
+        const base = `${opSign(c.parameters[2])} ${operandText(look, c.parameters[3], c.parameters[4])}`;
+        return c.code === Cmd.ChangeHp && c.parameters[5] === true ? `${base} (${t('ev.ko_short')})` : base;
+      },
     }),
   ),
   { code: Cmd.RecoverAll, group: 'player', form: () => ({ element: el('p', { className: 'hint', text: t('ev.recover_help') }), read: () => [cmd(Cmd.RecoverAll, [0, 0])] }) },
@@ -1007,7 +1031,7 @@ export const COMMAND_SPECS: CommandSpec[] = [
       byVars.addEventListener('change', sync);
       sync();
       return {
-        element: el('div', {}, [grid([field(t('ev.field.variable'), variable), field(t('ev.field.info'), info), field(t('ev.field.from_variables'), byVars)]), direct, fromVars]),
+        element: el('div', {}, [grid([field(t('ev.field.variable'), variable), field(t('ev.field.info'), info), field(t('ev.field.cell_from_variables'), byVars)]), direct, fromVars]),
         read: () => [cmd(Cmd.GetLocationInfo, byVars.checked ? [Number(variable.value), Number(info.value), 1, Number(vX.value), Number(vY.value)] : [Number(variable.value), Number(info.value), 0, readInt(x, 0, 255), readInt(y, 0, 255)])],
       };
     },
@@ -1319,22 +1343,33 @@ export const COMMAND_SPECS: CommandSpec[] = [
     group: 'player',
     form: (look, block) => {
       const p = block?.[0]?.parameters ?? [0, look.mapId, 0, 0];
-      const mode = select([['0', t('ev.respawn_here')], ['1', t('ev.respawn_cell')]], String(int(p[0])));
-      const map = entrySelect(look.maps, int(p[1], look.mapId));
-      const x = numberInput(int(p[2]), 0, 255);
-      const y = numberInput(int(p[3]), 0, 255);
+      const byCell = int(p[0]) === 1;
+      const mode = select([['0', t('ev.respawn_here')], ['1', t('ev.respawn_cell')]], byCell ? '1' : '0');
+      const map = entrySelect(look.maps, byCell ? int(p[1], look.mapId) : look.mapId);
+      const x = numberInput(byCell ? int(p[2]) : 0, 0, 255);
+      const y = numberInput(byCell ? int(p[3]) : 0, 0, 255);
       const pick = el('button', { className: 'button small', text: t('db.pick_cell'), attrs: { type: 'button' } });
+      const cell = grid([field(t('editor.destination_map'), map), field('X', x), field('Y', y), el('div', { className: 'form-row' }, [el('span'), pick])]);
+      const sync = () => cell.classList.toggle('hidden', mode.value !== '1');
       pick.addEventListener('click', () => {
-        void look.pickCell(Number(map.value)).then((cell) => {
-          if (!cell) return;
-          x.value = String(cell.x);
-          y.value = String(cell.y);
+        void look.pickCell(Number(map.value)).then((picked) => {
+          if (!picked) return;
+          x.value = String(picked.x);
+          y.value = String(picked.y);
           mode.value = '1';
+          sync();
         });
       });
+      mode.addEventListener('change', sync);
+      sync();
       return {
-        element: grid([field(t('ev.field.respawn_mode'), mode), field(t('editor.destination_map'), map), field('X', x), field('Y', y), el('div', { className: 'form-row' }, [el('span'), pick])]),
-        read: () => [cmd(MmoCmd.SetRespawn, [Number(mode.value), Number(map.value), readInt(x, 0, 255), readInt(y, 0, 255)])],
+        element: el('div', {}, [grid([field(t('ev.field.respawn_mode'), mode)]), cell]),
+        read: () => [
+          cmd(
+            MmoCmd.SetRespawn,
+            mode.value === '1' ? [1, Number(map.value), readInt(x, 0, 255), readInt(y, 0, 255)] : [0, 0, 0, 0],
+          ),
+        ],
       };
     },
     summary: (c, look) => (int(c.parameters[0]) === 1 ? `${entryName(look.maps, int(c.parameters[1]))} (${int(c.parameters[2])}, ${int(c.parameters[3])})` : t('ev.respawn_here')),

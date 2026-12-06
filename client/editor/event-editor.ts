@@ -43,10 +43,21 @@ let pageClipboard: EventPage | null = null;
 const pad = (id: number) => String(id).padStart(4, '0');
 
 /**
+ * Row selected right after inserting `block` at `start`: for a compound block
+ * (`If`, `Loop`, `ShowChoices`), lands on the first inner empty slot so the
+ * creator can fill the branch immediately; for a simple block, stays right after it.
+ */
+export function insertedSelection(start: number, block: readonly EventCommand[]): number {
+  const inner = block.findIndex((c) => isEmptyRow(c));
+  return inner >= 0 ? start + inner : start + block.length;
+}
+
+/**
  * Opens the command editor of one command list (used by event pages and common events).
  * @param ctx - Lookups and host.
  * @param list - Commands (modified in place).
  * @param onChange - Called after every change.
+ * @param readOnly - When `true`, commands can be browsed and copied, not edited.
  */
 export class CommandListEditor {
   readonly element: HTMLDivElement;
@@ -57,28 +68,31 @@ export class CommandListEditor {
     private readonly ctx: EventEditorContext | (CommandLookups & { host: HTMLElement }),
     private list: EventCommand[],
     private readonly onChange: () => void = () => undefined,
+    private readonly readOnly = false,
   ) {
-    if (this.list.length === 0 || this.list.at(-1)!.code !== Cmd.End) this.list.push({ code: Cmd.End, indent: 0, parameters: [] });
+    if (!readOnly && (this.list.length === 0 || this.list.at(-1)!.code !== Cmd.End)) this.list.push({ code: Cmd.End, indent: 0, parameters: [] });
     this.rows = el('div', { className: 'cmd-list', attrs: { tabindex: '0', role: 'listbox', 'aria-label': t('ev.commands') } });
     this.rows.addEventListener('keydown', (e) => this.onKey(e));
     const button = (label: string, action: () => void, title?: string) => el('button', { className: 'button small', text: label, attrs: { type: 'button', title: title ?? label }, on: { click: action } });
-    const toolbar = el('div', { className: 'cmd-toolbar' }, [
-      button(t('ev.insert'), () => this.insert()),
-      button(t('ev.edit'), () => this.edit()),
-      button(t('editor.delete'), () => this.remove()),
-      button(t('ev.copy'), () => this.copy()),
-      button(t('ev.cut'), () => this.cut()),
-      button(t('ev.paste'), () => this.paste()),
-      button(t('ev.quarantine.approve'), () => this.approve(), t('ev.quarantine.approve_help')),
-    ]);
-    this.element = el('div', { className: 'cmd-editor' }, [toolbar, this.rows, el('p', { className: 'hint', text: t('ev.list_help') })]);
+    const toolbar = el('div', { className: 'cmd-toolbar' }, readOnly
+      ? [button(t('ev.copy'), () => this.copy())]
+      : [
+          button(t('ev.insert'), () => this.insert()),
+          button(t('ev.edit'), () => this.edit()),
+          button(t('editor.delete'), () => this.remove()),
+          button(t('ev.copy'), () => this.copy()),
+          button(t('ev.cut'), () => this.cut()),
+          button(t('ev.paste'), () => this.paste()),
+          button(t('ev.quarantine.approve'), () => this.approve(), t('ev.quarantine.approve_help')),
+        ]);
+    this.element = el('div', { className: 'cmd-editor' }, [toolbar, this.rows, ...(readOnly ? [] : [el('p', { className: 'hint', text: t('ev.list_help') })])]);
     this.render();
   }
 
   /** Replaces the edited list (page change). */
   setList(list: EventCommand[]): void {
     this.list = list;
-    if (this.list.length === 0 || this.list.at(-1)!.code !== Cmd.End) this.list.push({ code: Cmd.End, indent: 0, parameters: [] });
+    if (!this.readOnly && (this.list.length === 0 || this.list.at(-1)!.code !== Cmd.End)) this.list.push({ code: Cmd.End, indent: 0, parameters: [] });
     this.selected = 0;
     this.render();
   }
@@ -102,6 +116,7 @@ export class CommandListEditor {
               this.rows.focus();
             },
             dblclick: () => {
+              if (this.readOnly) return;
               this.selected = i;
               if (isEmptyRow(c)) this.insert();
               else this.edit();
@@ -134,12 +149,13 @@ export class CommandListEditor {
     const ctrl = e.ctrlKey || e.metaKey;
     if (e.key === 'ArrowDown') this.selected = Math.min(this.list.length - 1, blockRange(this.list, this.selected)[1]);
     else if (e.key === 'ArrowUp') this.selected = Math.max(0, blockRange(this.list, Math.max(0, blockRange(this.list, this.selected)[0] - 1))[0]);
+    else if (ctrl && e.key.toLowerCase() === 'c') this.copy();
+    else if (this.readOnly) return;
     else if (e.key === 'Enter' || e.key === ' ') {
       if (isEmptyRow(this.list[this.selected]!)) this.insert();
       else this.edit();
     } else if (e.key === 'Insert') this.insert();
     else if (e.key === 'Delete') this.remove();
-    else if (ctrl && e.key.toLowerCase() === 'c') this.copy();
     else if (ctrl && e.key.toLowerCase() === 'x') this.cut();
     else if (ctrl && e.key.toLowerCase() === 'v') this.paste();
     else return;
@@ -170,7 +186,8 @@ export class CommandListEditor {
                   return;
                 }
                 this.openForm(spec.code, null, (block) => {
-                  this.selected = insertBlock(this.list, at, block) + block.length;
+                  const start = insertBlock(this.list, at, block);
+                  this.selected = insertedSelection(start, block);
                   this.changed();
                 });
               },
@@ -331,8 +348,9 @@ async function drawPreview(canvas: HTMLCanvasElement, assets: AssetStore, name: 
  * @param initial - Event to start from, or `null` for a blank one.
  * @param onDone - Receives the finished event, or `null` to delete it.
  * @param existing - The event is already on the map (offers deletion).
+ * @param readOnly - When `true`, shows every page and command without allowing edits (locked map).
  */
-export function openEventEditor(ctx: EventEditorContext, x: number, y: number, initial: GameEvent | null, onDone: (e: GameEvent | null) => void, existing = initial !== null): void {
+export function openEventEditor(ctx: EventEditorContext, x: number, y: number, initial: GameEvent | null, onDone: (e: GameEvent | null) => void, existing = initial !== null, readOnly = false): void {
   const id = initial?.id ?? (() => {
     const free = ctx.map.events.findIndex((e, i) => i > 0 && e === null);
     return free > 0 ? free : ctx.map.events.length;
@@ -341,9 +359,13 @@ export function openEventEditor(ctx: EventEditorContext, x: number, y: number, i
   let pageIndex = 0;
   const name = textInput(event.name, 100);
   const note = textInput(event.note, 500);
+  if (readOnly) {
+    name.disabled = true;
+    note.disabled = true;
+  }
   const tabs = el('div', { className: 'page-tabs', attrs: { role: 'tablist' } });
   const pagePanel = el('div', { className: 'page-panel' });
-  const commands = new CommandListEditor(ctx, event.pages[0]!.list);
+  const commands = new CommandListEditor(ctx, event.pages[0]!.list, () => undefined, readOnly);
 
   const renderTabs = () => {
     tabs.replaceChildren(
@@ -355,12 +377,16 @@ export function openEventEditor(ctx: EventEditorContext, x: number, y: number, i
           on: { click: () => selectPage(i) },
         }),
       ),
-      el('span', { className: 'page-tools' }, [
-        el('button', { className: 'button small', text: t('ev.page.new'), attrs: { type: 'button' }, on: { click: () => addPage(createPage()) } }),
-        el('button', { className: 'button small', text: t('ev.page.copy'), attrs: { type: 'button' }, on: { click: () => (pageClipboard = structuredClone(event.pages[pageIndex]!)) } }),
-        el('button', { className: 'button small', text: t('ev.page.paste'), attrs: { type: 'button' }, on: { click: () => (pageClipboard ? addPage(structuredClone(pageClipboard)) : void notice('ev.page.nothing_copied')) } }),
-        el('button', { className: 'button small danger', text: t('ev.page.delete'), attrs: { type: 'button' }, on: { click: () => void deletePage() } }),
-      ]),
+      ...(readOnly
+        ? []
+        : [
+            el('span', { className: 'page-tools' }, [
+              el('button', { className: 'button small', text: t('ev.page.new'), attrs: { type: 'button' }, on: { click: () => addPage(createPage()) } }),
+              el('button', { className: 'button small', text: t('ev.page.copy'), attrs: { type: 'button' }, on: { click: () => (pageClipboard = structuredClone(event.pages[pageIndex]!)) } }),
+              el('button', { className: 'button small', text: t('ev.page.paste'), attrs: { type: 'button' }, on: { click: () => (pageClipboard ? addPage(structuredClone(pageClipboard)) : void notice('ev.page.nothing_copied')) } }),
+              el('button', { className: 'button small danger', text: t('ev.page.delete'), attrs: { type: 'button' }, on: { click: () => void deletePage() } }),
+            ]),
+          ]),
     );
   };
   const notice = (key: 'ev.page.nothing_copied' | 'ev.page.limit') => noticeDialog({ title: t('editor.edit_event', { x, y }), message: t(key) });
@@ -413,8 +439,8 @@ export function openEventEditor(ctx: EventEditorContext, x: number, y: number, i
     };
     const conditions = el('fieldset', { className: 'ev-box' }, [
       el('legend', { text: t('ev.conditions') }),
-      condRow(c.switch1Valid, (v) => (c.switch1Valid = v), t('ev.field.switch'), [bind(select(dataOptions(ctx.switches, c.switch1Id), String(c.switch1Id)), (s) => (c.switch1Id = Number(s.value)))]),
-      condRow(c.switch2Valid, (v) => (c.switch2Valid = v), t('ev.field.switch'), [bind(select(dataOptions(ctx.switches, c.switch2Id), String(c.switch2Id)), (s) => (c.switch2Id = Number(s.value)))]),
+      condRow(c.switch1Valid, (v) => (c.switch1Valid = v), t('ev.field.switch_1'), [bind(select(dataOptions(ctx.switches, c.switch1Id), String(c.switch1Id)), (s) => (c.switch1Id = Number(s.value)))]),
+      condRow(c.switch2Valid, (v) => (c.switch2Valid = v), t('ev.field.switch_2'), [bind(select(dataOptions(ctx.switches, c.switch2Id), String(c.switch2Id)), (s) => (c.switch2Id = Number(s.value)))]),
       condRow(c.variableValid, (v) => (c.variableValid = v), t('ev.field.variable'), [
         bind(select(dataOptions(ctx.variables, c.variableId), String(c.variableId)), (s) => (c.variableId = Number(s.value))),
         pair('≥', bind(numberInput(c.variableValue, -99_999_999, 99_999_999), (n) => (c.variableValue = Number(n.value) || 0))),
@@ -496,6 +522,9 @@ export function openEventEditor(ctx: EventEditorContext, x: number, y: number, i
       ]),
     ]);
     const settings = el('div', { className: 'page-settings' }, [conditions, appearance, options, movement]);
+    if (readOnly) {
+      for (const box of [conditions, appearance, options, movement]) box.disabled = true;
+    }
     currentSettings = settings;
     currentCommands = commands.element;
     settingsFolded = null;
@@ -526,9 +555,11 @@ export function openEventEditor(ctx: EventEditorContext, x: number, y: number, i
   renderPage();
 
   // Cancel, like Escape, asks first when the event has unsaved changes (`mayEscape` is defined below, used on click).
-  const buttons: ModalButton[] = [{ label: t('common.cancel'), onClick: async () => ((await mayEscape()) ? undefined : false) }];
+  const buttons: ModalButton[] = readOnly
+    ? [{ label: t('ui.close'), primary: true }]
+    : [{ label: t('common.cancel'), onClick: async () => ((await mayEscape()) ? undefined : false) }];
   // Deleting the event, like closing with Escape while it has unsaved changes, asks first.
-  if (existing) {
+  if (existing && !readOnly) {
     buttons.push({
       label: t('editor.delete'),
       danger: true,
@@ -540,17 +571,19 @@ export function openEventEditor(ctx: EventEditorContext, x: number, y: number, i
   }
   const snapshot = () => JSON.stringify([name.value, note.value, event.pages]);
   const initialState = snapshot();
-  const mayEscape = async () => snapshot() === initialState || confirmDialog({ title: t('editor.edit_event', { x, y }), message: t('editor.event_discard_confirm'), ok: t('editor.discard'), danger: true });
-  buttons.push({
-    label: existing ? t('editor.apply') : t('editor.create'),
-    primary: true,
-    onClick: () => {
-      const result: GameEvent = { ...event, name: name.value.trim() || `EV${pad(id).slice(1)}`, note: note.value };
-      const error = validateEvent(result, id, ctx.map.width, ctx.map.height);
-      if (error) throw Object.assign(new Error(error), { key: 'error.editor.invalid_event', params: { detail: error } });
-      onDone(result);
-    },
-  });
+  const mayEscape = async () => readOnly || snapshot() === initialState || confirmDialog({ title: t('editor.edit_event', { x, y }), message: t('editor.event_discard_confirm'), ok: t('editor.discard'), danger: true });
+  if (!readOnly) {
+    buttons.push({
+      label: existing ? t('editor.apply') : t('editor.create'),
+      primary: true,
+      onClick: () => {
+        const result: GameEvent = { ...event, name: name.value.trim() || `EV${pad(id).slice(1)}`, note: note.value };
+        const error = validateEvent(result, id, ctx.map.width, ctx.map.height);
+        if (error) throw Object.assign(new Error(error), { key: 'error.editor.invalid_event', params: { detail: error } });
+        onDone(result);
+      },
+    });
+  }
   openModal(
     ctx.host,
     existing ? t('editor.edit_event', { x, y }) : t('editor.new_event', { x, y }),

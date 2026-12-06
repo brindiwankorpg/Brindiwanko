@@ -1376,9 +1376,15 @@ export class MapEditorApp {
 
   private async openEvent(x: number, y: number, id: number | null): Promise<void> {
     const map = this.map;
-    if (!map || this.readOnly) return;
-    const look = await this.eventLookups(map);
+    if (!map) return;
     const existing = id !== null ? map.events[id] ?? null : null;
+    if (this.readOnly) {
+      if (!existing) return;
+      const look = await this.eventLookups(map);
+      openEventEditor(look, x, y, existing, () => undefined, true, true);
+      return;
+    }
+    const look = await this.eventLookups(map);
     const done = (event: GameEvent | null) =>
       this.editEvents(() => {
         if (event === null && existing) map.events[existing.id] = null;
