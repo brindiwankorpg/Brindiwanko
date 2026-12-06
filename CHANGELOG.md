@@ -8,8 +8,8 @@
 
 #### Ce qui change dans Brindiwanko, de la version la plus récente à la plus ancienne
 
-[![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-395%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Version](https://img.shields.io/badge/version-1.0.0--rc.1-2563eb?style=for-the-badge)](package.json)
+[![Tests](https://img.shields.io/badge/tests-399%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 **🇫🇷 Français** &nbsp;·&nbsp; [🇬🇧 English version](#en-top) &nbsp;·&nbsp; [📖 README](README.md)
@@ -26,26 +26,28 @@
 
 | | Version | Date | En une phrase |
 | :---: | :--- | :---: | :--- |
-| 🚧 | [**Non publié**](#fr-unreleased) | 30/11/2026 | Gains par point réparti réglables dans Système et réinitialisation automatique des points. |
+| ✅ | [**1.0.0-rc.1**](#fr-rc-1) | 06/12/2026 | Gains par point réparti réglables, réinitialisation auto des points et correctifs moteur/éditeur d'événements. |
 | ✅ | [**1.0.0-beta.2**](#fr-beta-2) | 29/11/2026 | Plus sûre et plus solide ; évènements, guildes et affichage sur téléphone corrigés. |
 | ✅ | [**1.0.0-beta.1**](#fr-beta-1) | 11/11/2026 | Première bêta du moteur et de son éditeur. |
 
-<sub>🚧 en cours · ✅ publiée</sub>
+<sub>✅ publiée</sub>
 
 </div>
 
 ---
 
-<a id="fr-unreleased"></a>
+<a id="fr-rc-1"></a>
 
-## 🚧 Non publié &nbsp;<sub>30/11/2026</sub>
+## ✅ 1.0.0-rc.1 &nbsp;<sub>06/12/2026</sub>
 
-> Ajouts sur `main` depuis la bêta 2 du 29/11/2026.
+> Première Release Candidate de **Brindiwanko 1.0** : gains par point réparti configurables dans Système, réinitialisation automatique des points, et correctifs issus de la campagne complète sur l'éditeur et le moteur d'événements.
 
 ### ⭐ L'essentiel
 
 - 📊 **Gain par point réparti configurable** — dans **Base de données › Système** (panneau *Personnages*), chaque caractéristique dispose désormais de son propre bonus par point distribué (`statPointGains`, borné de `0` à `9 999`, défaut `PV +10`, `PM +4`, autres `+1`), et le défaut passe à `4` points par niveau (`statPointsPerLevel`). Mettre `0` désactive l'attribution de points sur cette caractéristique (boutons masqués côté client et allocation refusée côté serveur).
 - 🔄 **Réinitialisation automatique des points** — modifier *Points à répartir par niveau* (`statPointsPerLevel`) ou *Gain par point réparti* (`statPointGains`) dans l'onglet Système (ou par import JSON) remet atomiquement à zéro les points répartis de tous les personnages (connectés et hors ligne), notifie les joueurs en ligne et met aussitôt à jour leur fiche et leurs PV/PM max afin qu'ils puissent tout redistribuer.
+- 🧩 **Événements : direction conservée au changement de page** — lorsqu'un dialogue d'action fait basculer l'événement sur une autre page (interrupteur local, interrupteur ou variable), la direction de la nouvelle page n'est plus écrasée par l'ancienne orientation à la fin du dialogue.
+- 🗺️ **Éditeur d'événements amélioré** — consultation en lecture seule des événements existants sur une carte verrouillée par un autre administrateur ; curseur placé directement à l'intérieur des blocs composés insérés (`Condition`, `Boucle`, `Afficher des choix`) ; synchronisation automatique de `Jusqu’à (plage)` sur `Interrupteurs` et `Variables` ; champs de case masqués dans `Point de réapparition` en mode *Position actuelle du joueur* ; 6 choix d'annulation sur `Afficher des choix` ; indicateur `(K.O.)` dans le résumé de `Modifier les PV` ; et libellés distincts (`Interrupteur 1` / `Interrupteur 2`, `Case dans des variables`, `Position dans des variables`).
 
 ### ⚠️ Avant de mettre à jour
 
@@ -64,9 +66,12 @@
 - **Données, schéma et protocole** — ajout de `statPointGains` dans `SystemSettings` / `DEFAULT_SETTINGS` / `SYSTEM_SETTING_KEYS`, bornes `min`/`max` optionnelles sur les champs `params` du schéma, ajout de `statPointGains` dans `SystemPayload` (`PROTOCOL_VERSION = 7`) et mise à jour de l'export de démo (`demo/database.json`).
 - **Serveur & persistance** — `playerStats()` lit `statPointGains` depuis les réglages ; `CharacterSheet.allocate()` refuse une caractéristique à `0` ; `ProgressionRepository.resetAllAllocated()` et `World.resetAllocatedPoints()` remettent à zéro les points répartis de tous les personnages dans la transaction de sauvegarde Système (uniquement si `statPointsPerLevel` ou `statPointGains` a changé) ; `World.systemChanged()` rafraîchit aussi les fiches et PV/PM max (`statsContentChanged()`).
 - **Éditeur, client & traductions** — grille *Gain par point réparti* ajoutée dans **Base de données › Système** (panneau *Personnages*), fenêtre Statut branchée sur `system.statPointGains` en direct (aperçu, infobulles, boutons `+X` masqués si `0`, reconnexion synchronisée via `applySystem()`), clés FR/EN ajoutées (`db.field.statPointGains`, `db.help.statPointGains`, `notify.points_reset`, aide `statPointsPerLevel` précisée).
-- **Tests** — `2` tests de bout en bout ajoutés dans `tests/database.test.ts` (validation/application des gains, blocage à `0`, réinitialisation en ligne et hors ligne). Suite portée à **395** tests.
+- **Événements (moteur serveur)** — `EventRunner.run()` mémorise `startPage = e.pageIndex` et ne restaure `prelock` dans `finally` que si `e.pageIndex === startPage`, évitant d'écraser la direction appliquée par une nouvelle page (06/12/2026).
+- **Éditeur d'événements & traductions** — `MapEditorApp.openEvent()` ouvre les événements existants en lecture seule lorsque la carte est verrouillée (`CommandListEditor` & `openEventEditor` en mode `readOnly`, bouton `Fermer` seul, onglets consultables, `Copier` conservé) ; `insertedSelection()` place le curseur sur la première ligne vide `◆` interne après insertion de `Condition`, `Boucle` ou `Afficher des choix` ; `syncRangeEnd()` aligne `Jusqu’à (plage)` dans `Interrupteurs` et `Variables` sans inverser les plages ; `ShowChoices` étend `Annulation` aux 6 choix ; `SetRespawn` masque/affiche les champs `Carte`/`X`/`Y`/`Choisir` selon le mode ; `ChangeHp` ajoute `(K.O.)` au résumé quand `allowDeath` est coché ; 5 clés FR/EN ajoutées (`ev.field.switch_1`, `ev.field.switch_2`, `ev.field.cell_from_variables`, `ev.field.position_from_variables`, `ev.ko_short` — 2 407 clés au total).
+- **Dépendances & version** — mise à jour de `nodemailer` (`^10.6.1` → `^10.6.3`) ; version portée à `1.0.0-rc.1`.
+- **Tests** — `2` tests ajoutés dans `tests/database.test.ts` (gains par point & réinitialisation) et `4` tests de régression ajoutés dans `tests/debug-room-fixes.test.ts` (direction après changement de page via Socket.io, `insertedSelection`, `syncRangeEnd`, formulaires & lecture seule). Suite portée à **399** tests.
 
-<sub>📁 `shared/character.ts` · `shared/settings.ts` · `shared/database-schema.ts` · `shared/protocol.ts` · `server/game/stats.ts` · `server/game/character-sheet.ts` · `server/game/world.ts` · `server/db/progression.ts` · `server/admin/database-routes.ts` · `client/editor/database-editor.ts` · `client/game.ts` · `client/ui/character.ts` · `locales/*.json` · `demo/database.json` · `tests/database.test.ts`</sub>
+<sub>📁 `shared/character.ts` · `shared/settings.ts` · `shared/database-schema.ts` · `shared/protocol.ts` · `server/game/stats.ts` · `server/game/character-sheet.ts` · `server/game/world.ts` · `server/game/events.ts` · `server/db/progression.ts` · `server/admin/database-routes.ts` · `client/editor/database-editor.ts` · `client/editor/editor.ts` · `client/editor/event-editor.ts` · `client/editor/command-specs.ts` · `client/game.ts` · `client/ui/character.ts` · `locales/*.json` · `demo/database.json` · `package.json` · `package-lock.json` · `SECURITY.md` · `tests/database.test.ts` · `tests/debug-room-fixes.test.ts`</sub>
 
 <p align="right"><a href="#fr-top">⬆️ Haut de page</a></p>
 
@@ -565,8 +570,8 @@ La bêta 2 a été préparée en 6 lots de corrections, du plus récent au plus 
 
 #### What changes in Brindiwanko, from the newest release to the oldest
 
-[![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-395%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Version](https://img.shields.io/badge/version-1.0.0--rc.1-2563eb?style=for-the-badge)](package.json)
+[![Tests](https://img.shields.io/badge/tests-399%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 [🇫🇷 Version française](#fr-top) &nbsp;·&nbsp; **🇬🇧 English** &nbsp;·&nbsp; [📖 README](README.md#en-top)
@@ -583,26 +588,28 @@ La bêta 2 a été préparée en 6 lots de corrections, du plus récent au plus 
 
 | | Release | Date | In one sentence |
 | :---: | :--- | :---: | :--- |
-| 🚧 | [**Unreleased**](#en-unreleased) | 2026-11-30 | Configurable per-point stat gains in System settings and automatic point reset. |
+| ✅ | [**1.0.0-rc.1**](#en-rc-1) | 2026-12-06 | Configurable per-point stat gains, automatic point reset, and event engine & editor fixes. |
 | ✅ | [**1.0.0-beta.2**](#en-beta-2) | 2026-11-29 | Safer and sturdier; events, guilds and phone layout fixed. |
 | ✅ | [**1.0.0-beta.1**](#en-beta-1) | 2026-11-11 | First beta of the engine and its editor. |
 
-<sub>🚧 in progress · ✅ released</sub>
+<sub>✅ released</sub>
 
 </div>
 
 ---
 
-<a id="en-unreleased"></a>
+<a id="en-rc-1"></a>
 
-## 🚧 Unreleased &nbsp;<sub>2026-11-30</sub>
+## ✅ 1.0.0-rc.1 &nbsp;<sub>2026-12-06</sub>
 
-> Additions on `main` since the beta 2 of 2026-11-29.
+> First Release Candidate of **Brindiwanko 1.0**: configurable per-point stat gains in System settings, automatic point reset, and fixes from the full event engine & editor browser campaign.
 
 ### ⭐ Highlights
 
 - 📊 **Configurable stat point gains** — in **Database › System** (*Characters* panel), each stat now has its own bonus per distributed point (`statPointGains`, `0`–`9,999`, default `HP +10`, `MP +4`, others `+1`), and new databases now default to `4` points per level (`statPointsPerLevel`). Setting a stat to `0` disables putting points into it (controls hidden in the Status window and allocation refused by the server).
 - 🔄 **Automatic stat point reset** — changing *Points per level* (`statPointsPerLevel`) or *Gain per distributed point* (`statPointGains`) in the System tab (or via JSON import) atomically resets every character's distributed points (online and offline), notifies online players and updates their character sheet and max HP/MP live so everyone can redistribute their points right away.
+- 🧩 **Events: facing kept across page switches** — when an action dialogue switches an event to another page (via a self-switch, switch or variable), the new page's direction is preserved instead of being overwritten by the previous page's facing when the dialogue ends.
+- 🗺️ **Event editor polish** — existing events on maps locked by another administrator can now be inspected read-only; inserting compound blocks (`If`, `Loop`, `Show choices`) places the cursor directly on the first inner empty slot; `Through (range)` stays synced on `Switches` and `Variables`; `Set respawn` hides destination cell fields in *Current player position* mode; `Show choices` cancel offers all 6 choices; `Change HP` summaries display `(K.O.)` when knockout is enabled; and condition/variable labels are now distinct (`Switch 1` / `Switch 2`, `Cell from variables`, `Position from variables`).
 
 ### ⚠️ Before upgrading
 
@@ -621,9 +628,12 @@ La bêta 2 a été préparée en 6 lots de corrections, du plus récent au plus 
 - **Data, schema & protocol** — added `statPointGains` to `SystemSettings` / `DEFAULT_SETTINGS` / `SYSTEM_SETTING_KEYS`, optional `min`/`max` bounds on `params` schema fields, `statPointGains` in `SystemPayload` (`PROTOCOL_VERSION = 7`) and refreshed `demo/database.json`.
 - **Server & persistence** — `playerStats()` reads `statPointGains` from settings; `CharacterSheet.allocate()` refuses 0-gain parameters; `ProgressionRepository.resetAllAllocated()` and `World.resetAllocatedPoints()` clear every character's distributed points in the System save transaction (only when `statPointsPerLevel` or `statPointGains` changed); `World.systemChanged()` also refreshes online character sheets and max HP/MP (`statsContentChanged()`).
 - **Editor, client & locales** — *Gain per distributed point* grid added to **Database › System** (*Characters* panel), Status window wired live to `system.statPointGains` (preview, tooltips, `+X` controls hidden when `0`, reconnect synced via `applySystem()`), EN/FR keys added (`db.field.statPointGains`, `db.help.statPointGains`, `notify.points_reset`, updated `statPointsPerLevel` help).
-- **Tests** — `2` end-to-end tests added in `tests/database.test.ts` (gain validation/application, 0-gain block, online and offline point reset). Suite raised to **395** tests.
+- **Events (server engine)** — `EventRunner.run()` records `startPage = e.pageIndex` and only restores `prelock` in `finally` when `e.pageIndex === startPage`, preventing a page switch during an action dialogue from having its new facing overwritten (2026-12-06).
+- **Event editor & locales** — `MapEditorApp.openEvent()` opens existing events read-only when the map is locked (`CommandListEditor` & `openEventEditor` read-only mode with `Close` button, clickable page tabs and `Copy` preserved); `insertedSelection()` places the cursor on the first inner empty `◆` slot after inserting `If`, `Loop` or `Show choices`; `syncRangeEnd()` keeps `Through (range)` aligned on `Switches` and `Variables` without inverted ranges; `ShowChoices` cancel covers all 6 choices; `SetRespawn` toggles destination `Map`/`X`/`Y`/`Pick` fields with its mode; `ChangeHp` appends `(K.O.)` in summaries when `allowDeath` is checked; 5 EN/FR keys added (`ev.field.switch_1`, `ev.field.switch_2`, `ev.field.cell_from_variables`, `ev.field.position_from_variables`, `ev.ko_short` — 2,407 keys total).
+- **Dependencies & version** — updated `nodemailer` (`^10.6.1` → `^10.6.3`); bumped version to `1.0.0-rc.1`.
+- **Tests** — `2` tests added in `tests/database.test.ts` (per-point gains & reset) and `4` regression tests added in `tests/debug-room-fixes.test.ts` (Socket.io page-switch facing, `insertedSelection`, `syncRangeEnd`, editor forms & read-only mode). Suite raised to **399** tests.
 
-<sub>📁 `shared/character.ts` · `shared/settings.ts` · `shared/database-schema.ts` · `shared/protocol.ts` · `server/game/stats.ts` · `server/game/character-sheet.ts` · `server/game/world.ts` · `server/db/progression.ts` · `server/admin/database-routes.ts` · `client/editor/database-editor.ts` · `client/game.ts` · `client/ui/character.ts` · `locales/*.json` · `demo/database.json` · `tests/database.test.ts`</sub>
+<sub>📁 `shared/character.ts` · `shared/settings.ts` · `shared/database-schema.ts` · `shared/protocol.ts` · `server/game/stats.ts` · `server/game/character-sheet.ts` · `server/game/world.ts` · `server/game/events.ts` · `server/db/progression.ts` · `server/admin/database-routes.ts` · `client/editor/database-editor.ts` · `client/editor/editor.ts` · `client/editor/event-editor.ts` · `client/editor/command-specs.ts` · `client/game.ts` · `client/ui/character.ts` · `locales/*.json` · `demo/database.json` · `package.json` · `package-lock.json` · `SECURITY.md` · `tests/database.test.ts` · `tests/debug-room-fixes.test.ts`</sub>
 
 <p align="right"><a href="#en-top">⬆️ Back to top</a></p>
 

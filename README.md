@@ -8,12 +8,12 @@
 
   **Un moteur de MMORPG 2D jouable dans le navigateur, avec un éditeur de monde intégré qui fonctionne en temps réel**
 
-  [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
+  [![Version](https://img.shields.io/badge/version-1.0.0--rc.1-2563eb?style=for-the-badge)](package.json)
   [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D24.0.0-16a34a?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
   [![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
   [![Socket.io](https://img.shields.io/badge/Socket.io-4.x-0f172a?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
   [![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2B%20better--sqlite3-0369a1?style=for-the-badge&logo=sqlite&logoColor=white)](https://github.com/WiseLibs/better-sqlite3)
-  [![Tests](https://img.shields.io/badge/tests-395%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+  [![Tests](https://img.shields.io/badge/tests-399%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
   [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
   <br />
@@ -36,10 +36,10 @@
 ---
 
 > [!TIP]
-> 🎉 **La bêta 2 est disponible !** &nbsp;`1.0.0-beta.2` · 29/11/2026
-> Au programme : une sécurité renforcée, un serveur plus robuste, la fin de la duplication d'objets lors d'une déconnexion, des questions laissées sans réponse désormais annulées au lieu d'être validées, des rangs de guilde traduits, des déplacements fluides pour les autres joueurs, des modifications de l'éditeur visibles en direct, un meilleur affichage sur téléphone et des guides d'installation complets. Le tout est vérifié par **395 tests**.
-> ⚠️ Vous venez de la bêta 1 ? Le schéma de la base de données a changé : il faut repartir d'une base neuve.
-> 👉 [Télécharger la bêta 2](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-beta.2) · [Les nouveautés](#fr-changelog) · [Le journal complet](CHANGELOG.md#fr-beta-2)
+> 🎉 **La RC 1 est disponible !** &nbsp;`1.0.0-rc.1` · 06/12/2026
+> Au programme : gains par point de caractéristique configurables dans l'onglet Système avec réinitialisation automatique des points, conservation de la direction d'un événement lors d'un changement de page en cours de dialogue, consultation en lecture seule sur carte verrouillée, et améliorations de l'éditeur d'événements (curseur dans les blocs composés, synchronisation de plage, champs masqués dans `Point de réapparition`, 6 choix d'annulation, résumé K.O. et libellés clarifiés). Le tout est vérifié par **399 tests**.
+> 💾 Vous venez de la bêta 2 ? La base de données reste compatible *(les pages déjà ouvertes se rechargent d'elles-mêmes en `v7`)*. Depuis la bêta 1, il faut repartir d'une base neuve.
+> 👉 [Télécharger la RC 1](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-rc.1) · [Les nouveautés](#fr-changelog) · [Le journal complet](CHANGELOG.md#fr-rc-1)
 
 > 🎮 **Un monde persistant, directement dans le navigateur :** dessinez vos cartes, écrivez vos quêtes, placez vos monstres… et vos joueurs découvrent chaque modification **en direct**, sans avoir à recharger la page.
 
@@ -47,7 +47,7 @@
 
 > [!NOTE]
 > **Un projet écrit par une IA et validé par un humain**  
-> L'intégralité du code (serveur, client, éditeur, générateurs SVG et tests) a été écrite par une intelligence artificielle, sous une direction technique et artistique humaine. Elle est vérifiée par **395 tests automatisés** (`npm test`), par un test de charge qui simule de nombreux joueurs connectés en même temps et par des campagnes de tests menées dans un vrai navigateur. Comme pour tout logiciel, il est conseillé de relire le code et de faire des essais sur un serveur de préproduction avant d'ouvrir votre jeu au public.
+> L'intégralité du code (serveur, client, éditeur, générateurs SVG et tests) a été écrite par une intelligence artificielle, sous une direction technique et artistique humaine. Elle est vérifiée par **399 tests automatisés** (`npm test`), par un test de charge qui simule de nombreux joueurs connectés en même temps et par des campagnes de tests menées dans un vrai navigateur. Comme pour tout logiciel, il est conseillé de relire le code et de faire des essais sur un serveur de préproduction avant d'ouvrir votre jeu au public.
 
 ---
 
@@ -88,9 +88,9 @@ Brindiwanko/
 ├── shared/       # Contrats partagés (protocole Socket.io typé, schémas, formules, i18n)
 ├── assets/       # Générateurs procéduraux SVG de pixel art et ressources compilées
 ├── views/        # Gabarits EJS des pages web (authentification, personnages, compte, admin)
-├── locales/      # Dictionnaires de traduction fr.json et en.json (2 399 clés)
+├── locales/      # Dictionnaires de traduction fr.json et en.json (2 407 clés)
 ├── scripts/      # Pipeline de build, serveur dev, load-test, export démo, vérifications CI
-└── tests/        # Suite de 395 tests automatisés (node --test)
+└── tests/        # Suite de 399 tests automatisés (node --test)
 ```
 
 </details>
@@ -347,7 +347,7 @@ Toutes les variables d'environnement sont facultatives :
 ## 🧪 Tests et assurance qualité
 
 ```bash
-# Contrôles lexicaux, parité i18n (clés + {{placeholders}} + vues .ejs) et 395 tests
+# Contrôles lexicaux, parité i18n (clés + {{placeholders}} + vues .ejs) et 399 tests
 npm test
 
 # Vérification TypeScript stricte (serveur, client, outils)
@@ -631,21 +631,20 @@ pm2 restart Brindiwanko
 
 <a id="fr-changelog"></a>
 
-## 📜 Nouveautés de la bêta 2
+## 📜 Nouveautés de la RC 1
 
-La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la version](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-beta.2)). L'historique détaillé se trouve dans le [CHANGELOG.md](CHANGELOG.md#fr-beta-2). Voici les principaux changements depuis la `1.0.0-beta.1` :
+La Release Candidate **`1.0.0-rc.1`** est disponible depuis le 06/12/2026 ([page de la version](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-rc.1)). L'historique détaillé (y compris la [bêta 2](CHANGELOG.md#fr-beta-2)) se trouve dans le [CHANGELOG.md](CHANGELOG.md#fr-rc-1). Voici les principaux changements depuis la `1.0.0-beta.2` :
 
-- 🔒 **Sécurité et restauration sans interruption :** lors d'une restauration (`POST /api/admin/restore`), le mot de passe et le verrou `restoring` sont vérifiés avant même la réception du fichier, et la préparation (`prepareRestore`) se fait désormais en arrière-plan (Worker + `fs.promises.cp`). Les archives ZIP dont les fichiers se chevauchent sont refusées, les SVG, le bac à sable des scripts et les connexions Socket.io (`Sec-Fetch-Site`) sont mieux protégés, et un changement de mot de passe libère les verrous d'édition.
-- ⚡ **Performances, fiabilité et cycle de vie :** `11` index secondaires regroupés dans `001_init.sql`, mise en cache des réglages (`SettingsRepository`), requêtes unifiées pour l'annuaire des guildes, lecture du JSON plus tolérante aux erreurs, suppression d'un compte en une seule transaction SQLite, vérification du personnage (`characterId`) quand plusieurs onglets sont ouverts, meilleure libération des ressources côté client (`AbortController`, `destroy()`) et contrôle `i18n:check` plus complet.
-- 🗺️ **Combat et IA des monstres :** les monstres restent dans leur région, au repos (`idle`) comme en fuite ; ils repèrent les joueurs jusqu'à 1 case au-delà des bords de leur zone et rentrent chez eux s'ils s'en éloignent de plus de 2 cases *(les boss placés sur une seule case ne sont pas concernés)*.
-- 🎮 **Confort de jeu et d'édition :** un clic sur la carte rend la main au clavier ; une action demandée dans les `150 ms` qui précèdent la fin d'un pas est prise en compte ; les barres et la discussion se masquent pendant les dialogues ; le passage au mode tactile se fait en direct, sans `F5` ; la palette mémorise la sélection de chaque onglet ; les boutons `+ Ajouter` restent en place ; les commandes d'événement s'insèrent dans l'ordre choisi ; et les fenêtres se traduisent à nouveau après un changement de langue en jeu.
-- 🧩 **Événements et guildes :** un événement interrompu par une déconnexion ou par l'ouverture d'un autre onglet n'est plus appliqué à moitié (ce qui permettait de dupliquer des objets dans les coffres) ; une question laissée sans réponse est annulée au lieu de valider son premier choix ; et les rangs de guilde par défaut suivent la langue du serveur.
-- 🔄 **Tout en direct :** les autres joueurs et les monstres se déplacent de façon fluide ; les fichiers ajoutés ainsi que les modifications de l'onglet Système, des quêtes et des objets parviennent aux joueurs déjà connectés, sans qu'ils aient à recharger la page.
-- 📱 **Téléphones et écrans étroits :** plus aucun élément ne se chevauche dans le jeu, l'éditeur ou les pages du site ; le gestionnaire de ressources, la base de données en mode paysage et la fenêtre Guilde sont désormais lisibles.
-- 🧪 **Tests en navigateur :** deux campagnes de tests complètes ont permis de corriger 32 anomalies, et la suite compte désormais **395 tests**.
+- 📊 **Gain par point réparti configurable :** dans **Base de données › Système** (*Personnages*), chaque caractéristique dispose de son propre bonus par point distribué (`statPointGains`, `0`–`9 999`, défaut `PV +10`, `PM +4`, autres `+1`), et les nouvelles bases démarrent à `4` points par niveau (`statPointsPerLevel`). Mettre `0` désactive l'attribution sur cette caractéristique côté client comme côté serveur.
+- 🔄 **Réinitialisation automatique des points :** modifier `statPointsPerLevel` ou `statPointGains` dans l'onglet Système (ou par import JSON) remet atomiquement à zéro les points répartis de tous les personnages (connectés et hors ligne), notifie les joueurs en ligne et rafraîchit immédiatement leur fiche et leurs PV/PM max.
+- 🧩 **Événements (direction au changement de page) :** lorsqu'un dialogue d'action fait basculer un événement vers une autre page (interrupteur local, interrupteur ou variable), la direction de la nouvelle page est désormais conservée au lieu d'être écrasée par l'ancienne orientation à la fin du dialogue.
+- 🗺️ **Éditeur d'événements :** consultation en lecture seule des événements existants sur une carte verrouillée par un autre administrateur ; curseur placé directement à l'intérieur des blocs composés insérés (`Condition`, `Boucle`, `Afficher des choix`) ; synchronisation automatique de `Jusqu’à (plage)` dans `Interrupteurs` et `Variables` ; champs de case masqués dans `Point de réapparition` en mode *Position actuelle du joueur* ; `Annulation` étendue aux 6 choix dans `Afficher des choix` ; indicateur `(K.O.)` dans le résumé de `Modifier les PV` ; et libellés distincts (`Interrupteur 1` / `Interrupteur 2`, `Case dans des variables`, `Position dans des variables`).
+- 🧪 **Tests & dépendances :** campagne complète sur les 9 catégories de commandes d'événements en navigateur, mise à jour de `nodemailer` (`^10.6.3`), **2 407 clés** i18n et suite portée à **399 tests automatisés**.
 
 > [!IMPORTANT]
-> **Mise à jour depuis la bêta 1 :** le protocole de jeu passe en `v6` (les pages déjà ouvertes se rechargent d'elles-mêmes) et le schéma `001_init.sql` a changé. Une base créée avec la bêta 1 doit donc être recréée, et ses sauvegardes ne peuvent plus être restaurées.
+> **Mise à jour :**
+> - **Depuis la `1.0.0-beta.2` :** la base de données est entièrement compatible (`statPointGains` est initialisé automatiquement au démarrage) et le protocole réseau passe en `v7` (les pages déjà ouvertes se rechargent d'elles-mêmes).
+> - **Depuis la `1.0.0-beta.1` :** le schéma `001_init.sql` ayant changé en bêta 2, il faut repartir d'une base neuve.
 
 ---
 
@@ -670,12 +669,12 @@ La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la ver
 
   **A browser-based 2D MMORPG engine with a built-in live world editor**
 
-  [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-2563eb?style=for-the-badge)](package.json)
+  [![Version](https://img.shields.io/badge/version-1.0.0--rc.1-2563eb?style=for-the-badge)](package.json)
   [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D24.0.0-16a34a?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
   [![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
   [![Socket.io](https://img.shields.io/badge/Socket.io-4.x-0f172a?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
   [![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2B%20better--sqlite3-0369a1?style=for-the-badge&logo=sqlite&logoColor=white)](https://github.com/WiseLibs/better-sqlite3)
-  [![Tests](https://img.shields.io/badge/tests-395%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+  [![Tests](https://img.shields.io/badge/tests-399%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
   [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
   <br />
@@ -698,10 +697,10 @@ La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la ver
 ---
 
 > [!TIP]
-> 🎉 **Beta 2 is out!** &nbsp;`1.0.0-beta.2` · 2026-11-29
-> What's inside: tighter security, a sturdier server, no more item duplication on disconnect, unanswered questions now cancelled instead of accepted, translated guild ranks, smooth movement for other players, editor changes visible live, a better layout on phones and complete installation guides. All of it is checked by **395 tests**.
-> ⚠️ Coming from beta 1? The database schema has changed: you need to start from a fresh database.
-> 👉 [Download beta 2](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-beta.2) · [What's new](#en-changelog) · [Full changelog](CHANGELOG.md#en-beta-2)
+> 🎉 **RC 1 is out!** &nbsp;`1.0.0-rc.1` · 2026-12-06
+> What's inside: configurable per-point stat gains in the System tab with automatic point reset, event facing preserved across mid-dialogue page switches, read-only event inspection on locked maps, and event editor improvements (cursor inside inserted blocks, range sync, hidden cell fields in `Set respawn`, 6 cancel choices, K.O. summary and clearer labels). All of it is checked by **399 tests**.
+> 💾 Coming from beta 2? The database stays compatible *(open pages reload on their own for protocol `v7`)*. From beta 1, you need to start from a fresh database.
+> 👉 [Download RC 1](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-rc.1) · [What's new](#en-changelog) · [Full changelog](CHANGELOG.md#en-rc-1)
 
 > 🎮 **A persistent world, right in your browser:** draw your maps, write your quests, place your monsters… and your players see every change **live**, without reloading the page.
 
@@ -709,7 +708,7 @@ La bêta **`1.0.0-beta.2`** est disponible depuis le 29/11/2026 ([page de la ver
 
 > [!NOTE]
 > **Written by AI, validated by a human**  
-> All of the code (server, client, editor, SVG generators and tests) was written by an AI under human technical and creative direction. It is checked by **395 automated tests** (`npm test`), a load test that simulates many players connected at once, and test campaigns run in a real browser. As with any software, review the code and try it on a staging server before opening your game to the public. Bug reports and pull requests are always welcome.
+> All of the code (server, client, editor, SVG generators and tests) was written by an AI under human technical and creative direction. It is checked by **399 automated tests** (`npm test`), a load test that simulates many players connected at once, and test campaigns run in a real browser. As with any software, review the code and try it on a staging server before opening your game to the public. Bug reports and pull requests are always welcome.
 
 ---
 
@@ -750,9 +749,9 @@ Brindiwanko/
 ├── shared/       # Shared contracts (typed Socket.io protocol, schemas, formulas, i18n)
 ├── assets/       # Procedural SVG pixel-art generators and compiled asset targets
 ├── views/        # EJS templates for account, auth, character, and admin pages
-├── locales/      # Bilingual dictionaries en.json and fr.json (2,399 keys)
+├── locales/      # Bilingual dictionaries en.json and fr.json (2,407 keys)
 ├── scripts/      # Build pipeline, dev watcher, load tester, demo export, CI checks
-└── tests/        # Automated suite of 395 tests (node --test)
+└── tests/        # Automated suite of 399 tests (node --test)
 ```
 
 </details>
@@ -1009,7 +1008,7 @@ All environment variables are optional:
 ## 🧪 Testing & quality assurance
 
 ```bash
-# Runs naming lint, i18n parity/placeholder/EJS checks, and all 395 tests
+# Runs naming lint, i18n parity/placeholder/EJS checks, and all 399 tests
 npm test
 
 # Strict TypeScript checks across server, client, and build tools
@@ -1295,21 +1294,20 @@ pm2 restart Brindiwanko
 
 <a id="en-changelog"></a>
 
-## 📜 What's new in beta 2
+## 📜 What's new in RC 1
 
-Beta **`1.0.0-beta.2`** has been available since 2026-11-29 ([release page](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-beta.2)). The full release notes are in [CHANGELOG.md](CHANGELOG.md#en-beta-2). Here are the main changes since `1.0.0-beta.1`:
+Release Candidate **`1.0.0-rc.1`** has been available since 2026-12-06 ([release page](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-rc.1)). The full release notes (including [beta 2](CHANGELOG.md#en-beta-2)) are in [CHANGELOG.md](CHANGELOG.md#en-rc-1). Here are the main changes since `1.0.0-beta.2`:
 
-- 🔒 **Security & restores without downtime:** during a restore (`POST /api/admin/restore`), the password and the `restoring` lock are checked before the file is even received, and the preparation step (`prepareRestore`) now runs in the background (Worker + `fs.promises.cp`). ZIP archives with overlapping entries are rejected; SVG files (bounds, CSS escapes), script IDs, the script sandbox and Socket.io handshakes (`Sec-Fetch-Site`) are better protected; and resetting a password releases edit locks.
-- ⚡ **Performance, reliability & lifecycle:** `11` secondary indexes merged into `001_init.sql`, a transaction-safe settings cache (`SettingsRepository`), unified SQL queries for the guild directory, more forgiving JSON parsing, account deletion in a single SQLite transaction, character checks (`characterId`) when several tabs reconnect, better client-side cleanup (`AbortController`, `destroy()`), and a broader `i18n:check` that now also covers placeholders and `.ejs` views.
-- 🗺️ **Combat & monster AI:** monsters stay inside their region, whether idle (`idle`) or fleeing; they spot players up to 1 tile beyond the edges of their zone, and head home once they stray more than 2 tiles outside it *(bosses placed on a single tile are not affected)*.
-- 🎮 **Play & editing comfort:** clicking the map gives focus back to the keyboard; an action pressed in the last `150 ms` of a step is still taken into account; the bottom bars and the chat hide during dialogues; touch mode (`touch-mode`) switches live, without reloading; tile palettes remember each tab's selection and scroll position; the database `+ Add` buttons stay in place; event commands are inserted in the order you pick them; and windows are translated again after an in-game language switch.
-- 🧩 **Events & guilds:** an event interrupted by a disconnect or by opening another tab is no longer half-applied (which allowed items to be duplicated from chests); an unanswered question is cancelled instead of accepting its first choice; and default guild ranks follow the server's language.
-- 🔄 **Everything live:** other players and monsters move smoothly; added files and changes to the System tab, quests and items reach players who are already connected, without them having to reload the page.
-- 📱 **Phones & narrow screens:** nothing overlaps anymore in the game, the editor or the website pages; the resource manager, the database in landscape mode and the Guild window are now readable.
-- 🧪 **Browser testing:** two complete test campaigns fixed 32 issues, and the suite now has **395 tests**.
+- 📊 **Configurable stat point gains:** in **Database › System** (*Characters* panel), each stat now has its own bonus per distributed point (`statPointGains`, `0`–`9,999`, default `HP +10`, `MP +4`, others `+1`), and new databases default to `4` points per level (`statPointsPerLevel`). Setting `0` disables putting points into that stat on both client and server.
+- 🔄 **Automatic stat point reset:** changing `statPointsPerLevel` or `statPointGains` in the System tab (or via JSON import) atomically resets every character's distributed points (online and offline), notifies online players and updates their character sheet and max HP/MP live.
+- 🧩 **Events (facing across page switches):** when an action dialogue switches an event to another page (via a self-switch, switch or variable), the new page's direction is preserved instead of being overwritten by the previous facing when the dialogue ends.
+- 🗺️ **Event editor polish:** existing events on maps locked by another administrator can now be inspected read-only; inserting compound blocks (`If`, `Loop`, `Show choices`) places the cursor directly on the first inner empty slot; `Through (range)` stays synced on `Switches` and `Variables`; `Set respawn` hides destination cell fields in *Current player position* mode; `Show choices` cancel offers all 6 choices; `Change HP` summaries show `(K.O.)` when knockout is enabled; and condition/variable labels are now distinct (`Switch 1` / `Switch 2`, `Cell from variables`, `Position from variables`).
+- 🧪 **Testing & dependencies:** full browser campaign covering all 9 event command categories, `nodemailer` updated (`^10.6.3`), **2,407** i18n keys and **399 automated tests**.
 
 > [!IMPORTANT]
-> **Upgrading from beta 1:** the game protocol moves to `v6` (pages that are already open reload on their own) and the `001_init.sql` schema has changed. A database created with beta 1 must therefore be recreated, and its backups can no longer be restored.
+> **Upgrading:**
+> - **From `1.0.0-beta.2`:** the database is fully compatible (`statPointGains` is initialised automatically on startup) and the network protocol moves to `v7` (open pages reload on their own).
+> - **From `1.0.0-beta.1`:** the `001_init.sql` schema changed in beta 2, so you need to start from a fresh database.
 
 ---
 

@@ -6,10 +6,10 @@
 
 | Version | Correctifs de sécurité |
 | :--- | :---: |
-| Dernière bêta 1.0.0 (`1.0.0-beta.x`), puis 1.0.x | ✅ |
-| Bêtas plus anciennes et versions 0.x | ❌ |
+| Dernière préversion 1.0.0 (`1.0.0-rc.x`), puis 1.0.x | ✅ |
+| Préversions / bêtas plus anciennes et versions 0.x | ❌ |
 
-Les correctifs de sécurité sont publiés dans la version suivante : une nouvelle bêta tant que la 1.0.0 n'est pas sortie, puis une version 1.0.x. Mettez votre serveur à jour pour les recevoir (voir la section « Mise à jour » du [README](README.md)).
+Les correctifs de sécurité sont publiés dans la version suivante : une nouvelle préversion (RC) tant que la 1.0.0 n'est pas sortie, puis une version 1.0.x. Mettez votre serveur à jour pour les recevoir (voir la section « Mise à jour » du [README](README.md)).
 
 ## Signaler une faille
 
@@ -32,7 +32,7 @@ Pour que la faille puisse être reproduite et corrigée rapidement, indiquez si 
 ## Ce qui se passe ensuite
 
 1. Votre signalement est accusé et étudié en privé.
-2. Un correctif est préparé, testé, puis publié dans une nouvelle version (bêta ou 1.0.x).
+2. Un correctif est préparé, testé, puis publié dans une nouvelle version (RC ou 1.0.x).
 3. Un avis de sécurité GitHub est publié en même temps que le correctif, en vous créditant si vous le souhaitez.
 
 Merci de laisser le temps de publier le correctif avant de rendre la faille publique. 🙏
@@ -49,10 +49,10 @@ Merci de laisser le temps de publier le correctif avant de rendre la faille publ
 
 | Version | Security fixes |
 | :--- | :---: |
-| Latest 1.0.0 beta (`1.0.0-beta.x`), then 1.0.x | ✅ |
-| Older betas and 0.x versions | ❌ |
+| Latest 1.0.0 pre-release (`1.0.0-rc.x`), then 1.0.x | ✅ |
+| Older pre-releases / betas and 0.x versions | ❌ |
 
-Security fixes are released in the next version: a new beta until 1.0.0 is out, then a 1.0.x version. Update your server to get them (see the "Updating" section of the [README](README.md)).
+Security fixes are released in the next version: a new pre-release (RC) until 1.0.0 is out, then a 1.0.x version. Update your server to get them (see the "Updating" section of the [README](README.md)).
 
 ## Reporting a Vulnerability
 
@@ -75,7 +75,7 @@ So that the vulnerability can be reproduced and fixed quickly, please include wh
 ## What Happens Next
 
 1. Your report is acknowledged and investigated privately.
-2. A fix is prepared, tested, then released in a new version (beta or 1.0.x).
+2. A fix is prepared, tested, then released in a new version (RC or 1.0.x).
 3. A GitHub security advisory is published together with the fix, crediting you if you wish.
 
 Please allow time for the fix to be released before making the vulnerability public. 🙏
