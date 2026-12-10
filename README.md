@@ -1,4 +1,4 @@
-﻿<a id="fr-top"></a>
+<a id="fr-top"></a>
 
 <div align="center">
 
@@ -13,7 +13,7 @@
   [![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
   [![Socket.io](https://img.shields.io/badge/Socket.io-4.x-0f172a?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
   [![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2B%20better--sqlite3-0369a1?style=for-the-badge&logo=sqlite&logoColor=white)](https://github.com/WiseLibs/better-sqlite3)
-  [![Tests](https://img.shields.io/badge/tests-399%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+  [![Tests](https://img.shields.io/badge/tests-407%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
   [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
   <br />
@@ -37,7 +37,7 @@
 
 > [!TIP]
 > 🎉 **La RC 1 est disponible !** &nbsp;`1.0.0-rc.1` · 06/12/2026
-> Au programme : gains par point de caractéristique configurables dans l'onglet Système avec réinitialisation automatique des points, conservation de la direction d'un événement lors d'un changement de page en cours de dialogue, consultation en lecture seule sur carte verrouillée, et améliorations de l'éditeur d'événements (curseur dans les blocs composés, synchronisation de plage, champs masqués dans `Point de réapparition`, 6 choix d'annulation, résumé K.O. et libellés clarifiés). Le tout est vérifié par **399 tests**.
+> Au programme : gains par point de caractéristique configurables dans l'onglet Système avec réinitialisation automatique des points, conservation de la direction d'un événement lors d'un changement de page en cours de dialogue, consultation en lecture seule sur carte verrouillée, et améliorations de l'éditeur d'événements (curseur dans les blocs composés, synchronisation de plage, champs masqués dans `Point de réapparition`, 6 choix d'annulation, résumé K.O. et libellés clarifiés). Le tout est vérifié par **407 tests**.
 > 💾 Vous venez de la bêta 2 ? La base de données reste compatible *(les pages déjà ouvertes se rechargent d'elles-mêmes en `v7`)*. Depuis la bêta 1, il faut repartir d'une base neuve.
 > 👉 [Télécharger la RC 1](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-rc.1) · [Les nouveautés](#fr-changelog) · [Le journal complet](CHANGELOG.md#fr-rc-1)
 
@@ -47,7 +47,7 @@
 
 > [!NOTE]
 > **Un projet écrit par une IA et validé par un humain**  
-> L'intégralité du code (serveur, client, éditeur, générateurs SVG et tests) a été écrite par une intelligence artificielle, sous une direction technique et artistique humaine. Elle est vérifiée par **399 tests automatisés** (`npm test`), par un test de charge qui simule de nombreux joueurs connectés en même temps et par des campagnes de tests menées dans un vrai navigateur. Comme pour tout logiciel, il est conseillé de relire le code et de faire des essais sur un serveur de préproduction avant d'ouvrir votre jeu au public.
+> L'intégralité du code (serveur, client, éditeur, générateurs SVG et tests) a été écrite par une intelligence artificielle, sous une direction technique et artistique humaine. Elle est vérifiée par **407 tests automatisés** (`npm test`), par un test de charge qui simule de nombreux joueurs connectés en même temps et par des campagnes de tests menées dans un vrai navigateur. Comme pour tout logiciel, il est conseillé de relire le code et de faire des essais sur un serveur de préproduction avant d'ouvrir votre jeu au public.
 
 ---
 
@@ -88,9 +88,9 @@ Brindiwanko/
 ├── shared/       # Contrats partagés (protocole Socket.io typé, schémas, formules, i18n)
 ├── assets/       # Générateurs procéduraux SVG de pixel art et ressources compilées
 ├── views/        # Gabarits EJS des pages web (authentification, personnages, compte, admin)
-├── locales/      # Dictionnaires de traduction fr.json et en.json (2 407 clés)
+├── locales/      # Dictionnaires de traduction fr.json et en.json (2 411 clés)
 ├── scripts/      # Pipeline de build, serveur dev, load-test, export démo, vérifications CI
-└── tests/        # Suite de 399 tests automatisés (node --test)
+└── tests/        # Suite de 407 tests automatisés (node --test)
 ```
 
 </details>
@@ -347,7 +347,7 @@ Toutes les variables d'environnement sont facultatives :
 ## 🧪 Tests et assurance qualité
 
 ```bash
-# Contrôles lexicaux, parité i18n (clés + {{placeholders}} + vues .ejs) et 399 tests
+# Contrôles lexicaux, parité i18n (clés + {{placeholders}} + vues .ejs) et 407 tests
 npm test
 
 # Vérification TypeScript stricte (serveur, client, outils)
@@ -639,7 +639,8 @@ La Release Candidate **`1.0.0-rc.1`** est disponible depuis le 06/12/2026 ([page
 - 🔄 **Réinitialisation automatique des points :** modifier `statPointsPerLevel` ou `statPointGains` dans l'onglet Système (ou par import JSON) remet atomiquement à zéro les points répartis de tous les personnages (connectés et hors ligne), notifie les joueurs en ligne et rafraîchit immédiatement leur fiche et leurs PV/PM max.
 - 🧩 **Événements (direction au changement de page) :** lorsqu'un dialogue d'action fait basculer un événement vers une autre page (interrupteur local, interrupteur ou variable), la direction de la nouvelle page est désormais conservée au lieu d'être écrasée par l'ancienne orientation à la fin du dialogue.
 - 🗺️ **Éditeur d'événements :** consultation en lecture seule des événements existants sur une carte verrouillée par un autre administrateur ; curseur placé directement à l'intérieur des blocs composés insérés (`Condition`, `Boucle`, `Afficher des choix`) ; synchronisation automatique de `Jusqu’à (plage)` dans `Interrupteurs` et `Variables` ; champs de case masqués dans `Point de réapparition` en mode *Position actuelle du joueur* ; `Annulation` étendue aux 6 choix dans `Afficher des choix` ; indicateur `(K.O.)` dans le résumé de `Modifier les PV` ; et libellés distincts (`Interrupteur 1` / `Interrupteur 2`, `Case dans des variables`, `Position dans des variables`).
-- 🧪 **Tests & dépendances :** campagne complète sur les 9 catégories de commandes d'événements en navigateur, mise à jour de `nodemailer` (`^10.6.4`), **2 407 clés** i18n et suite portée à **399 tests automatisés**.
+- 🛡️ **Audit de sécurité et de robustesse de la RC 1 :** correction de toutes les anomalies relevées (1 critique, 12 hautes, 17 moyennes, 11 mineures) : doublon d'or/quête si le joueur se déconnecte en plein dialogue, ReDoS des SVG envoyés, sauvegardes piégées, rafale d'e-mails de changement d'adresse, plantage de la sandbox de scripts, atomicité des quêtes, zones de combat à travers les murs, comptage des dégâts, verrouillage des donjons, fuites d'invisibilité du staff, fuites de listeners côté client et bien d'autres (détail dans le [CHANGELOG.md](CHANGELOG.md#fr-rc-1)).
+- 🧪 **Tests & dépendances :** campagne complète sur les 9 catégories de commandes d'événements en navigateur, mise à jour de `nodemailer` (`^10.6.4`), **2 411 clés** i18n et suite portée à **407 tests automatisés**.
 
 > [!IMPORTANT]
 > **Mise à jour :**
@@ -674,7 +675,7 @@ La Release Candidate **`1.0.0-rc.1`** est disponible depuis le 06/12/2026 ([page
   [![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
   [![Socket.io](https://img.shields.io/badge/Socket.io-4.x-0f172a?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
   [![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2B%20better--sqlite3-0369a1?style=for-the-badge&logo=sqlite&logoColor=white)](https://github.com/WiseLibs/better-sqlite3)
-  [![Tests](https://img.shields.io/badge/tests-399%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+  [![Tests](https://img.shields.io/badge/tests-407%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
   [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
   <br />
@@ -698,7 +699,7 @@ La Release Candidate **`1.0.0-rc.1`** est disponible depuis le 06/12/2026 ([page
 
 > [!TIP]
 > 🎉 **RC 1 is out!** &nbsp;`1.0.0-rc.1` · 2026-12-06
-> What's inside: configurable per-point stat gains in the System tab with automatic point reset, event facing preserved across mid-dialogue page switches, read-only event inspection on locked maps, and event editor improvements (cursor inside inserted blocks, range sync, hidden cell fields in `Set respawn`, 6 cancel choices, K.O. summary and clearer labels). All of it is checked by **399 tests**.
+> What's inside: configurable per-point stat gains in the System tab with automatic point reset, event facing preserved across mid-dialogue page switches, read-only event inspection on locked maps, and event editor improvements (cursor inside inserted blocks, range sync, hidden cell fields in `Set respawn`, 6 cancel choices, K.O. summary and clearer labels). All of it is checked by **407 tests**.
 > 💾 Coming from beta 2? The database stays compatible *(open pages reload on their own for protocol `v7`)*. From beta 1, you need to start from a fresh database.
 > 👉 [Download RC 1](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-rc.1) · [What's new](#en-changelog) · [Full changelog](CHANGELOG.md#en-rc-1)
 
@@ -708,7 +709,7 @@ La Release Candidate **`1.0.0-rc.1`** est disponible depuis le 06/12/2026 ([page
 
 > [!NOTE]
 > **Written by AI, validated by a human**  
-> All of the code (server, client, editor, SVG generators and tests) was written by an AI under human technical and creative direction. It is checked by **399 automated tests** (`npm test`), a load test that simulates many players connected at once, and test campaigns run in a real browser. As with any software, review the code and try it on a staging server before opening your game to the public. Bug reports and pull requests are always welcome.
+> All of the code (server, client, editor, SVG generators and tests) was written by an AI under human technical and creative direction. It is checked by **407 automated tests** (`npm test`), a load test that simulates many players connected at once, and test campaigns run in a real browser. As with any software, review the code and try it on a staging server before opening your game to the public. Bug reports and pull requests are always welcome.
 
 ---
 
@@ -749,9 +750,9 @@ Brindiwanko/
 ├── shared/       # Shared contracts (typed Socket.io protocol, schemas, formulas, i18n)
 ├── assets/       # Procedural SVG pixel-art generators and compiled asset targets
 ├── views/        # EJS templates for account, auth, character, and admin pages
-├── locales/      # Bilingual dictionaries en.json and fr.json (2,407 keys)
+├── locales/      # Bilingual dictionaries en.json and fr.json (2,411 keys)
 ├── scripts/      # Build pipeline, dev watcher, load tester, demo export, CI checks
-└── tests/        # Automated suite of 399 tests (node --test)
+└── tests/        # Automated suite of 407 tests (node --test)
 ```
 
 </details>
@@ -1008,7 +1009,7 @@ All environment variables are optional:
 ## 🧪 Testing & quality assurance
 
 ```bash
-# Runs naming lint, i18n parity/placeholder/EJS checks, and all 399 tests
+# Runs naming lint, i18n parity/placeholder/EJS checks, and all 407 tests
 npm test
 
 # Strict TypeScript checks across server, client, and build tools
@@ -1302,7 +1303,8 @@ Release Candidate **`1.0.0-rc.1`** has been available since 2026-12-06 ([release
 - 🔄 **Automatic stat point reset:** changing `statPointsPerLevel` or `statPointGains` in the System tab (or via JSON import) atomically resets every character's distributed points (online and offline), notifies online players and updates their character sheet and max HP/MP live.
 - 🧩 **Events (facing across page switches):** when an action dialogue switches an event to another page (via a self-switch, switch or variable), the new page's direction is preserved instead of being overwritten by the previous facing when the dialogue ends.
 - 🗺️ **Event editor polish:** existing events on maps locked by another administrator can now be inspected read-only; inserting compound blocks (`If`, `Loop`, `Show choices`) places the cursor directly on the first inner empty slot; `Through (range)` stays synced on `Switches` and `Variables`; `Set respawn` hides destination cell fields in *Current player position* mode; `Show choices` cancel offers all 6 choices; `Change HP` summaries show `(K.O.)` when knockout is enabled; and condition/variable labels are now distinct (`Switch 1` / `Switch 2`, `Cell from variables`, `Position from variables`).
-- 🧪 **Testing & dependencies:** full browser campaign covering all 9 event command categories, `nodemailer` updated (`^10.6.4`), **2,407** i18n keys and **399 automated tests**.
+- 🛡️ **RC 1 security and robustness audit:** every finding was fixed (1 critical, 12 high, 17 medium, 11 low): duplicated gold/quest when disconnecting mid-dialogue, SVG upload ReDoS, booby-trapped backups, e-mail change bursts, script sandbox crash, quest atomicity, area skills through walls, damage accounting, dungeon lockout, staff invisibility leaks, client listener leaks and more (details in [CHANGELOG.md](CHANGELOG.md#en-rc-1)).
+- 🧪 **Testing & dependencies:** full browser campaign covering all 9 event command categories, `nodemailer` updated (`^10.6.4`), **2,411** i18n keys and **407 automated tests**.
 
 > [!IMPORTANT]
 > **Upgrading:**
