@@ -70,10 +70,11 @@ async function boot(): Promise<void> {
   // The server explains why before it closes a connection (kick, ban, same character
   // opened elsewhere): the last explanation is shown instead of a generic message.
   let lastNotice: { key: string; params?: Record<string, string | number>; at: number } | null = null;
-  socket.on('errorMessage', (e) => {
+  const onErrorMessage: ServerToClientEvents['errorMessage'] = (e) => {
     lastNotice = { ...e, at: Date.now() };
     if (!game) showMessage(tDynamic(e.key, e.params), true);
-  });
+  };
+  socket.on('errorMessage', onErrorMessage);
   socket.on('disconnect', (reason) => {
     // The server closed the connection on purpose (replaced session, kick): no retry.
     if (reason !== 'io server disconnect') return;
@@ -83,9 +84,11 @@ async function boot(): Promise<void> {
   });
   // A tab left open across a server update would speak an outdated protocol:
   // reload it to fetch the new client.
-  socket.on('welcome', (w) => {
+  const onWelcome: ServerToClientEvents['welcome'] = (w) => {
     if (w.protocol !== PROTOCOL_VERSION) location.reload();
-  });
+  };
+  socket.on('welcome', onWelcome);
+  const bootListeners = new Set<unknown>([onErrorMessage, onWelcome]);
   socket.io.on('reconnect_failed', () => {
     teardown();
     showMessage(t('game.disconnected'), true);
@@ -101,7 +104,10 @@ async function boot(): Promise<void> {
   socket.on('enterWorld', (payload: EnterWorldPayload) => {
     if (expectedCharacterId === null) expectedCharacterId = payload.character.id;
     if (game) {
-      void game.reenter(payload);
+      void game.reenter(payload).catch((err: unknown) => {
+        console.error(err);
+        showMessage(t('game.load_error'), true);
+      });
       return;
     }
     const token = ++bootToken;
@@ -115,7 +121,9 @@ async function boot(): Promise<void> {
         game = g;
         socket.offAny(keepEarly);
         for (const [event, args] of early.splice(0)) {
-          for (const listener of socket.listeners(event as 'inventory')) (listener as (...a: unknown[]) => void)(...args);
+          for (const listener of socket.listeners(event as 'inventory')) {
+            if (!bootListeners.has(listener)) (listener as (...a: unknown[]) => void)(...args);
+          }
         }
       })
       .catch((err: unknown) => {

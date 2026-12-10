@@ -321,6 +321,7 @@ test('#10, #14, #15, #16, #17 gameplay & social P1/P2 invariants', async () => {
     const tiny = createMap(3, 3, 1);
     tiny.scrollType = 3; // loops both X and Y
     tiny.mmo.pvp = true;
+    tiny.mmo.opened = [0, 1, 2, 3, 4, 5, 6, 7, 8];
     server.ctx.maps.save({ id: 902, parentId: 0, name: 'TinyLoop', order: 99, expanded: true }, tiny);
     world.transfer(heroA.p, 902, 1, 1, 6);
     world.transfer(heroB.p, 902, 2, 1, 4);

@@ -20,6 +20,12 @@
       "purpose": "any"
     },
     {
+      "src": "/img/system/AppIcon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
       "src": "/img/system/AppIcon.svg",
       "sizes": "any",
       "type": "image/svg+xml",

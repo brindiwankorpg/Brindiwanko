@@ -119,6 +119,7 @@ export class TouchControls {
     layer: HTMLElement,
     private readonly input: Input,
     callbacks: { onMenu: () => void; onFullscreen: () => void; onChat: () => void; onModeChange?: () => void },
+    signal?: AbortSignal,
   ) {
     this.onModeChange = callbacks.onModeChange;
     this.base = el('div', { className: 'stick-base' });
@@ -145,11 +146,11 @@ export class TouchControls {
     window.addEventListener('resize', () => {
       if (this.options?.touchControls === 'auto') this.apply(this.options);
       else this.resetStick();
-    });
-    document.addEventListener('fullscreenchange', () => this.refreshFullscreenIcon());
+    }, { signal });
+    document.addEventListener('fullscreenchange', () => this.refreshFullscreenIcon(), { signal });
     // "Automatic" follows the device live (a convertible switched to tablet mode, an emulator).
-    window.matchMedia('(pointer: coarse)').addEventListener?.('change', refreshMode);
-    window.matchMedia('(hover: none)').addEventListener?.('change', refreshMode);
+    window.matchMedia('(pointer: coarse)').addEventListener?.('change', refreshMode, { signal });
+    window.matchMedia('(hover: none)').addEventListener?.('change', refreshMode, { signal });
   }
 
   /**

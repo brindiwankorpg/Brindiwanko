@@ -11,7 +11,7 @@
  * zoom (automatic or chosen in the options) is an integer factor so pixel art
  * stays sharp, and image smoothing is disabled.
  */
-import type { EffectPayload, EnterWorldPayload, EventUpdate, MapChangePayload, MapPayload, MessagePayload, PlayerCharacterInfo, SystemPayload } from '../shared/protocol.js';
+import type { EffectPayload, EnterWorldPayload, EventUpdate, MapChangePayload, MapPayload, MessagePayload, PlayerCharacterInfo, ServerToClientEvents, SystemPayload } from '../shared/protocol.js';
 import type { Direction } from '../shared/settings.js';
 import type { AssetStore } from './engine/assets.js';
 import { UiAudio } from './engine/audio.js';
@@ -192,8 +192,11 @@ export class Game implements MenuHost {
   /** Time of the last animation frame callback, for the stall watchdog. */
   private lastRaf = 0;
   private readonly lifecycle = new AbortController();
+  private readonly socketOffs: (() => void)[] = [];
   private readonly unlistenLocale: () => void;
   private readonly fallbackTimer: number;
+  private resourcesTimer = 0;
+  private deathTimer = 0;
   private rafId = 0;
 
   private constructor(
@@ -240,7 +243,7 @@ export class Game implements MenuHost {
         this.windows.refreshLayout();
         this.resize();
       },
-    });
+    }, this.lifecycle.signal);
     this.chat = new ChatBox(uiLayer, {
       send: (text, channel) => this.socket.emit('chat', text, channel),
       emote: (balloon) => this.socket.emit('emote', balloon),
@@ -285,7 +288,7 @@ export class Game implements MenuHost {
           this.windows.open(this.menus.skills);
           this.menus.skills.place({ kind: 'item', id: e.id }, e.name);
         },
-      }),
+      }, this.lifecycle.signal),
       equipment: new EquipmentWindow(this.sheetHost()),
       shop: new ShopWindow(this.commerceHost()),
       bank: new BankWindow(this.commerceHost()),
@@ -594,18 +597,24 @@ export class Game implements MenuHost {
     window.location.href = '/characters';
   }
 
-  /** Stops timers, animation frames and global listeners owned by this game instance. */
+  /** Stops timers, audio, animation frames, socket listeners and global listeners owned by this game instance. */
   destroy(): void {
     if (this.lifecycle.signal.aborted) return;
     this.lifecycle.abort();
+    for (const off of this.socketOffs.splice(0)) off();
     this.input.destroy();
     this.unlistenLocale();
     window.clearInterval(this.fallbackTimer);
+    window.clearTimeout(this.resourcesTimer);
+    window.clearInterval(this.deathTimer);
     cancelAnimationFrame(this.rafId);
+    this.music.stopAll();
+    this.audio.stopFiles();
     this.deathOverlay?.remove();
     this.deathOverlay = null;
-    this.chat.destroy();
+    this.menus.choice.destroy();
     this.windows.destroy();
+    this.chat.destroy();
   }
 
   /** Opens the map editor over the game (administrators only; the server checks every request). */
@@ -716,14 +725,22 @@ export class Game implements MenuHost {
   // --- Network --------------------------------------------------------------
 
   private bindSocket(): void {
-    this.socket.on('busy', (busy) => {
+    const on = <E extends keyof ServerToClientEvents>(event: E, fn: ServerToClientEvents[E]): void => {
+      this.socket.on(event, fn as never);
+      this.socketOffs.push(() => this.socket.off(event, fn as never));
+    };
+    const onMeta = <E extends 'connect' | 'disconnect'>(event: E, fn: (...args: never[]) => void): void => {
+      this.socket.on(event, fn as never);
+      this.socketOffs.push(() => this.socket.off(event, fn as never));
+    };
+    on('busy', (busy) => {
       this.serverBusy = busy;
       this.refreshFreeze();
     });
-    this.socket.on('moveRejected', ({ x, y, direction, epoch }) => {
+    on('moveRejected', ({ x, y, direction, epoch }) => {
       this.sceneChanges.apply(() => this.controller.reject(x, y, direction, epoch));
     });
-    this.socket.on('eventUpdate', (u: EventUpdate) => {
+    on('eventUpdate', (u: EventUpdate) => {
       this.sceneChanges.apply(() => {
         if (u.view === null) {
           this.scene.removeEvent(u.id);
@@ -742,23 +759,23 @@ export class Game implements MenuHost {
         }
       });
     });
-    this.socket.on('eventsChanged', ({ views, removed }) => {
+    on('eventsChanged', ({ views, removed }) => {
       this.sceneChanges.apply(() => {
         for (const id of removed) this.scene.removeEvent(id);
         for (const view of views) void this.scene.updateEvent(view);
       });
     });
-    this.socket.on('forceMove', ({ x, y, direction, epoch }) => {
+    on('forceMove', ({ x, y, direction, epoch }) => {
       this.sceneChanges.apply(() => this.controller.force(x, y, direction, epoch));
     });
-    this.socket.on('effect', (effect) => {
+    on('effect', (effect) => {
       this.sceneChanges.apply(() => void this.playEffect(effect));
     });
-    this.socket.on('showMessage', (payload: MessagePayload, ack) => {
+    on('showMessage', (payload: MessagePayload, ack) => {
       void this.showMessage(payload).then((answer) => ack(answer));
     });
-    this.socket.on('quests', (journal) => this.questLog.set(journal));
-    this.socket.on('inventory', (inventory) => {
+    on('quests', (journal) => this.questLog.set(journal));
+    on('inventory', (inventory) => {
       this.character = { ...this.character, gold: inventory.gold };
       this.inventory = inventory;
       this.menus.bag.setInventory(inventory);
@@ -769,25 +786,25 @@ export class Game implements MenuHost {
       this.menus.bank.update();
       this.menus.guild.refresh();
     });
-    this.socket.on('sheet', (sheet) => {
+    on('sheet', (sheet) => {
       this.sheet = sheet;
       this.menus.status.refresh();
       this.menus.equipment.refresh();
     });
-    this.socket.on('shopOpen', (payload, ack) => {
+    on('shopOpen', (payload, ack) => {
       this.menus.shop.show(payload, () => ack());
       this.windows.open(this.menus.shop);
     });
-    this.socket.on('bankOpen', (payload, ack) => {
+    on('bankOpen', (payload, ack) => {
       this.menus.bank.show(payload, () => ack());
       this.windows.open(this.menus.bank);
     });
-    this.socket.on('bank', (payload) => this.menus.bank.update(payload));
-    this.socket.on('windowsClosed', () => {
+    on('bank', (payload) => this.menus.bank.update(payload));
+    on('windowsClosed', () => {
       this.windows.close(this.menus.shop);
       this.windows.close(this.menus.bank);
     });
-    this.socket.on('chat', (message) => {
+    on('chat', (message) => {
       this.chat.add(message);
       // Map messages also appear as bubbles above the writer.
       if (message.channel === 'map' && message.from && !message.action) this.bubbles.set(message.from.id, { text: message.text, until: performance.now() + 4000 + message.text.length * 40 });
@@ -796,22 +813,22 @@ export class Game implements MenuHost {
         this.hud.setBadge('friends', true);
       }
     });
-    this.socket.on('inspect', (data) => {
+    on('inspect', (data) => {
       this.menus.inspect.set(data);
       this.windows.open(this.menus.inspect);
     });
-    this.socket.on('friends', (data) => {
+    on('friends', (data) => {
       this.friendNames = data.friends.map((f) => f.name);
       this.menus.friends.set(data);
     });
-    this.socket.on('friendPresence', (friend) => this.menus.friends.update(friend));
-    this.socket.on('emote', ({ id, balloon }) => {
+    on('friendPresence', (friend) => this.menus.friends.update(friend));
+    on('emote', ({ id, balloon }) => {
       this.sceneChanges.apply(() => {
         const who = this.scene.combatant({ kind: 'player', id }, this.character.id);
         if (who) this.scene.showBalloon(-1, balloon, who);
       });
     });
-    this.socket.on('tradeRequest', ({ id, name }) => {
+    on('tradeRequest', ({ id, name }) => {
       this.menus.choice.ask(t('trade.title'), t('trade.request', { name }), [
         // Each answer names the player it is for: a newer request that came meanwhile is not answered by mistake.
         { label: t('trade.accept'), icon: 'check', onSelect: () => this.socket.emit('tradeRespond', true, id) },
@@ -820,17 +837,17 @@ export class Game implements MenuHost {
       ], () => this.socket.emit('tradeRespond', false, id));
       this.windows.open(this.menus.choice);
     });
-    this.socket.on('party', (view) => {
+    on('party', (view) => {
       this.menus.party.set(view);
       this.partyIds = new Set(view?.members.map((m) => m.id) ?? []);
       this.hud.setParty(view, this.character.id);
     });
-    this.socket.on('guild', (view) => {
+    on('guild', (view) => {
       this.menus.guild.set(view);
       this.guildIds = view ? new Set(view.members.map((m) => m.id)) : null;
       this.guildTag = view?.tag ?? '';
     });
-    this.socket.on('playerGuild', ({ id, tag }) => {
+    on('playerGuild', ({ id, tag }) => {
       if (id === this.character.id) this.guildTag = tag;
       this.sceneChanges.apply(() => {
         const remote = this.scene.remotes.get(id);
@@ -851,15 +868,15 @@ export class Game implements MenuHost {
       ], () => reply(false));
       this.windows.open(this.menus.choice);
     };
-    this.socket.on('partyInvite', ({ name }) => invitation('party', t('party.title'), t('party.invited_by', { name }), (a) => this.socket.emit('partyRespond', a)));
-    this.socket.on('guildInvite', ({ name, guild }) => invitation('guild', t('guild.title'), t('guild.invited_by', { name, guild }), (a) => this.socket.emit('guildRespond', a)));
-    this.socket.on('telegraph', ({ x, y, radius, ms }) => {
+    on('partyInvite', ({ id, name }) => invitation('party', t('party.title'), t('party.invited_by', { name }), (a) => this.socket.emit('partyRespond', a, id)));
+    on('guildInvite', ({ id, name, guild }) => invitation('guild', t('guild.title'), t('guild.invited_by', { name, guild }), (a) => this.socket.emit('guildRespond', a, id)));
+    on('telegraph', ({ x, y, radius, ms }) => {
       this.sceneChanges.apply(() => {
         this.scene.showTelegraph(x, y, radius, ms);
         this.audio.play('buzzer');
       });
     });
-    this.socket.on('lootRoll', ({ id, name, count, seconds }) => {
+    on('lootRoll', ({ id, name, count, seconds }) => {
       const choose = (choice: 'need' | 'greed' | 'pass') => this.socket.emit('lootChoice', id, choice);
       this.menus.choice.ask(t('loot.title'), t('loot.question', { item: name, count, seconds }), [
         { label: t('loot.need'), icon: 'check', onSelect: () => choose('need') },
@@ -869,7 +886,7 @@ export class Game implements MenuHost {
       ], () => choose('pass'), { ttlMs: seconds * 1000 });
       this.windows.open(this.menus.choice);
     });
-    this.socket.on('trade', (view) => {
+    on('trade', (view) => {
       if (view && !this.windows.isOpen(this.menus.trade)) {
         this.menus.trade.set(view);
         this.windows.open(this.menus.trade);
@@ -877,13 +894,13 @@ export class Game implements MenuHost {
         this.menus.trade.set(view);
       }
     });
-    this.socket.on('playerUpdate', (update) => {
+    on('playerUpdate', (update) => {
       this.character = { ...this.character, ...update };
       this.hud.setPlayer(this.character);
       if (update.mp !== undefined) this.refreshHotbar();
       this.menus.status.refresh();
     });
-    this.socket.on('roleChanged', ({ role }) => {
+    on('roleChanged', ({ role }) => {
       this.role = role;
       // The administration window and its menu entries follow the new role.
       if (role !== 'admin' && role !== 'moderator' && this.windows.isOpen(this.menus.admin)) this.windows.close(this.menus.admin);
@@ -891,14 +908,13 @@ export class Game implements MenuHost {
       this.hud.notify(t('notify.role_changed', { role: tDynamic(`auth.role.${role}`) }));
       this.audio.play('ok');
     });
-    let resourcesTimer = 0;
-    this.socket.on('systemUpdate', (system) => this.applySystem(system));
-    this.socket.on('resourcesChanged', () => {
+    on('systemUpdate', (system) => this.applySystem(system));
+    on('resourcesChanged', () => {
       // A file uploaded in the editor after this page loaded: an event may show or play it now.
-      window.clearTimeout(resourcesTimer);
-      resourcesTimer = window.setTimeout(() => void this.assets.refresh().catch(() => undefined), RESOURCES_REFRESH_MS + Math.random() * RESOURCES_REFRESH_SPREAD_MS);
+      window.clearTimeout(this.resourcesTimer);
+      this.resourcesTimer = window.setTimeout(() => void this.assets.refresh().catch(() => undefined), RESOURCES_REFRESH_MS + Math.random() * RESOURCES_REFRESH_SPREAD_MS);
     });
-    this.socket.on('skills', (payload) => {
+    on('skills', (payload) => {
       this.skills = payload;
       const now = performance.now();
       for (const [id, ms] of Object.entries(payload.cooldowns)) {
@@ -908,19 +924,19 @@ export class Game implements MenuHost {
       this.refreshHotbar();
       this.menus.skills.refresh();
     });
-    this.socket.on('cooldown', ({ skillId, ms }) => this.cooldowns.set(skillId, { end: performance.now() + ms, total: ms }));
-    this.socket.on('monsterSpawned', (m) => {
+    on('cooldown', ({ skillId, ms }) => this.cooldowns.set(skillId, { end: performance.now() + ms, total: ms }));
+    on('monsterSpawned', (m) => {
       this.sceneChanges.apply(() => void this.scene.addMonster(m));
     });
-    this.socket.on('monsterRemoved', ({ id, died }) => {
+    on('monsterRemoved', ({ id, died }) => {
       this.sceneChanges.apply(() => this.scene.removeMonster(id, died));
     });
-    this.socket.on('monstersMoved', (moves) => {
+    on('monstersMoved', (moves) => {
       this.sceneChanges.apply(() => {
         for (const [id, x, y, d] of moves) this.scene.moveMonster(id, x, y, d);
       });
     });
-    this.socket.on('combatAction', (action) => {
+    on('combatAction', (action) => {
       this.sceneChanges.apply(() => {
         const user = this.scene.combatant(action.actor, this.character.id);
         if (!user) return;
@@ -935,7 +951,7 @@ export class Game implements MenuHost {
         }
       });
     });
-    this.socket.on('damage', (views) => {
+    on('damage', (views) => {
       this.sceneChanges.apply(() => {
         for (const view of views) {
           const who = this.scene.combatant(view.target, this.character.id);
@@ -944,35 +960,40 @@ export class Game implements MenuHost {
         }
       });
     });
-    this.socket.on('playerDied', ({ seconds }) => this.setDead(seconds));
-    this.socket.on('notify', (n) => {
+    on('playerDied', ({ seconds }) => this.setDead(seconds));
+    on('notify', (n) => {
       this.hud.notify(tDynamic(n.key, n.params), n.icon);
       this.audio.play(n.key.startsWith('error.') ? 'buzzer' : 'ok');
     });
     // An announcement the player must see (a restart soon...): a window to close.
-    this.socket.on('announcement', ({ text }) => {
+    on('announcement', ({ text }) => {
       if (typeof text !== 'string') return;
       this.audio.play('ok');
       void noticeDialog({ title: t('notify.announce_title'), message: text });
     });
-    this.socket.on('playerJoined', (remote) => {
+    on('playerJoined', (remote) => {
       this.sceneChanges.apply(() => this.scene.addRemote(remote));
     });
-    this.socket.on('playerLeft', ({ id }) => {
+    on('playerLeft', ({ id }) => {
       this.sceneChanges.apply(() => this.scene.removeRemote(id));
     });
-    this.socket.on('playersMoved', (moves) => {
+    on('playersMoved', (moves) => {
       this.sceneChanges.apply(() => {
         for (const [id, x, y, d] of moves) if (id !== this.character.id) this.scene.moveRemote(id, x, y, d);
       });
     });
-    this.socket.on('outOfSight', (ids) => {
+    on('outOfSight', (ids) => {
       this.sceneChanges.apply(() => this.scene.outOfSight(ids));
     });
-    this.socket.on('mapChange', (payload) => void this.changeMap(payload));
+    on('mapChange', (payload) => {
+      void this.changeMap(payload).catch((err: unknown) => {
+        console.error(err);
+        this.hud.notify(t('game.load_error'), 'info');
+      });
+    });
     // Live edit from the editor: rebuild the map in place, at the position the
     // server gives (it moves players left outside a shrunk map) and with its epoch.
-    this.socket.on('mapUpdated', (payload) => {
+    on('mapUpdated', (payload) => {
       const load = this.sceneChanges.begin();
       void Game.loadScene(this.assets, payload, this.character.appearance)
         .then((scene) => {
@@ -981,14 +1002,18 @@ export class Game implements MenuHost {
           this.enterScene(scene, false);
           this.controller.reject(payload.x, payload.y, payload.direction, payload.epoch);
         })
+        .catch((err: unknown) => {
+          console.error(err);
+          this.hud.notify(t('game.load_error'), 'info');
+        })
         .finally(() => this.sceneChanges.release(load));
     });
-    this.socket.on('errorMessage', (e) => this.hud.notify(tDynamic(e.key, e.params), 'info'));
-    this.socket.on('disconnect', (reason) => {
+    on('errorMessage', (e) => this.hud.notify(tDynamic(e.key, e.params), 'info'));
+    onMeta('disconnect', (reason: string) => {
       // A close wanted by the server (kick, ban, replaced session) is not retried: the page explains it.
       if (reason !== 'io client disconnect' && reason !== 'io server disconnect') this.hud.setConnectionLost(true);
     });
-    this.socket.on('connect', () => this.hud.setConnectionLost(false));
+    onMeta('connect', () => this.hud.setConnectionLost(false));
   }
 
   private async showMessage(payload: MessagePayload): Promise<number> {
@@ -1016,6 +1041,8 @@ export class Game implements MenuHost {
 
   /** Shows or hides the knocked-out veil (`seconds` 0 hides it). */
   private setDead(seconds: number): void {
+    window.clearInterval(this.deathTimer);
+    this.deathTimer = 0;
     this.deathOverlay?.remove();
     this.deathOverlay = null;
     this.refreshFreeze();
@@ -1030,10 +1057,13 @@ export class Game implements MenuHost {
     this.canvas.parentElement?.append(this.deathOverlay);
     this.refreshFreeze();
     let left = seconds;
-    const timer = window.setInterval(() => {
+    this.deathTimer = window.setInterval(() => {
       left--;
       counter.textContent = String(Math.max(0, left));
-      if (left <= 0 || !this.deathOverlay) window.clearInterval(timer);
+      if (left <= 0 || !this.deathOverlay) {
+        window.clearInterval(this.deathTimer);
+        this.deathTimer = 0;
+      }
     }, 1000);
   }
 

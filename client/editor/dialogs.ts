@@ -41,6 +41,7 @@ export function openModal(host: HTMLElement, title: string, content: HTMLElement
     if (closed) return;
     closed = true;
     document.removeEventListener('keydown', onKey);
+    stopListening();
     backdrop.remove();
     onClosed?.();
   };
@@ -231,7 +232,8 @@ let listening: { audio: HTMLAudioElement; button: HTMLButtonElement; timer: numb
 /** Longest preview of a piece of music, in seconds (it stops by itself). */
 const PREVIEW_SECONDS = 30;
 
-function stopListening(): void {
+/** Stops any active audio preview in the editor. */
+export function stopListening(): void {
   if (!listening) return;
   listening.audio.pause();
   window.clearTimeout(listening.timer);
@@ -276,7 +278,7 @@ export function propertiesDialog(
   tilesets: { id: number; name: string }[],
   enemies: { id: number; name: string }[],
   resources: ResourceLists,
-  apply: (changes: { name: string; width: number; height: number; data: Partial<MapData> }) => Promise<void>,
+  apply: (changes: { name: string; width: number; height: number; data: Partial<MapData> }) => Promise<boolean | void>,
   audioUrl?: (kind: string, name: string) => string | null,
 ): void {
   const name = textInput(info.name);
@@ -622,7 +624,12 @@ export function quickEventDialog(ctx: QuickEventContext, x: number, y: number, e
  * @param versions - Snapshots, newest first.
  * @param onRestore - Restores one version; resolves `true` when done (the list then closes).
  */
-export function versionsDialog(host: HTMLElement, versions: { id: number; createdAt: string; accountId: number | null }[], onRestore: (id: number) => Promise<boolean>): void {
+export function versionsDialog(
+  host: HTMLElement,
+  versions: { id: number; createdAt: string; accountId: number | null }[],
+  onRestore: (id: number) => Promise<boolean>,
+  readOnly = false,
+): void {
   let close: () => void = () => undefined;
   const list = el(
     'ul',
@@ -631,7 +638,7 @@ export function versionsDialog(host: HTMLElement, versions: { id: number; create
       el('li', {}, [
         // The first snapshot of a map never edited has no author: it is the content before the first save.
         el('span', { text: `${formatServerTime(v.createdAt, 'full')}${v.accountId === null ? ` — ${t('editor.original_version')}` : ''}${i === 0 ? ` (${t('editor.current')})` : ''}` }),
-        i === 0 ? null : el('button', { className: 'button small', text: t('editor.restore'), attrs: { type: 'button' }, on: { click: () => void onRestore(v.id).then((done) => done && close()) } }),
+        i === 0 || readOnly ? null : el('button', { className: 'button small', text: t('editor.restore'), attrs: { type: 'button' }, on: { click: () => void onRestore(v.id).then((done) => done && close()) } }),
       ]),
     ),
   );

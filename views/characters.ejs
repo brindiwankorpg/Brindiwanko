@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="<%= locale %>">
 <head>
-  <%- include('partials/head', { title: t('characters.title') }) %>
+  <%- include('partials/head', { title: t('characters.title'), needsClientI18n: true }) %>
 </head>
 <body class="site">
   <%- include('partials/account-bar') %>

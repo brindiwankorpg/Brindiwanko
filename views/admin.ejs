@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="<%= locale %>">
 <head>
-  <%- include('partials/head', { title: t('admin_panel.title') }) %>
+  <%- include('partials/head', { title: t('admin_panel.title'), needsClientI18n: true }) %>
 </head>
 <body class="site admin-panel">
   <%- include('partials/account-bar') %>

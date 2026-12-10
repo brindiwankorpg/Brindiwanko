@@ -180,10 +180,12 @@ export class OptionsWindow extends GameWindow {
     this.setTitle(t('menu.options'));
     const o = this.options.values;
     const lang = this.selectControl<Locale>(getLocale(), [['fr', 'Français'], ['en', 'English']], (v) => {
-      void setLocale(v).then(() => {
-        this.onLanguage();
-        this.onOpen();
-      });
+      void setLocale(v)
+        .then(() => {
+          this.onLanguage();
+          this.onOpen();
+        })
+        .catch(() => undefined);
     });
     const touch = this.selectControl(o.touchControls, [['auto', t('options.touch_auto')], ['on', t('options.on')], ['off', t('options.off')]], (v) =>
       this.options.update({ touchControls: v }),

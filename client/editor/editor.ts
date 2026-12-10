@@ -30,7 +30,7 @@ import { confirmDialog } from '../ui/dialog.js';
 import { el, icon } from '../ui/dom.js';
 import { isFullscreen, isTouchDevice, toggleFullscreen } from '../ui/mobile.js';
 import { EditorApi, EditorApiError } from './api.js';
-import { newMapDialog, openModal, propertiesDialog, quickEventDialog, versionsDialog, type ResourceLists } from './dialogs.js';
+import { newMapDialog, openModal, propertiesDialog, quickEventDialog, stopListening, versionsDialog, type ResourceLists } from './dialogs.js';
 import { quickKindOf } from './quick-events.js';
 import { openEventEditor, type EventEditorContext } from './event-editor.js';
 import { editRoute } from './route-editor.js';
@@ -484,7 +484,7 @@ export class MapEditorApp {
           item(t('editor.paste'), () => this.paste(), { shortcut: 'Ctrl+V', enabled: () => can().paste }),
           item(t('editor.delete'), () => this.deleteSelection(), { shortcut: t('editor.key_delete'), enabled: () => can().remove }),
           'separator',
-          item(t('editor.map_properties'), () => void this.openProperties(), { dialog: true, enabled: hasMap }),
+          item(t('editor.map_properties'), () => void this.openProperties(), { dialog: true, enabled: () => hasMap() && !this.readOnly }),
         ],
       },
       {
@@ -598,7 +598,8 @@ export class MapEditorApp {
     set('zoom-out', { disabled: !hasMap || zoom <= ZOOMS[0]! });
     set('zoom-reset', { disabled: !hasMap || zoom === 1 });
     set('grid', { active: this.grid });
-    for (const id of ['properties', 'versions', 'playtest']) set(id, { disabled: !hasMap });
+    set('properties', { disabled: !hasMap || this.readOnly });
+    for (const id of ['versions', 'playtest']) set(id, { disabled: !hasMap });
     const scripts = this.toolbar.get('scripts');
     if (scripts) {
       scripts.classList.toggle('hidden', this.quarantineCount === 0);
@@ -691,7 +692,7 @@ export class MapEditorApp {
   }
 
   private openImport(): void {
-    openImportDialog(this.root, this.api, () => void this.reloadTree());
+    openImportDialog(this.root, this.api, () => void this.reloadTree().catch((err) => this.showError(err)));
   }
 
   private openResources(): void {
@@ -715,6 +716,7 @@ export class MapEditorApp {
 
   /** Opens the database window; its unsaved changes are protected like the map's. */
   private async openDatabase(): Promise<void> {
+    if (this.database && this.root.querySelector('.db-modal')) return;
     this.database = new DatabaseEditor(this.root, this.api, { ...this.resources }, () => this.commandLookups(this.map ?? null).then((l) => ({ ...l, events: [] })), this.options.assets);
     try {
       await this.database.open();
@@ -782,7 +784,7 @@ export class MapEditorApp {
             on: {
               click: () => {
                 info.expanded = !info.expanded;
-                void this.api.patch(`/maps/${info.id}/info`, { expanded: info.expanded });
+                void this.api.patch(`/maps/${info.id}/info`, { expanded: info.expanded }).catch((err) => this.showError(err));
                 this.renderTree();
               },
             },
@@ -845,20 +847,36 @@ export class MapEditorApp {
   private confirmDiscard(): Promise<boolean> {
     if (!this.dirty) return Promise.resolve(true);
     return new Promise((resolve) => {
-      openModal(this.root, t('editor.unsaved_title'), el('p', { text: t('editor.unsaved_question') }), [
-        { label: t('common.cancel'), onClick: () => resolve(false) },
-        { label: t('editor.discard'), danger: true, onClick: () => resolve(true) },
-        {
-          label: t('editor.save'),
-          primary: true,
-          onClick: async () => {
-            const ok = await this.save();
-            resolve(ok);
+      let settled = false;
+      const done = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        resolve(ok);
+      };
+      openModal(
+        this.root,
+        t('editor.unsaved_title'),
+        el('p', { text: t('editor.unsaved_question') }),
+        [
+          { label: t('common.cancel'), onClick: () => done(false) },
+          { label: t('editor.discard'), danger: true, onClick: () => done(true) },
+          {
+            label: t('editor.save'),
+            primary: true,
+            onClick: async () => {
+              const ok = await this.save();
+              done(ok);
+            },
           },
-        },
-      ]);
+        ],
+        '',
+        undefined,
+        () => done(false),
+      );
     });
   }
+
+  private loadSeq = 0;
 
   private async switchMap(id: number): Promise<void> {
     if (id === this.info?.id) return;
@@ -872,26 +890,39 @@ export class MapEditorApp {
   }
 
   private async loadMap(id: number): Promise<void> {
+    const seq = ++this.loadSeq;
     // Instances in progress are asked about again for the map opened.
     this.occupiedSaveAccepted = null;
+    let locked = false;
     try {
       const { info, map, version } = await this.api.get<{ info: MapInfo; map: MapData; version: number }>(`/maps/${id}`);
+      if (seq !== this.loadSeq) return;
       let readOnly = false;
       let lockHolder = '';
       try {
         await this.api.post(`/maps/${id}/lock`);
+        locked = true;
       } catch (err) {
         if (err instanceof EditorApiError && err.key === 'error.editor.locked') {
           readOnly = true;
           lockHolder = String(err.params.name ?? '?');
         } else throw err;
       }
+      if (seq !== this.loadSeq) {
+        if (locked) void this.api.delete(`/maps/${id}/lock`).catch(() => undefined);
+        return;
+      }
       let tileset: TilesetData;
       try {
         tileset = (await this.api.get<{ tileset: TilesetData }>(`/tilesets/${map.tilesetId}`)).tileset;
       } catch (err) {
-        if (!readOnly) void this.api.delete(`/maps/${id}/lock`).catch(() => undefined);
+        if (locked) void this.api.delete(`/maps/${id}/lock`).catch(() => undefined);
         throw err;
+      }
+      const sheets = await this.loadSheets(tileset);
+      if (seq !== this.loadSeq) {
+        if (locked) void this.api.delete(`/maps/${id}/lock`).catch(() => undefined);
+        return;
       }
       this.readOnly = readOnly;
       this.lockHolder = lockHolder;
@@ -902,7 +933,7 @@ export class MapEditorApp {
       this.map = map;
       this.mapVersion = version;
       this.tileset = tileset;
-      this.sheets = await this.loadSheets(tileset);
+      this.sheets = sheets;
       this.undoStack = [];
       this.redoStack = [];
       this.savedDepth = 0;
@@ -911,7 +942,7 @@ export class MapEditorApp {
       this.renderTree();
       this.setStatus();
     } catch (err) {
-      this.showError(err);
+      if (seq === this.loadSeq) this.showError(err);
     }
   }
 
@@ -959,7 +990,7 @@ export class MapEditorApp {
       },
       onEventSelect: () => this.syncToolbar(),
       onSelectionChange: () => this.syncToolbar(),
-      onEventOpen: (x, y, id) => void this.openEvent(x, y, id),
+      onEventOpen: (x, y, id) => void this.openEvent(x, y, id).catch((err) => this.showError(err)),
       onEventMove: (id, x, y) => this.editEvents(() => {
         const e = this.map!.events[id];
         if (e) {
@@ -1210,6 +1241,10 @@ export class MapEditorApp {
   private async deleteMap(): Promise<void> {
     const info = this.info;
     if (!info) return;
+    if (this.readOnly) {
+      this.showError(new EditorApiError('error.editor.lock_required'));
+      return;
+    }
     openModal(this.root, t('editor.delete_map'), el('p', { text: t('editor.delete_map_confirm', { name: info.name }) }), [
       { label: t('common.cancel') },
       {
@@ -1242,11 +1277,15 @@ export class MapEditorApp {
     const info = this.info;
     const map = this.map;
     if (!info || !map) return;
+    if (this.readOnly) {
+      this.showError(new EditorApiError('error.editor.lock_required'));
+      return;
+    }
     const enemies = await this.api.get<{ records: { id: number; name: string }[] }>('/db/enemy').then((r) => r.records.map((e) => ({ id: e.id, name: e.name })), () => []);
     propertiesDialog(this.root, info, map, this.tilesets, enemies, this.resources, async ({ name, width, height, data }) => {
       if (this.readOnly) throw new EditorApiError('error.editor.lock_required');
       const resized = width !== map.width || height !== map.height;
-      if (resized && this.dirty && !(await this.save())) return;
+      if (resized && this.dirty && !(await this.save())) return false;
       if (name !== info.name || resized) {
         const res = await this.api.patch<{ info: MapInfo; map: MapData; version: number }>(`/maps/${info.id}/info`, { name, width, height });
         Object.assign(info, res.info);
@@ -1321,7 +1360,7 @@ export class MapEditorApp {
           this.showError(err);
           return false;
         }
-      });
+      }, this.readOnly);
     } catch (err) {
       this.showError(err);
     }
@@ -1438,17 +1477,29 @@ export class MapEditorApp {
     renderer.drawLower(ctx, 0, 0, map.width * 48, map.height * 48);
     renderer.drawUpper(ctx, 0, 0, map.width * 48, map.height * 48);
     return new Promise((resolve) => {
+      let settled = false;
+      const done = (value: { x: number; y: number } | null) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
       let close: () => void = () => undefined;
       canvas.addEventListener('click', (e) => {
         const rect = canvas.getBoundingClientRect();
-        const x = Math.floor(((e.clientX - rect.left) / rect.width) * map.width);
-        const y = Math.floor(((e.clientY - rect.top) / rect.height) * map.height);
+        const x = Math.max(0, Math.min(map.width - 1, Math.floor(((e.clientX - rect.left) / rect.width) * map.width)));
+        const y = Math.max(0, Math.min(map.height - 1, Math.floor(((e.clientY - rect.top) / rect.height) * map.height)));
+        done({ x, y });
         close();
-        resolve({ x, y });
       });
-      close = openModal(this.root, t('editor.pick_on_map'), el('div', { className: 'pick-body' }, [el('p', { className: 'hint', text: t('editor.pick_help') }), canvas]), [
-        { label: t('common.cancel'), onClick: () => resolve(null) },
-      ]);
+      close = openModal(
+        this.root,
+        t('editor.pick_on_map'),
+        el('div', { className: 'pick-body' }, [el('p', { className: 'hint', text: t('editor.pick_help') }), canvas]),
+        [{ label: t('common.cancel'), onClick: () => done(null) }],
+        '',
+        undefined,
+        () => done(null),
+      );
     });
   }
 
@@ -1534,7 +1585,7 @@ export class MapEditorApp {
       // Keyboard alternative to double-clicking an event.
       e.preventDefault();
       const ev = this.map.events[this.view.selectedEvent];
-      if (ev) void this.openEvent(ev.x, ev.y, ev.id);
+      if (ev) void this.openEvent(ev.x, ev.y, ev.id).catch((err) => this.showError(err));
     } else if (!ctrl && !e.altKey) {
       const tool = TOOLS.find(([, letter]) => letter.toLowerCase() === key);
       if (tool) this.chooseTool(tool[0]);
@@ -1637,6 +1688,7 @@ export class MapEditorApp {
 
   /** Removes the editor; its unsaved changes were saved or dropped already. */
   private shutdown(): void {
+    stopListening();
     this.menuBar?.close();
     if (this.info && !this.readOnly) void this.api.delete(`/maps/${this.info.id}/lock`).catch(() => undefined);
     window.clearInterval(this.lockTimer);

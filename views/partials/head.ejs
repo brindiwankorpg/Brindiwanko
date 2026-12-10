@@ -15,6 +15,6 @@
 <% } %>
 <link rel="icon" href="/img/system/AppIcon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/build/site.css">
-<%# The dictionary is a file of its own (kept by the browser), asked for at once; see client/i18n.ts. %>
+<% if (typeof needsClientI18n !== 'undefined' && needsClientI18n) { %><%# The dictionary is a file of its own (kept by the browser), asked for at once; see client/i18n.ts. %>
 <link rel="preload" href="<%= i18nUrl %>" as="fetch" crossorigin>
-<script id="i18n-data" type="application/json" data-locale="<%= locale %>" data-src="<%= i18nUrl %>"></script>
+<script id="i18n-data" type="application/json" data-locale="<%= locale %>" data-src="<%= i18nUrl %>"></script><% } %>

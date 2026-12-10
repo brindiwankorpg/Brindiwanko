@@ -1509,23 +1509,30 @@ export class DatabaseEditor {
     this.lookupsReadAt = Date.now();
   }
 
+  private tabSeq = 0;
+
   private async showTab(tab: Tab): Promise<void> {
     if (this.dirty && !(await this.confirmDiscard())) return;
-    this.dirty = false;
-    this.tab = tab;
+    const seq = ++this.tabSeq;
     this.sideTools?.classList.toggle('hidden', isSettingsTab(tab));
     this.searchEl.classList.toggle('hidden', isSettingsTab(tab));
     // No list either: the phone button that unfolds it would show the name of an entry of the previous tab.
     this.listToggle.classList.toggle('hidden', isSettingsTab(tab));
-    this.searchEl.value = '';
-    this.renderTabs();
     await this.loadLookups();
+    if (seq !== this.tabSeq) return;
     if ((tab === 'commonEvent' || tab === 'quest' || tab === 'raid' || tab === 'system' || tab === 'class') && this.loadCommandLookups && !this.lookups.commands) {
       this.lookups.commands = { assets: this.lookups.assets, ...(await this.loadCommandLookups()), host: this.host };
+      if (seq !== this.tabSeq) return;
     }
     if (isSettingsTab(tab)) {
       // The tabs edit the settings object in place: start from what is stored, so discarded edits are really gone.
-      this.lookups.system = (await this.api.get<{ system: SystemSettings }>('/system')).system;
+      const system = (await this.api.get<{ system: SystemSettings }>('/system')).system;
+      if (seq !== this.tabSeq) return;
+      this.dirty = false;
+      this.tab = tab;
+      this.searchEl.value = '';
+      this.renderTabs();
+      this.lookups.system = system;
       this.listEl.replaceChildren();
       this.selected = null;
       this.setStatus('');
@@ -1533,7 +1540,13 @@ export class DatabaseEditor {
       else this.renderSystem(tab);
       return;
     }
-    this.records = await this.loadType(tab);
+    const records = await this.loadType(tab);
+    if (seq !== this.tabSeq) return;
+    this.dirty = false;
+    this.tab = tab;
+    this.searchEl.value = '';
+    this.renderTabs();
+    this.records = records;
     await this.select(this.records[0] ?? null);
   }
 
@@ -1744,13 +1757,17 @@ export class DatabaseEditor {
             });
             const global = el('input', { attrs: { type: 'checkbox' } });
             global.checked = d.global;
+            const instance = el('input', { attrs: { type: 'checkbox' } });
+            instance.checked = d.instance === true;
             global.addEventListener('change', () => {
               d.global = global.checked;
+              if (global.checked) {
+                d.instance = false;
+                instance.checked = false;
+              }
               this.dirty = true;
               this.setStatus(t('editor.unsaved'));
             });
-            const instance = el('input', { attrs: { type: 'checkbox' } });
-            instance.checked = d.instance === true;
             instance.addEventListener('change', () => {
               d.instance = instance.checked;
               if (instance.checked) {
@@ -1791,13 +1808,20 @@ export class DatabaseEditor {
         attrs: { type: 'button', title: t('editor.delete') },
         on: {
           click: () => {
+            if (sys[key].length === 0) return;
             sys[key].pop();
             this.dirty = true;
             this.setStatus(t('editor.unsaved'));
+            syncRemove();
             render();
           },
         },
       });
+      const syncRemove = () => {
+        removeLast.disabled = sys[key].length === 0;
+      };
+      syncRemove();
+      add.addEventListener('click', syncRemove);
       return el('section', { className: 'data-column' }, [el('h3', { text: t(key === 'switches' ? 'db.switches' : 'db.variables') }), box, el('div', { className: 'inline-row' }, [add, removeLast])]);
     };
     this.formHost.replaceChildren(

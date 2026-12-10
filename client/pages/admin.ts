@@ -328,7 +328,7 @@ async function dashboard(): Promise<void> {
       dashView.instances,
     );
   } catch (err) {
-    say((err as Error).message, true);
+    if (current === 'dashboard') say((err as Error).message, true);
   }
 }
 
@@ -393,7 +393,7 @@ function accounts(openId?: number): void {
               a.role === 'player' ? null : el('span', { className: `role-badge role-${String(a.role)}`, text: tDynamic(`auth.role.${String(a.role)}`) }),
               a.bannedUntil ? el('span', { className: 'admin-chip chip-banned', text: t('admin_panel.chip_banned') }) : null,
               a.mutedUntil ? el('span', { className: 'admin-chip chip-muted', text: t('admin_panel.chip_muted') }) : null,
-              a.emailConfirmedAt ? el('span', { className: 'admin-chip chip-confirmed', text: t('admin_panel.chip_email_confirmed'), title: String(a.emailConfirmedAt) }) : null,
+              a.emailConfirmedAt ? el('span', { className: 'admin-chip chip-confirmed', text: t('admin_panel.chip_email_confirmed'), title: formatServerTime(String(a.emailConfirmedAt), 'full') }) : null,
             ]),
             el('span', { className: 'admin-account-mail', text: String(a.email ?? '') }),
           ]),
@@ -453,6 +453,7 @@ function sanctionForm(id: number, name: string, online: boolean, reload: () => v
   let chosen: number | 'permanent' = 24 * 60;
   const custom = input(t('admin_panel.minutes'), 'number', '');
   custom.min = '1';
+  if (!isAdmin) custom.max = String(MODERATOR_MAX_MINUTES);
   const durationRow = el('div', { className: 'admin-pills', attrs: { role: 'radiogroup', 'aria-label': t('admin_panel.duration') } });
   const offered = DURATIONS.filter((d) => isAdmin || (d.minutes !== 'permanent' && d.minutes <= MODERATOR_MAX_MINUTES));
   const drawDurations = () =>
@@ -556,9 +557,12 @@ async function open(id: number, host: HTMLElement, changed?: () => void, back?: 
             say(t('admin_panel.role_same', { name, role: roleName }));
             return;
           }
+          if (!passwordTyped(myPassword, 'admin_panel.reset_password_needed')) return;
           // What the new role allows, said before it is given.
           if (!window.confirm(tDynamic(`admin_panel.confirm_role_${role.value}`, { name, role: roleName }))) return;
-          void act(() => api('POST', `/accounts/${id}/role`, { role: role.value }), t('admin_panel.done_role', { name, role: roleName })).then(reload);
+          void act(() => api('POST', `/accounts/${id}/role`, { role: role.value, password: myPassword.value }), t('admin_panel.done_role', { name, role: roleName }))
+            .finally(() => (myPassword.value = ''))
+            .then(reload);
         }),
         myPassword,
         button(t('admin_panel.reset_password'), () => {
@@ -888,16 +892,48 @@ async function tools(): Promise<void> {
         group(t('admin_panel.switch_id'), searchable(switchId, t('admin_panel.filter_list')).element), field(t('admin_panel.value'), switchOn),
         button(t('admin_panel.set_switch'), () => {
           if (!switchId.value) return;
+          const sid = num(switchId);
+          const isGlobal = lookups.switches.find((s) => s.id === sid)?.global === true;
+          let characterId: number | undefined;
+          if (!isGlobal) {
+            try {
+              characterId = target();
+            } catch (err) {
+              say((err as Error).message, true);
+              return;
+            }
+          }
           const label = switchId.selectedOptions[0]?.text ?? '';
-          if (window.confirm(t('admin_panel.confirm_switch', { name: label, value: switchOn.selectedOptions[0]?.text ?? '' }))) void act(() => api('POST', '/tools/progress', { characterId: target(), switchId: num(switchId), switchValue: switchOn.value === '1' }), () => t('admin_panel.done_switch', { player: targetName() }));
+          if (window.confirm(t('admin_panel.confirm_switch', { name: label, value: switchOn.selectedOptions[0]?.text ?? '' }))) {
+            void act(
+              () => api('POST', '/tools/progress', { ...(characterId !== undefined ? { characterId } : {}), switchId: sid, switchValue: switchOn.value === '1' }),
+              () => (isGlobal ? t('admin_panel.done') : t('admin_panel.done_switch', { player: targetName() })),
+            );
+          }
         }),
       ]),
       el('div', { className: 'admin-row' }, [
         group(t('admin_panel.variable_id'), searchable(variableId, t('admin_panel.filter_list')).element), field(t('admin_panel.value'), variableValue),
         button(t('admin_panel.set_variable'), () => {
           if (!variableId.value) return;
+          const vid = num(variableId);
+          const isGlobal = lookups.variables.find((v) => v.id === vid)?.global === true;
+          let characterId: number | undefined;
+          if (!isGlobal) {
+            try {
+              characterId = target();
+            } catch (err) {
+              say((err as Error).message, true);
+              return;
+            }
+          }
           const label = variableId.selectedOptions[0]?.text ?? '';
-          if (window.confirm(t('admin_panel.confirm_variable', { name: label, value: num(variableValue) }))) void act(() => api('POST', '/tools/progress', { characterId: target(), variableId: num(variableId), variableValue: num(variableValue) }), () => t('admin_panel.done_variable', { player: targetName() }));
+          if (window.confirm(t('admin_panel.confirm_variable', { name: label, value: num(variableValue) }))) {
+            void act(
+              () => api('POST', '/tools/progress', { ...(characterId !== undefined ? { characterId } : {}), variableId: vid, variableValue: num(variableValue) }),
+              () => (isGlobal ? t('admin_panel.done') : t('admin_panel.done_variable', { player: targetName() })),
+            );
+          }
         }),
       ]),
     ]),
@@ -957,7 +993,9 @@ function logs(): void {
   const more = button(t('admin_panel.load_more'), () => load(true), 'button admin-more');
   const count = el('p', { className: 'hint admin-log-count', attrs: { 'aria-live': 'polite' } });
   let lines: Json[] = [];
+  let loadSeq = 0;
   const load = (next = false) => {
+    const seq = ++loadSeq;
     const query = who.value.trim();
     const params = new URLSearchParams({ limit: String(LOG_PAGE) });
     if (/^\d+$/.test(query)) params.set('account', query);
@@ -972,13 +1010,16 @@ function logs(): void {
     if (next && lines.length > 0) params.set('before', String(lines.at(-1)!.id));
     void api<{ lines: Json[] }>('GET', `/logs/${type.value}?${params.toString()}`)
       .then((r) => {
+        if (seq !== loadSeq || current !== 'logs') return;
         lines = next ? [...lines, ...r.lines] : r.lines;
         out.replaceChildren(query && lines.length === 0 ? el('p', { className: 'hint', text: t('admin_panel.log_nobody', { name: query }) }) : table(lines));
         // A full page may have more behind it.
         more.hidden = r.lines.length < LOG_PAGE;
         count.textContent = lines.length === 0 ? '' : r.lines.length < LOG_PAGE ? tCount('admin_panel.log_end_one', 'admin_panel.log_end', lines.length) : t('admin_panel.log_count', { count: lines.length });
       })
-      .catch((err: Error) => say(err.message, true));
+      .catch((err: Error) => {
+        if (seq === loadSeq && current === 'logs') say(err.message, true);
+      });
   };
   type.addEventListener('change', () => load());
   day.addEventListener('change', () => load());
@@ -1020,7 +1061,25 @@ function backup(): void {
   content.replaceChildren(
     el('h2', { text: t('admin_panel.tab.backup') }),
     el('p', { text: t('admin_panel.backup_help') }),
-    el('a', { className: 'button primary', text: t('admin_panel.download_backup'), attrs: { href: '/api/admin/backup' } }),
+    button(t('admin_panel.download_backup'), () => {
+      void act(async () => {
+        const res = await fetch('/api/admin/backup', { method: 'POST', headers: { 'x-csrf-token': csrf } });
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as Json;
+          throw new Error(tDynamic(String(data.error ?? 'error.http.server'), data.params as Record<string, string>));
+        }
+        const blob = await res.blob();
+        const disposition = res.headers.get('content-disposition') ?? '';
+        const match = /filename="([^"]+)"/.exec(disposition);
+        const filename = match?.[1] ?? `brindiwanko-backup-${new Date().toISOString().slice(0, 10)}.db`;
+        const url = URL.createObjectURL(blob);
+        const link = el('a', { attrs: { href: url, download: filename } });
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }, 'button primary'),
     auto,
     el('h3', { text: t('admin_panel.restore') }),
     el('p', { className: 'admin-warning', text: t('admin_panel.restore_warning') }),
@@ -1068,9 +1127,10 @@ async function autoBackups(box: HTMLElement, listHost: HTMLElement, help: HTMLEl
   try {
     d = await api<Backups>('GET', '/backups');
   } catch (err) {
-    say((err as Error).message, true);
+    if (current === 'backup') say((err as Error).message, true);
     return;
   }
+  if (current !== 'backup') return;
   const hour = el('select', { attrs: { 'aria-label': t('admin_panel.backup_hour') } }, Array.from({ length: 24 }, (_, h) => el('option', { text: formatHour(h), attrs: { value: String(h) } })));
   hour.value = String(d.schedule.hour);
   const keep = el('select', { attrs: { 'aria-label': t('admin_panel.backup_keep') } }, BACKUP_KEEP_CHOICES.map((n) => el('option', { text: n === 1 ? t('admin_panel.backup_keep_one') : t('admin_panel.backup_keep_days', { count: n }), attrs: { value: String(n) } })));

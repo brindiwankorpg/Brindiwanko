@@ -26,13 +26,13 @@
       </label>
       <label>
         <span><%= t('auth.field.password') %></span>
-        <input name="password" type="password" autocomplete="new-password" required minlength="8"
+        <input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="256"
                aria-describedby="password-hint">
         <small id="password-hint"><%= t('auth.register.password_hint') %></small>
       </label>
       <label>
         <span><%= t('auth.field.password_confirm') %></span>
-        <input name="passwordConfirm" type="password" autocomplete="new-password" required minlength="8">
+        <input name="passwordConfirm" type="password" autocomplete="new-password" required minlength="8" maxlength="256">
       </label>
       <% if (needsSetupCode) { %>
         <label>
@@ -45,6 +45,6 @@
     </form>
     <p class="form-footer"><%= t('auth.register.have_account') %> <a href="/login"><%= t('site.login') %></a></p>
   </main>
-  <p class="site-footer"><a href="/"><%= t('common.back_home') %></a></p>
+  <footer><p class="site-footer"><a href="/"><%= t('common.back_home') %></a></p></footer>
 </body>
 </html>

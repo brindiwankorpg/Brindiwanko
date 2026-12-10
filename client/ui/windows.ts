@@ -225,8 +225,9 @@ export class WindowManager {
     }, { signal: this.lifecycle.signal });
   }
 
-  /** Removes global window listeners registered by this manager. */
+  /** Closes all open windows and removes global window listeners registered by this manager. */
   destroy(): void {
+    this.closeAll();
     this.lifecycle.abort();
   }
 

@@ -119,6 +119,7 @@ export class MapView {
   private readonly touches = new Map<number, { x: number; y: number }>();
   private pendingTouch: { event: PointerEvent; timer: number } | null = null;
   private gesture: { dist: number; zoom: number; worldX: number; worldY: number } | null = null;
+  private drawFallback = 0;
 
   constructor(
     private map: MapData,
@@ -137,9 +138,21 @@ export class MapView {
     this.layout();
   }
 
-  /** Stops watching the size of the view (the map changed or the editor closed). */
+  /** Stops watching the size of the view and cancels pending redraw/touch timers. */
   destroy(): void {
     this.resizeObserver.disconnect();
+    if (this.frame) {
+      cancelAnimationFrame(this.frame);
+      this.frame = 0;
+    }
+    if (this.drawFallback) {
+      window.clearTimeout(this.drawFallback);
+      this.drawFallback = 0;
+    }
+    if (this.pendingTouch) {
+      window.clearTimeout(this.pendingTouch.timer);
+      this.pendingTouch = null;
+    }
   }
 
   /** Replaces the map shown (after loading or undo of a resize). */
@@ -180,10 +193,15 @@ export class MapView {
     if (this.frame) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
+      if (this.drawFallback) {
+        window.clearTimeout(this.drawFallback);
+        this.drawFallback = 0;
+      }
       this.draw();
     });
     // Fallback when animation frames are suspended (hidden window).
-    window.setTimeout(() => {
+    this.drawFallback = window.setTimeout(() => {
+      this.drawFallback = 0;
       if (this.frame) {
         cancelAnimationFrame(this.frame);
         this.frame = 0;

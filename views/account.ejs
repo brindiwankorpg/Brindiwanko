@@ -34,12 +34,12 @@
         </label>
         <label>
           <span><%= t('account.password.new') %></span>
-          <input name="password" type="password" autocomplete="new-password" required minlength="8" aria-describedby="new-password-hint">
+          <input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="256" aria-describedby="new-password-hint">
           <small id="new-password-hint"><%= t('auth.register.password_hint') %> <%= t('account.password.hint') %></small>
         </label>
         <label>
           <span><%= t('auth.field.password_confirm') %></span>
-          <input name="passwordConfirm" type="password" autocomplete="new-password" required minlength="8">
+          <input name="passwordConfirm" type="password" autocomplete="new-password" required minlength="8" maxlength="256">
         </label>
         <button type="submit" class="button primary"><%= t('account.password.submit') %></button>
       </form>

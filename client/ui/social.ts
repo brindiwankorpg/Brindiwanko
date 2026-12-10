@@ -233,9 +233,20 @@ export class ChoiceWindow extends GameWindow {
   private rendered: Question | null = null;
   /** Closes the question being shown when its time is over. */
   private expiry: ReturnType<typeof setTimeout> | undefined;
+  private nextTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(id: string) {
     super(id, '', { className: 'choice-window' });
+  }
+
+  /** Drops any pending timers and queued questions (game teardown). */
+  destroy(): void {
+    clearTimeout(this.expiry);
+    clearTimeout(this.nextTimer);
+    this.queue.length = 0;
+    this.answered = true;
+    this.current = null;
+    this.rendered = null;
   }
 
   /** Sets a question and its answers (then open the window), or queues it behind the one shown. */
@@ -284,7 +295,8 @@ export class ChoiceWindow extends GameWindow {
     if (!next) return;
     const question = next;
     // After the current input is handled (the key that closed this window must not answer the next one).
-    setTimeout(() => {
+    clearTimeout(this.nextTimer);
+    this.nextTimer = setTimeout(() => {
       if (this.current) {
         this.queue.unshift(question);
         return;

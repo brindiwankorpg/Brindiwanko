@@ -32,11 +32,14 @@ document.getElementById('grid-toggle')?.addEventListener('change', (event) => {
   body.classList.toggle('show-grid', (event.target as HTMLInputElement).checked);
 });
 
-/** Animated walking preview of every character of a sheet. */
-function animateSheet(canvas: HTMLCanvasElement): void {
+/** Animated walking preview of every character of a sheet (returns a stop function). */
+function animateSheet(canvas: HTMLCanvasElement): () => void {
+  let stopped = false;
+  let timer = 0;
   const image = new Image();
   image.src = canvas.dataset.src ?? '';
   image.addEventListener('load', () => {
+    if (stopped) return;
     const single = canvas.dataset.single === '1';
     const cols = single ? 1 : 4;
     const rows = single ? 1 : 2;
@@ -48,7 +51,7 @@ function animateSheet(canvas: HTMLCanvasElement): void {
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
     let tick = 0;
-    setInterval(() => {
+    timer = window.setInterval(() => {
       tick++;
       const frame = [0, 1, 2, 1][tick % 4]!;
       const dir = Math.floor(tick / 8) % 4;
@@ -62,19 +65,30 @@ function animateSheet(canvas: HTMLCanvasElement): void {
       }
     }, 180);
   });
+  return () => {
+    stopped = true;
+    if (timer) {
+      window.clearInterval(timer);
+      timer = 0;
+    }
+  };
 }
 
-// The sections start folded: the walking previews of a section start when it is first opened.
-const started = new WeakSet<HTMLCanvasElement>();
-function startPreviews(section: Element): void {
-  for (const canvas of section.querySelectorAll<HTMLCanvasElement>('.char-preview')) {
-    if (started.has(canvas)) continue;
-    started.add(canvas);
-    animateSheet(canvas);
+// The sections start folded: previews run only while their section is open.
+const running = new WeakMap<HTMLDetailsElement, (() => void)[]>();
+function syncPreviews(section: HTMLDetailsElement): void {
+  if (!section.open) {
+    for (const stop of running.get(section) ?? []) stop();
+    running.delete(section);
+    return;
   }
+  if (running.has(section)) return;
+  const stops: (() => void)[] = [];
+  for (const canvas of section.querySelectorAll<HTMLCanvasElement>('.char-preview')) stops.push(animateSheet(canvas));
+  running.set(section, stops);
 }
 for (const section of document.querySelectorAll<HTMLDetailsElement>('details.dev-group')) {
-  section.addEventListener('toggle', () => section.open && startPreviews(section));
+  section.addEventListener('toggle', () => syncPreviews(section));
 }
 // The table of contents opens the section it leads to.
 for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-open]')) {

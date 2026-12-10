@@ -18,17 +18,17 @@
         <input type="hidden" name="token" value="<%= token %>">
         <label>
           <span><%= t('account.password.new') %></span>
-          <input name="password" type="password" autocomplete="new-password" required minlength="8" autofocus aria-describedby="password-hint">
+          <input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="256" autofocus aria-describedby="password-hint">
           <small id="password-hint"><%= t('auth.register.password_hint') %></small>
         </label>
         <label>
           <span><%= t('auth.field.password_confirm') %></span>
-          <input name="passwordConfirm" type="password" autocomplete="new-password" required minlength="8">
+          <input name="passwordConfirm" type="password" autocomplete="new-password" required minlength="8" maxlength="256">
         </label>
         <button type="submit" class="button primary"><%= t('account.reset.submit') %></button>
       </form>
     <% } %>
   </main>
-  <p class="site-footer"><a href="/"><%= t('common.back_home') %></a></p>
+  <footer><p class="site-footer"><a href="/"><%= t('common.back_home') %></a></p></footer>
 </body>
 </html>

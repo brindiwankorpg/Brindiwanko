@@ -60,7 +60,7 @@ export class BagWindow extends GameWindow {
   private readonly details = el('div', { className: 'bag-details' });
   private readonly footer = el('div', { className: 'bag-footer' });
 
-  constructor(private readonly actions: BagActions) {
+  constructor(private readonly actions: BagActions, signal?: AbortSignal) {
     super('bag', t('bag.title'), { className: 'bag-window' });
     this.body.append(this.tabs, this.grid, this.details, this.footer);
     try {
@@ -75,7 +75,7 @@ export class BagWindow extends GameWindow {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.code === 'KeyQ' || e.code === 'KeyE') this.switchCategory(e.code === 'KeyE' ? 1 : -1);
-    });
+    }, { signal });
   }
 
   /** Replaces the inventory shown (refreshes the window if open). */

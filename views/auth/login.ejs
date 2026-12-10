@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="<%= locale %>">
 <head>
-  <%- include('../partials/head', { title: t('auth.login.title') }) %>
+  <%- include('../partials/head', { title: t('auth.login.title'), needsClientI18n: true }) %>
 </head>
 <body class="site">
   <%- include('../partials/lang-switch') %>
@@ -28,7 +28,7 @@
     <p class="form-footer"><a href="/forgot-password"><%= t('account.forgot.link') %></a></p>
     <p class="form-footer"><%= t('auth.login.no_account') %> <a href="/register"><%= t('site.register') %></a></p>
   </main>
-  <p class="site-footer"><a href="/"><%= t('common.back_home') %></a></p>
+  <footer><p class="site-footer"><a href="/"><%= t('common.back_home') %></a></p></footer>
   <script type="module" src="/build/login.js"></script>
 </body>
 </html>

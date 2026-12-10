@@ -25,7 +25,7 @@ import {
 } from '../../shared/tiles.js';
 import type { AssetStore, Bitmap } from '../engine/assets.js';
 import { TilemapRenderer } from '../engine/tilemap.js';
-import { t } from '../i18n.js';
+import { t, tDynamic } from '../i18n.js';
 import { confirmDialog } from '../ui/dialog.js';
 import { el } from '../ui/dom.js';
 import type { EditorApi } from './api.js';
@@ -158,6 +158,11 @@ export async function openTilesetEditor(
   const tilesetSelect = select(tilesetIds.map((ts) => [String(ts.id), `${ts.id} — ${ts.name}`]), String(tileset.id));
   let closeDialog: () => void = () => undefined;
   const askDiscard = () => confirmDialog({ title: t('editor.tileset_editor'), message: t('editor.tileset_discard'), ok: t('editor.discard'), danger: true });
+  const reportError = (err: unknown) => {
+    const key = (err as { key?: string }).key;
+    const params = (err as { params?: Record<string, string | number> }).params;
+    window.alert(key ? tDynamic(key, params) : String((err as { message?: string }).message ?? err));
+  };
   /** Reopens the editor on another tileset (after asking when changes would be lost). */
   const reopen = async (id: number) => {
     if (dirty && !(await askDiscard())) {
@@ -166,10 +171,10 @@ export async function openTilesetEditor(
     }
     // Closed through the dialog (not by removing its element): its Escape listener goes with it.
     closeDialog();
-    void openTilesetEditor(host, api, assets, tilesetIds, sheetNames, id, onSaved, view);
+    void openTilesetEditor(host, api, assets, tilesetIds, sheetNames, id, onSaved, view).catch(reportError);
     return true;
   };
-  tilesetSelect.addEventListener('change', () => void reopen(Number(tilesetSelect.value)));
+  tilesetSelect.addEventListener('change', () => void reopen(Number(tilesetSelect.value)).catch(reportError));
   const newButton = el('button', {
     className: 'button small',
     text: t('editor.tileset_new'),
@@ -185,8 +190,8 @@ export async function openTilesetEditor(
           tilesetIds.push({ id, name: created.name });
           dirty = false;
           closeDialog();
-          void openTilesetEditor(host, api, assets, tilesetIds, sheetNames, id, onSaved, view);
-        })().catch((err: unknown) => window.alert(String((err as { message?: string }).message ?? err))),
+          await openTilesetEditor(host, api, assets, tilesetIds, sheetNames, id, onSaved, view);
+        })().catch(reportError),
     },
   });
 
