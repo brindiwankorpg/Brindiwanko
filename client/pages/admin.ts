@@ -730,17 +730,23 @@ function mapPicker(onPick: (x: number, y: number) => void): { element: HTMLEleme
 }
 
 /** A list with a search box above it: the options whose text contains what is typed stay. */
-function searchable(select: HTMLSelectElement, label: string): HTMLElement {
+function searchable(select: HTMLSelectElement, label: string): { element: HTMLElement; refresh(): void } {
   const filter = input(label);
-  const all = [...select.options].map((o) => ({ value: o.value, text: o.text }));
-  filter.addEventListener('input', () => {
+  let all: { value: string; text: string }[] = [];
+  const apply = () => {
     const needle = filter.value.trim().toLowerCase();
     const kept = all.filter((o) => !needle || o.text.toLowerCase().includes(needle));
     const before = select.value;
     select.replaceChildren(...kept.map((o) => el('option', { text: o.text, attrs: { value: o.value } })));
     if (kept.some((o) => o.value === before)) select.value = before;
-  });
-  return el('div', { className: 'admin-search-select' }, [filter, select]);
+  };
+  const refresh = () => {
+    all = [...select.options].map((o) => ({ value: o.value, text: o.text }));
+    if (filter.value) apply();
+  };
+  refresh();
+  filter.addEventListener('input', apply);
+  return { element: el('div', { className: 'admin-search-select' }, [filter, select]), refresh };
 }
 
 async function tools(): Promise<void> {
@@ -780,7 +786,11 @@ async function tools(): Promise<void> {
 
   const kind = el('select', { attrs: { 'aria-label': t('admin_panel.kind_label') } }, ['item', 'weapon', 'armor'].map((k) => el('option', { text: tDynamic(`db.option.${k}`), attrs: { value: k } })));
   const itemId = picker([], t('admin_panel.item_label'));
-  const fillItems = () => itemId.replaceChildren(...lookups[kind.value as 'item' | 'weapon' | 'armor'].map((i) => el('option', { text: `${String(i.id).padStart(3, '0')} — ${i.name}`, attrs: { value: String(i.id) } })));
+  const itemSearch = searchable(itemId, t('admin_panel.filter_list'));
+  const fillItems = () => {
+    itemId.replaceChildren(...lookups[kind.value as 'item' | 'weapon' | 'armor'].map((i) => el('option', { text: `${String(i.id).padStart(3, '0')} — ${i.name}`, attrs: { value: String(i.id) } })));
+    itemSearch.refresh();
+  };
   kind.addEventListener('change', fillItems);
   fillItems();
   const qty = input(t('admin_panel.quantity'), 'number', '1');
@@ -860,7 +870,7 @@ async function tools(): Promise<void> {
     ])]),
     // Objects, gold and experience each have their own block and buttons: nothing is given by accident.
     block(t('admin_panel.give_items'), [el('div', { className: 'admin-row' }, [
-      field(t('admin_panel.kind_label'), kind), group(t('admin_panel.item_label'), searchable(itemId, t('admin_panel.filter_list'))), field(t('admin_panel.quantity'), qty),
+      field(t('admin_panel.kind_label'), kind), group(t('admin_panel.item_label'), itemSearch.element), field(t('admin_panel.quantity'), qty),
       button(t('admin_panel.add'), () => give(() => ({ body: { kind: kind.value, id: num(itemId), quantity: positive(qty) }, what: `${positive(qty)} × ${itemName()}` }))),
       button(t('admin_panel.take'), () => give(() => ({ body: { kind: kind.value, id: num(itemId), quantity: -positive(qty) }, what: `${positive(qty)} × ${itemName()}`, take: true })), 'button small danger'),
     ])]),
@@ -875,7 +885,7 @@ async function tools(): Promise<void> {
     ])]),
     block(t('admin_panel.progress'), [el('p', { className: 'hint', text: t('admin_panel.progress_help') }),
       el('div', { className: 'admin-row' }, [
-        group(t('admin_panel.switch_id'), searchable(switchId, t('admin_panel.filter_list'))), field(t('admin_panel.value'), switchOn),
+        group(t('admin_panel.switch_id'), searchable(switchId, t('admin_panel.filter_list')).element), field(t('admin_panel.value'), switchOn),
         button(t('admin_panel.set_switch'), () => {
           if (!switchId.value) return;
           const label = switchId.selectedOptions[0]?.text ?? '';
@@ -883,7 +893,7 @@ async function tools(): Promise<void> {
         }),
       ]),
       el('div', { className: 'admin-row' }, [
-        group(t('admin_panel.variable_id'), searchable(variableId, t('admin_panel.filter_list'))), field(t('admin_panel.value'), variableValue),
+        group(t('admin_panel.variable_id'), searchable(variableId, t('admin_panel.filter_list')).element), field(t('admin_panel.value'), variableValue),
         button(t('admin_panel.set_variable'), () => {
           if (!variableId.value) return;
           const label = variableId.selectedOptions[0]?.text ?? '';

@@ -117,11 +117,14 @@ function entrySelect(list: Named[], value: number, none = false): HTMLSelectElem
   return picker;
 }
 
-/** Throws a translated error when a form still points to an entry that does not exist. */
+/** Throws a translated error when a visible form control still points to an entry that does not exist or is empty. */
 export function checkReferences(form: HTMLElement): void {
-  if (form.querySelector('select[data-missing]')) throw Object.assign(new Error('missing'), { key: 'error.editor.missing_entry' });
+  const missing = [...form.querySelectorAll<HTMLSelectElement>('select[data-missing]')].find((c) => !c.closest('.hidden'));
+  if (missing) throw Object.assign(new Error('missing'), { key: 'error.editor.missing_entry' });
   // A message without text, a label without a name, a sound without a file... would do nothing in game.
-  const empty = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-required]')].find((c) => c.value.trim() === '');
+  const empty = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-required]')].find(
+    (c) => !c.closest('.hidden') && c.value.trim() === '',
+  );
   if (empty) {
     empty.focus();
     throw Object.assign(new Error('required'), { key: 'error.editor.required_field' });
@@ -678,8 +681,8 @@ export const COMMAND_SPECS: CommandSpec[] = [
             [['0:0', t('ev.gamedata.item')], ['3:0', t('ev.gamedata.level')], ['3:1', t('ev.gamedata.exp')], ['3:2', t('ev.gamedata.hp')], ['3:3', t('ev.gamedata.mp')], ['7:2', t('ev.gamedata.gold')], ['7:0', t('ev.gamedata.map')], ['5:0', t('ev.gamedata.x')], ['5:1', t('ev.gamedata.y')]],
             q.length ? `${int(q[4])}:${int(q[4]) === 0 ? 0 : int(q[4]) === 7 ? int(q[5]) : int(q[6])}` : '3:0',
           );
-          const item = entrySelect(look.items, int(q[5], look.items[0]?.id ?? 1));
-          const who = characterSelect(look, int(q[5], -1));
+          const item = entrySelect(look.items, int(q[4]) === 0 ? int(q[5], look.items[0]?.id ?? 1) : (look.items[0]?.id ?? 1));
+          const who = characterSelect(look, int(q[4]) === 5 ? int(q[5], -1) : -1);
           const itemRow = field(t('ev.field.entry'), item);
           const whoRow = field(t('ev.field.character'), who);
           const sync = () => {
@@ -833,9 +836,9 @@ export const COMMAND_SPECS: CommandSpec[] = [
     form: (look, block) => {
       const p = block?.[0]?.parameters ?? [0, look.mapId, 0, 0, 0, 0];
       const byVars = checkbox(int(p[0]) === 1);
-      const map = entrySelect(look.maps, int(p[1], look.mapId));
-      const x = numberInput(int(p[2]), 0, 255);
-      const y = numberInput(int(p[3]), 0, 255);
+      const map = entrySelect(look.maps, int(p[0]) === 1 ? look.mapId : int(p[1], look.mapId));
+      const x = numberInput(int(p[0]) === 1 ? 0 : int(p[2]), 0, 255);
+      const y = numberInput(int(p[0]) === 1 ? 0 : int(p[3]), 0, 255);
       const vMap = dataSelect(look.variables, int(p[0]) === 1 ? int(p[1], 1) : 1);
       const vX = dataSelect(look.variables, int(p[0]) === 1 ? int(p[2], 1) : 1);
       const vY = dataSelect(look.variables, int(p[0]) === 1 ? int(p[3], 1) : 1);
