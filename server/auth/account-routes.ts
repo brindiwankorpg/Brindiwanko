@@ -23,13 +23,13 @@ import { Router, type Request, type Response } from 'express';
 import { DEFAULT_LOCALE, isLocale, type Locale } from '../../shared/i18n.js';
 import type { ServerContext } from '../context.js';
 import { addressKey } from '../http/address.js';
-import { verifyCsrf } from '../http/csrf.js';
+import { newCsrfToken, verifyCsrf } from '../http/csrf.js';
 import { field } from '../http/form.js';
 import { SlidingWindowLimiter } from '../http/rate-limit.js';
-import { SESSION_COOKIE } from '../http/session.js';
+import { sessionCookieName } from '../http/session.js';
 import { translatorFor } from '../i18n.js';
 import type { Account } from '../db/accounts.js';
-import { DEVICE_COOKIE, DEVICE_MAX_AGE_MS } from './device.js';
+import { deviceCookieName, DEVICE_MAX_AGE_MS } from './device.js';
 import { currentAccount, requireAuth } from './middleware.js';
 import { CONFIRM_TOKEN_MS, RESET_TOKEN_MS } from './service.js';
 
@@ -37,6 +37,10 @@ import { CONFIRM_TOKEN_MS, RESET_TOKEN_MS } from './service.js';
 export const RESET_REQUESTS_PER_HOUR = 5;
 /** New passwords one address may submit per hour from "forgotten password" links. */
 export const RESET_ATTEMPTS_PER_HOUR = 20;
+/** E-mail changes one account may submit per hour (prevents SMTP notice bombing). */
+export const EMAIL_CHANGES_PER_HOUR = 5;
+/** "E-mail taken" answers one address may receive per hour on `/account/email` (prevents enumeration). */
+export const EMAIL_TAKEN_PER_HOUR = 20;
 
 /** `Host` header naming this machine (`localhost`, `127.x.x.x`, `[::1]`, with an optional port). */
 const LOOPBACK_HOST = /^(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?::\d{1,5})?$/i;
@@ -105,7 +109,9 @@ export function accountRouter(ctx: ServerContext): Router {
   const secure = ctx.config.production;
   const resetRequests = new SlidingWindowLimiter(RESET_REQUESTS_PER_HOUR, 60 * 60 * 1000);
   const resetAttempts = new SlidingWindowLimiter(RESET_ATTEMPTS_PER_HOUR, 60 * 60 * 1000);
-  const setDeviceCookie = (res: Response, token: string) => res.cookie(DEVICE_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure, maxAge: DEVICE_MAX_AGE_MS, path: '/' });
+  const emailChangesByAccount = new SlidingWindowLimiter(EMAIL_CHANGES_PER_HOUR, 60 * 60 * 1000);
+  const emailTakenByAddress = new SlidingWindowLimiter(EMAIL_TAKEN_PER_HOUR, 60 * 60 * 1000);
+  const setDeviceCookie = (res: Response, token: string) => res.cookie(deviceCookieName(secure), token, { httpOnly: true, sameSite: 'lax', secure, maxAge: DEVICE_MAX_AGE_MS, path: '/' });
 
   // --- My account ------------------------------------------------------------------
 
@@ -129,7 +135,7 @@ export function accountRouter(ctx: ServerContext): Router {
   };
 
   router.get('/account', requireAuth, (req, res) => {
-    const done = typeof req.query.done === 'string' ? DONE_KEYS[req.query.done] ?? null : null;
+    const done = typeof req.query.done === 'string' && Object.hasOwn(DONE_KEYS, req.query.done) ? DONE_KEYS[req.query.done]! : null;
     renderAccount(res, 200, null, done);
   });
 
@@ -137,7 +143,8 @@ export function accountRouter(ctx: ServerContext): Router {
     const id = currentAccount(res)!.id;
     const result = await ctx.auth.changePassword(id, field(req, 'current'), field(req, 'password'), field(req, 'passwordConfirm'));
     if (!result.ok) {
-      renderAccount(res, result.errorKey === 'error.auth.too_many_attempts' ? 429 : 400, { form: 'password', key: result.errorKey, params: result.params });
+      const status = result.errorKey === 'error.auth.too_many_attempts' ? 429 : result.errorKey === 'error.auth.busy' ? 503 : 400;
+      renderAccount(res, status, { form: 'password', key: result.errorKey, params: result.params });
       return;
     }
     // Whoever knew the old password is logged out everywhere else (other browsers, the game).
@@ -153,25 +160,44 @@ export function accountRouter(ctx: ServerContext): Router {
       }
       req.session.accountId = id;
       req.session.locale = result.account.locale;
-      req.session.save(() => res.redirect(303, '/account?done=password'));
+      req.session.csrfToken = newCsrfToken();
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          res.status(500).render('error', { code: 500, messageKey: 'error.http.server' });
+          return;
+        }
+        res.redirect(303, '/account?done=password');
+      });
     });
   });
 
   router.post('/account/email', requireAuth, verifyCsrf, async (req, res) => {
     const id = currentAccount(res)!.id;
+    const accountKey = String(id);
+    const address = addressKey(req.ip ?? 'unknown');
+    const wait = Math.max(emailChangesByAccount.retryAfter(accountKey), emailTakenByAddress.retryAfter(address));
+    if (wait > 0) {
+      renderAccount(res, 429, { form: 'email', key: 'error.account.too_many_email_changes', params: { minutes: Math.max(1, Math.ceil(wait / 60_000)) } });
+      return;
+    }
     // The address being replaced, read before the change.
     const before = ctx.accounts.findById(id);
     const result = await ctx.auth.changeEmail(id, field(req, 'current'), field(req, 'email'));
     if (!result.ok) {
-      renderAccount(res, result.errorKey === 'error.auth.too_many_attempts' ? 429 : 400, { form: 'email', key: result.errorKey, params: result.params });
+      if (result.errorKey === 'error.auth.email_taken') emailTakenByAddress.record(address);
+      const status = result.errorKey === 'error.auth.too_many_attempts' ? 429 : result.errorKey === 'error.auth.busy' ? 503 : 400;
+      renderAccount(res, status, { form: 'email', key: result.errorKey, params: result.params });
       return;
     }
     if (before && result.account.email !== before.email) {
-      // Whoever else is logged in to the site with this account is logged out (this browser stays). The links
-      // of "forgotten password" already sent stay valid: they went to the old address, the owner's.
+      emailChangesByAccount.record(accountKey);
+      // Whoever else is logged in to the site or the game with this account is logged out (this browser stays).
       ctx.sessionStore.destroyAccountSessions(before.id, req.sessionID);
-      // The old address hears of the change: if the owner did not make it, it learns that its password is known.
-      if (ctx.mailer.enabled) {
+      ctx.world.kickAccount(before.id, 'error.auth.not_authenticated');
+      ctx.editLocks.releaseAll(before.id);
+      // Only notify the replaced address when it was confirmed (or when confirmation is unavailable on this server),
+      // preventing an attacker from relaying unsolicited notices to arbitrary unconfirmed third-party addresses.
+      if (ctx.mailer.enabled && (before.emailConfirmedAt || !emailConfirmationAvailable(ctx, req))) {
         const t = translatorFor(isLocale(result.account.locale) ? result.account.locale : (res.locals.locale ?? DEFAULT_LOCALE));
         const game = ctx.settings.get('gameTitle', 'Brindiwanko');
         void ctx.mailer
@@ -198,12 +224,20 @@ export function accountRouter(ctx: ServerContext): Router {
     res.redirect(303, '/account?done=confirm_sent');
   });
 
-  /** Confirms an address from the link of the e-mail (used once). */
+  /** Shows a confirmation button (GET never consumes single-use tokens, so mail pre-fetchers cannot burn links). */
   router.get('/confirm-email', (req, res) => {
     const token = typeof req.query.token === 'string' ? req.query.token.slice(0, 100) : '';
+    const valid = ctx.auth.emailConfirmationValid(token);
+    res.status(valid ? 200 : 400).render('auth/confirm-email', { token, valid });
+  });
+
+  /** Consumes an e-mail confirmation token (CSRF-protected POST). */
+  router.post('/confirm-email', verifyCsrf, (req, res) => {
+    const token = field(req, 'token').slice(0, 100);
+    res.locals.currentPath = `/confirm-email?token=${encodeURIComponent(token)}`;
     const account = ctx.auth.confirmEmail(token);
     if (!account) {
-      res.status(400).render('error', { code: 400, messageKey: 'error.account.confirm_invalid' });
+      res.status(400).render('error', { code: 400, messageKey: 'error.account.confirm_invalid', currentPath: '/' });
       return;
     }
     res.redirect(303, currentAccount(res)?.id === account.id ? '/account?done=email_confirmed' : '/login?notice=email_confirmed');
@@ -213,14 +247,15 @@ export function accountRouter(ctx: ServerContext): Router {
     const id = currentAccount(res)!.id;
     const result = await ctx.auth.checkDeletion(id, field(req, 'current'), field(req, 'confirmName'));
     if (!result.ok) {
-      renderAccount(res, result.errorKey === 'error.auth.too_many_attempts' ? 429 : 400, { form: 'delete', key: result.errorKey, params: result.params });
+      const status = result.errorKey === 'error.auth.too_many_attempts' ? 429 : result.errorKey === 'error.auth.busy' ? 503 : 400;
+      renderAccount(res, status, { form: 'delete', key: result.errorKey, params: result.params });
       return;
     }
     deleteAccount(ctx, id);
     console.log(`[brindiwanko] account "${result.account.username}" (#${id}) deleted by its owner`);
     req.session.destroy(() => {
-      res.clearCookie(SESSION_COOKIE);
-      res.clearCookie(DEVICE_COOKIE, { path: '/' });
+      res.clearCookie(sessionCookieName(secure), { path: '/', httpOnly: true, sameSite: 'lax', secure });
+      res.clearCookie(deviceCookieName(secure), { path: '/', httpOnly: true, sameSite: 'lax', secure });
       res.redirect(303, '/login?notice=deleted');
     });
   });
@@ -289,7 +324,7 @@ export function accountRouter(ctx: ServerContext): Router {
     const result = await ctx.auth.resetPassword(token, field(req, 'password'), field(req, 'passwordConfirm'));
     if (!result.ok) {
       const valid = result.errorKey !== 'error.account.reset_invalid';
-      res.status(400).render('auth/reset', { token, valid, errorKey: result.errorKey, errorParams: {} });
+      res.status(result.errorKey === 'error.auth.busy' ? 503 : 400).render('auth/reset', { token, valid, errorKey: result.errorKey, errorParams: {} });
       return;
     }
     // Logged out everywhere: whoever had the account (the reason for the reset, maybe) is out.
@@ -311,8 +346,10 @@ export function deleteAccount(ctx: ServerContext, accountId: number): void {
   ctx.world.kickAccount(accountId, 'error.account.deleted');
   ctx.editLocks.releaseAll(accountId);
   const notifyGuilds = new Set<number>();
+  const deletedCharacters: number[] = [];
   ctx.db.transaction(() => {
     for (const c of ctx.characters.listByAccount(accountId)) {
+      deletedCharacters.push(c.id);
       const guildId = ctx.world.guilds.characterDeleted(c.id, c.name, false);
       if (guildId !== null) notifyGuilds.add(guildId);
     }
@@ -322,4 +359,5 @@ export function deleteAccount(ctx: ServerContext, accountId: number): void {
     ctx.admin.forgetAddresses(accountId);
   })();
   for (const guildId of notifyGuilds) ctx.world.guilds.notifyGuildUpdated(guildId);
+  for (const characterId of deletedCharacters) ctx.world.party.characterDeleted(characterId);
 }

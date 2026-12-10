@@ -101,8 +101,7 @@ export class PartyService {
 
   /** Leader of a party, by the party's id (`null`: the party no longer exists). */
   leaderOf(partyId: number): number | null {
-    for (const party of this.byMember.values()) if (party.id === partyId) return party.leader;
-    return null;
+    return this.parties.get(partyId)?.leader ?? null;
   }
 
   /** Party id of a player (0 = none). */
@@ -155,11 +154,12 @@ export class PartyService {
     this.notify(p, 'notify.party_invited', { name: target.name });
   }
 
-  /** Answers an invitation. */
-  respond(p: PlayerSession, accept: boolean): void {
+  /** Answers an invitation (`fromId`, when given, ensures a newer invitation is not answered by mistake). */
+  respond(p: PlayerSession, accept: boolean, fromId?: number): void {
     const invite = this.invites.get(p.characterId);
+    if (!invite || (fromId !== undefined && invite.from !== fromId)) return;
     this.invites.delete(p.characterId);
-    if (!invite || Date.now() - invite.at > INVITE_MS) return;
+    if (Date.now() - invite.at > INVITE_MS) return;
     const from = this.world.player(invite.from);
     if (!from || !this.world.isLive(from)) return;
     if (!accept) {
@@ -308,6 +308,16 @@ export class PartyService {
     });
   }
 
+  /** A character was deleted while disconnected (or after being kicked): immediately clear any pending grace slot. */
+  characterDeleted(characterId: number): void {
+    this.invites.delete(characterId);
+    const party = this.byMember.get(characterId);
+    if (!party) return;
+    const name = party.names.get(characterId) ?? '?';
+    this.remove(party, characterId);
+    for (const m of this.online(party)) this.notify(m, 'notify.party_left', { name });
+  }
+
   /** A player entered the game: back in its party, if it kept its place. */
   playerJoined(p: PlayerSession): void {
     const party = this.byMember.get(p.characterId);
@@ -331,16 +341,26 @@ export class PartyService {
     const members = party.members.map((id) => this.world.player(id));
     const zone = (m: { mapId: number; instance: number }): string => `${m.mapId}:${m.instance}`;
     const base = members.map((m, i) => {
-      if (!m) return { id: party.members[i]!, name: party.names.get(party.members[i]!) ?? '?', level: 0, hp: 0, maxHp: 1, mp: 0, maxMp: 1, near: false, online: false, zone: '' };
+      if (!m) return { id: party.members[i]!, name: party.names.get(party.members[i]!) ?? '?', level: 0, hp: 0, maxHp: 1, mp: 0, maxMp: 1, near: false, online: false, invisible: false, zone: '' };
       const { maxHp, maxMp } = this.world.maxVitals(m);
-      return { id: m.characterId, name: m.name, level: m.level, hp: m.hp, maxHp, mp: m.mp, maxMp, near: true, online: this.world.isLive(m), zone: zone(m) };
+      return { id: m.characterId, name: m.name, level: m.level, hp: m.hp, maxHp, mp: m.mp, maxMp, near: true, online: this.world.isLive(m), invisible: m.invisible, zone: zone(m) };
     });
-    const signature = JSON.stringify([party.leader, party.loot, base]);
+    const signature = JSON.stringify([party.leader, party.loot, party.raid, base]);
     if (!force && signature === party.sent) return;
     party.sent = signature;
     for (const viewer of members) {
       if (!viewer || !this.world.isLive(viewer)) continue;
-      const view: PartyView = { leader: party.leader, loot: party.loot, raid: party.raid, members: base.map(({ zone: z, ...m }) => ({ ...m, near: z === zone(viewer) })) };
+      const view: PartyView = {
+        leader: party.leader,
+        loot: party.loot,
+        raid: party.raid,
+        members: base.map(({ zone: z, invisible, ...m }) => {
+          const hidden = invisible && m.id !== viewer.characterId;
+          return hidden
+            ? { id: m.id, name: m.name, level: 0, hp: 0, maxHp: 1, mp: 0, maxMp: 1, online: false, near: false }
+            : { ...m, near: m.online && z === zone(viewer) };
+        }),
+      };
       viewer.socket.emit('party', view);
     }
   }

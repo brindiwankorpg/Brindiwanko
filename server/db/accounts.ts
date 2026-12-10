@@ -220,6 +220,15 @@ export class AccountRepository {
     })();
   }
 
+  /** Tells whether a confirmation link is still valid (without consuming it, for GET confirmation pages). */
+  emailConfirmationValid(tokenHash: string, now = Date.now()): boolean {
+    const link = this.db
+      .prepare<[string, number], { account_id: number; email: string }>('SELECT account_id, email FROM email_confirmations WHERE token_hash = ? AND expires_at >= ?')
+      .get(tokenHash, now);
+    if (!link) return false;
+    return this.findById(link.account_id)?.email === link.email;
+  }
+
   /**
    * Uses a confirmation link: in one transaction, the link is consumed (if it is still valid) and the address
    * marked confirmed, when it is still the account's address.

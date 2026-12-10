@@ -323,6 +323,16 @@ export class AuthService {
     return token;
   }
 
+  /** Hashes a new password through the gate ({@link HASH_BUSY}: too many hashes wait already). */
+  hashPassword(password: string): Promise<string | typeof HASH_BUSY> {
+    return this.hash(password);
+  }
+
+  /** Tells whether a confirmation link is currently valid (without consuming it). */
+  emailConfirmationValid(token: string): boolean {
+    return RESET_TOKEN_PATTERN.test(token) && this.accounts.emailConfirmationValid(hashResetToken(token));
+  }
+
   /** Uses a confirmation link: the account whose address it confirmed, or `undefined`. */
   confirmEmail(token: string): Account | undefined {
     return RESET_TOKEN_PATTERN.test(token) ? this.accounts.confirmEmail(hashResetToken(token)) : undefined;

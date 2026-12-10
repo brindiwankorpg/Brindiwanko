@@ -126,6 +126,10 @@
       "subject": "{{game}}: your e-mail address was changed",
       "body": "Hello {{name}},\n\nThe e-mail address of your {{game}} account was just changed: the messages of the game will no longer be sent to this address.\n\nIf you made this change, there is nothing more to do.\nIf you did not, someone knows your password: if a \"forgotten password\" link already reached this address, use it now, and contact the administrators of {{game}}."
     },
+    "confirm": {
+      "title": "Confirm your e-mail address",
+      "submit": "Confirm my e-mail address"
+    },
     "confirm_mail": {
       "subject": "{{game}}: confirm your e-mail address",
       "body": "Hello {{name}},\n\nTo confirm that this address belongs to your {{game}} account, open this link (valid for {{hours}} hours):\n\n{{link}}\n\nIf you have no account on {{game}}, ignore this message."
@@ -346,6 +350,7 @@
       "self": "Not possible on your own account",
       "rank": "Not possible on an account of equal or higher role",
       "ban_too_long": "A moderator can only ban for up to 7 days",
+      "mute_too_long": "A moderator can only mute for up to 7 days",
       "offline": "This character is not online",
       "invalid_backup": "This file is not a valid backup",
       "backup_newer": "This backup was made by a newer version of the game: update the server first",
@@ -361,6 +366,7 @@
       "reset_invalid": "This link no longer works (already used, too old or incomplete). Ask for a new one.",
       "confirm_invalid": "This confirmation link is invalid, already used or expired (or the address changed since). Ask for a new one from your account page.",
       "too_many_confirmations": "A confirmation link was sent a moment ago: wait a few minutes before asking again.",
+      "too_many_email_changes": "Too many e-mail address changes: try again in {{minutes}} min.",
       "confirm_unavailable": "This server sends no e-mail: addresses cannot be confirmed.",
       "too_many_resets": "Too many requests from this address. Try again in {{minutes}} min.",
       "password_changed": "The password of the account has been changed: log in again.",

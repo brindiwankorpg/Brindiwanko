@@ -27,7 +27,7 @@
 import type { Server, Socket } from 'socket.io';
 import { PARAMS, type ParamValues } from '../../shared/database.js';
 import { Trigger } from '../../shared/events.js';
-import { deltaX, deltaY, isValidPosition, loopsHorizontally, loopsVertically } from '../../shared/map.js';
+import { deltaX, deltaY, isValidPosition, loopsHorizontally, loopsVertically, type MapData } from '../../shared/map.js';
 import { isCounter, isDamageFloor, isLadder } from '../../shared/passability.js';
 import type {
   AccountRole,
@@ -141,10 +141,13 @@ export interface PlayerSession {
   timerEnd?: number;
   /** Entities (character id for players, negated id for monsters) whose position this client knows, within its area of interest. */
   aoi: Set<number>;
+  /** Last position seen by {@link World.tick} for AoI change detection (zero-alloc skip when idle). */
+  lastAoiX: number;
+  lastAoiY: number;
 }
 
 /** Shop or bank opened by an event. */
-export type PlayerUi = { kind: 'shop'; goods: ShopGood[]; purchaseOnly: boolean } | { kind: 'bank' };
+export type PlayerUi = { kind: 'shop'; goods: (ShopGood & { customPrice?: number | null })[]; purchaseOnly: boolean } | { kind: 'bank' };
 
 /** Combat state of a player. */
 export interface PlayerCombat {
@@ -507,6 +510,8 @@ export class World {
       this.pushInventory(p);
       if (p.ui?.kind === 'bank') p.socket.emit('bank', this.sheet.bankPayload(p));
       this.guilds.push(p);
+      this.quests.reconcileEdited(p);
+      this.refreshEvents(p);
       // Sent only when something it shows changed.
       this.quests.push(p);
     }
@@ -579,6 +584,22 @@ export class World {
       this.deferredRefresh = null;
       for (const p of pending) this.refreshEvents(p);
     }
+  }
+
+  /** Sets a global switch directly (administration tool without a target player). */
+  setGlobalSwitch(id: number, on: boolean): void {
+    if (!Number.isInteger(id) || id < 1 || id > 9999 || !this.isGlobalSwitch(id)) return;
+    if (this.global.switches.has(id) === on) return;
+    this.ctx.progression.setGlobalSwitch(this.global, id, on);
+    this.requestGlobalRefresh();
+  }
+
+  /** Sets a global variable directly (administration tool without a target player). */
+  setGlobalVariable(id: number, value: number): void {
+    if (!Number.isInteger(id) || id < 1 || id > 9999 || !Number.isFinite(value) || !this.isGlobalVariable(id)) return;
+    const before = this.global.variables.get(id) ?? 0;
+    this.ctx.progression.setGlobalVariable(this.global, id, value);
+    if ((this.global.variables.get(id) ?? 0) !== before) this.requestGlobalRefresh();
   }
 
   /** Sets a switch; a global one refreshes the player's events at once and everyone's at the next tick. */
@@ -666,28 +687,68 @@ export class World {
 
   // --- Rooms and entering -----------------------------------------------------
 
-  /** Map description sent to a player entering it. */
+  /** Tells whether `(x, y)` lies outside `AOI_RADIUS` from `(vx, vy)` (respecting looping maps). */
+  private isFar(map: MapData | undefined, x: number, y: number, vx: number, vy: number): boolean {
+    const dx = map ? deltaX(map, vx, x) : x - vx;
+    if (dx > AOI_RADIUS || dx < -AOI_RADIUS) return true;
+    const dy = map ? deltaY(map, vy, y) : y - vy;
+    return dy > AOI_RADIUS || dy < -AOI_RADIUS;
+  }
+
+  /** Map description sent to a player entering it (hides coordinates of entities outside AoI). */
   private mapPayload(p: PlayerSession, runtime: MapRuntime): MapPayload {
     const { events: _events, ...mapWithoutEvents } = runtime.map;
+    const players = this.playersOn(runtime.id, p.instance)
+      .filter((o) => o !== p && !o.invisible)
+      .map((o) => {
+        const remote = this.remote(o);
+        if (this.isFar(runtime.map, o.x, o.y, p.x, p.y)) return { ...remote, x: -1, y: -1 };
+        p.aoi.add(o.characterId);
+        return remote;
+      });
+    const monsters = this.combat.views(runtime.id, p.instance).map((m) => {
+      if (this.isFar(runtime.map, m.x, m.y, p.x, p.y)) return { ...m, x: -1, y: -1 };
+      p.aoi.add(-m.id);
+      return m;
+    });
+    this.markZoneDirty(p.mapId, p.instance);
     return {
       map: { ...mapWithoutEvents, id: runtime.id },
       tileset: this.ctx.gameData.get('tileset', runtime.map.tilesetId) ?? { id: 0, name: '', mode: 1, tilesetNames: [], flags: [] },
       events: MapRuntime.views(p.events),
-      players: this.playersOn(runtime.id, p.instance).filter((o) => o !== p && !o.invisible).map((o) => this.remote(o)),
-      monsters: this.combat.views(runtime.id, p.instance),
+      players,
+      monsters,
     };
+  }
+
+  /** Announces `p` to everyone else in its zone, hiding coordinates from viewers outside AoI. */
+  private announceJoined(p: PlayerSession): void {
+    const map = this.mapRuntime(p.mapId)?.map;
+    const nearInfo = this.remote(p);
+    const farInfo = { ...nearInfo, x: -1, y: -1 };
+    for (const other of this.zoneMembers(p.mapId, p.instance)) {
+      if (other === p || !this.isLive(other)) continue;
+      if (this.isFar(map, p.x, p.y, other.x, other.y)) {
+        other.socket.emit('playerJoined', farInfo);
+      } else {
+        other.aoi.add(p.characterId);
+        other.socket.emit('playerJoined', nearInfo);
+      }
+    }
+    this.markZoneDirty(p.mapId, p.instance);
   }
 
   /** Places a player in a map room and tells the others. */
   private enterRoom(p: PlayerSession): void {
     void p.socket.join(mapRoom(p.mapId, p.instance));
-    if (!p.invisible) p.socket.to(mapRoom(p.mapId, p.instance)).emit('playerJoined', this.remote(p));
+    if (!p.invisible) this.announceJoined(p);
   }
 
   /** Removes a player from its map room and tells the others. */
   private leaveRoom(p: PlayerSession): void {
     this.pendingMoves.get(mapRoom(p.mapId, p.instance))?.moves.delete(p.characterId);
-    p.socket.to(mapRoom(p.mapId, p.instance)).emit('playerLeft', { id: p.characterId });
+    if (!p.invisible) p.socket.to(mapRoom(p.mapId, p.instance)).emit('playerLeft', { id: p.characterId });
+    this.markZoneDirty(p.mapId, p.instance);
     void p.socket.leave(mapRoom(p.mapId, p.instance));
   }
 
@@ -753,6 +814,8 @@ export class World {
       mapGen: 0,
       instance: 0,
       aoi: new Set(),
+      lastAoiX: -1,
+      lastAoiY: -1,
       combat: {
         dead: false, states: new Map(), stats: null, nextAttackAt: 0, globalReadyAt: 0, cooldowns: new Map(), hotbar: [],
         learned: this.ctx.progression.learnedSkills(character.id), stateSteps: new Map(), granted: [], lastHurt: 0, protectedUntil: now + JOIN_PROTECTION_MS,
@@ -840,10 +903,16 @@ export class World {
     for (const p of this.players.values()) {
       if (p.accountId !== accountId) continue;
       p.socket.data.role = role;
-      if (role !== 'admin') p.editing = false;
+      if (role !== 'admin') {
+        p.editing = false;
+        if (p.invisible) this.setInvisible(p, false);
+      }
       p.socket.emit('roleChanged', { role });
     }
-    if (role !== 'admin') this.ctx.editLocks.releaseAll(accountId);
+    if (role !== 'admin') {
+      for (const c of this.ctx.characters.listByAccount(accountId)) this.invisibleIds.delete(c.id);
+      this.ctx.editLocks.releaseAll(accountId);
+    }
   }
 
   /** Disconnects every session of an account (ban, kick, password reset). */
@@ -885,8 +954,9 @@ export class World {
       p.invisible = true;
     } else {
       p.invisible = false;
-      room.emit('playerJoined', this.remote(p));
+      this.announceJoined(p);
     }
+    this.markZoneDirty(p.mapId, p.instance);
     this.social.visibilityChanged(p);
     this.guilds.memberVisibilityChanged(p);
   }
@@ -923,6 +993,8 @@ export class World {
 
   /** Marks a player as busy (or free) during a non-parallel event and notifies the client. */
   setBusy(p: PlayerSession, busy: boolean): void {
+    // Keep the player busy while a shop or bank window is still open (e.g. opened by a parallel event).
+    if (!busy && this.sheet.holdBusyForOpenWindow(p)) return;
     if (p.busy === busy) return;
     p.busy = busy;
     if (this.isLive(p)) p.socket.emit('busy', busy);
@@ -942,6 +1014,14 @@ export class World {
     zone.moves.set(p.characterId, [p.characterId, p.x, p.y, p.direction]);
   }
 
+  /** Zones whose AoI state changed since the last tick (idle zones skip full AoI recomputation). */
+  private readonly dirtyZones = new Set<string>();
+
+  /** Marks a zone so its AoI is recomputed on the next tick. */
+  markZoneDirty(mapId: number, instance = 0): void {
+    this.dirtyZones.add(mapRoom(mapId, instance));
+  }
+
   /** Spatial grids reused by {@link tick}, one pair per map size. */
   private readonly aoiGrids = new Map<string, { players: AoiGrid<PlayerSession>; monsters: AoiGrid<[number, number, number, Direction]> }>();
 
@@ -950,27 +1030,35 @@ export class World {
     this.flushGlobalRefresh();
     if (!this.io) return;
     const monsterMoves = new Map<string, Set<number>>();
-    for (const [mapId, instance, moves] of this.combat.flushMoves()) monsterMoves.set(mapRoom(mapId, instance), new Set(moves.map((m) => m[0])));
+    for (const [mapId, instance, moves] of this.combat.flushMoves()) {
+      const room = mapRoom(mapId, instance);
+      monsterMoves.set(room, new Set(moves.map((m) => m[0])));
+      this.dirtyZones.add(room);
+    }
+    for (const key of this.pendingMoves.keys()) this.dirtyZones.add(key);
     // Each player gets the moves within its area of interest, plus the position of
     // anything that just came into it. Entities are told apart by a number: a
     // character id for players, the negated id for monsters (no string per pair).
     for (const [key, zone] of this.zonePlayers) {
+      const movedMap = this.pendingMoves.get(key)?.moves;
+      const movedMonsters = monsterMoves.get(key);
+      let zoneMoved = this.dirtyZones.has(key) || !!movedMap || !!movedMonsters;
+      let directMoved: Set<number> | undefined;
+      for (const o of zone) {
+        if (o.x !== o.lastAoiX || o.y !== o.lastAoiY) {
+          zoneMoved = true;
+          (directMoved ??= new Set()).add(o.characterId);
+        }
+      }
+      if (!zoneMoved) continue;
       // The set itself is walked (no copy 20 times a second): nothing below adds or removes players.
       const viewers = zone;
       const first = viewers.values().next().value;
       if (!first) continue;
-      const moved = this.pendingMoves.get(key)?.moves;
       const monsters = this.combat.positions(first.mapId, first.instance);
-      const movedMonsters = monsterMoves.get(key);
       // Distances go through the edges of a looping map (computed in place: no object per pair).
       const runtime = this.mapRuntime(first.mapId);
       const map = runtime?.map;
-      const far = (x: number, y: number, vx: number, vy: number) => {
-        const dx = map ? deltaX(map, vx, x) : x - vx;
-        if (dx > AOI_RADIUS || dx < -AOI_RADIUS) return true;
-        const dy = map ? deltaY(map, vy, y) : y - vy;
-        return dy > AOI_RADIUS || dy < -AOI_RADIUS;
-      };
       // Each player only looks at the cells around it, not at everything on the map. The grids are
       // reused from one tick to the next (one pair per map size), not allocated again 20 times a second.
       const loopX = !!map && loopsHorizontally(map);
@@ -986,7 +1074,11 @@ export class World {
       const monsterGrid = grids.monsters;
       playerGrid.clear();
       monsterGrid.clear();
-      for (const o of viewers) if (!o.invisible) playerGrid.add(o.x, o.y, o);
+      for (const o of viewers) {
+        o.lastAoiX = o.x;
+        o.lastAoiY = o.y;
+        if (!o.invisible) playerGrid.add(o.x, o.y, o);
+      }
       for (const m of monsters) monsterGrid.add(m[1], m[2], m);
       let living: Set<number> | undefined;
       const alive = (id: number) => (living ??= new Set(monsters.map((m) => m[0]))).has(id);
@@ -1004,17 +1096,17 @@ export class World {
         const players: [number, number, number, Direction][] = [];
         for (const cell of playerGrid.near(vx, vy)) {
           for (const o of cell) {
-            if (o === viewer || far(o.x, o.y, vx, vy)) continue;
+            if (o === viewer || this.isFar(map, o.x, o.y, vx, vy)) continue;
             known.add(o.characterId);
             const knew = viewer.aoi.has(o.characterId);
             if (knew) kept++;
-            if (!knew || moved?.has(o.characterId)) players.push([o.characterId, o.x, o.y, o.direction]);
+            if (!knew || movedMap?.has(o.characterId) || directMoved?.has(o.characterId)) players.push([o.characterId, o.x, o.y, o.direction]);
           }
         }
         const mons: [number, number, number, Direction][] = [];
         for (const cell of monsterGrid.near(vx, vy)) {
           for (const m of cell) {
-            if (far(m[1], m[2], vx, vy)) continue;
+            if (this.isFar(map, m[1], m[2], vx, vy)) continue;
             known.add(-m[0]);
             const knew = viewer.aoi.has(-m[0]);
             if (knew) kept++;
@@ -1033,6 +1125,7 @@ export class World {
       playerGrid.clear();
       monsterGrid.clear();
     }
+    this.dirtyZones.clear();
     this.pendingMoves.clear();
   }
 
@@ -1054,7 +1147,7 @@ export class World {
     if (epoch !== p.epoch) return false;
     const runtime = this.mapRuntime(p.mapId);
     const now = Date.now();
-    p.stepTokens = Math.min(STEP_BURST, p.stepTokens + (now - p.lastRefill) / STEP_REFILL_MS);
+    p.stepTokens = Math.min(STEP_BURST, p.stepTokens + Math.max(0, now - p.lastRefill) / STEP_REFILL_MS);
     p.lastRefill = now;
     const reject = () => {
       p.epoch++;
@@ -1213,6 +1306,15 @@ export class World {
     const runtime = this.mapRuntime(mapId);
     if (!runtime) return;
     for (const p of this.playersOn(mapId)) {
+      // Reconcile players if `mmo.instance` was toggled live in the editor.
+      if ((p.instance > 0) !== runtime.map.mmo.instance) {
+        const dest = { x: Math.min(p.x, runtime.map.width - 1), y: Math.min(p.y, runtime.map.height - 1) };
+        if (!this.transfer(p, mapId, dest.x, dest.y, p.direction)) {
+          const start = this.startPosition(p.classId);
+          this.transfer(p, start.mapId, start.x, start.y, start.direction);
+        }
+        continue;
+      }
       this.sheet.closeWindows(p);
       p.x = Math.min(p.x, runtime.map.width - 1);
       p.y = Math.min(p.y, runtime.map.height - 1);
@@ -1253,6 +1355,8 @@ export class World {
       this.leave(p.characterId);
       p.socket.disconnect(true);
     }
+    this.instances.dropMap(mapId);
+    this.combat.reloadMap(mapId);
     this.maps.delete(mapId);
   }
 
@@ -1266,14 +1370,30 @@ export class World {
    */
   storeTogether(p: PlayerSession, change: () => void): boolean {
     const quests = new Map([...p.progress.quests].map(([id, q]) => [id, structuredClone(q)]));
+    const dirty = {
+      switches: new Set(p.progress.dirty.switches),
+      variables: new Set(p.progress.dirty.variables),
+      selfSwitches: new Set(p.progress.dirty.selfSwitches),
+      quests: new Set(p.progress.dirty.quests),
+    };
     const { xp, level } = p;
     const hotbar = [...p.combat.hotbar];
+    const nested = this.ctx.db.inTransaction;
     try {
-      this.ctx.db.transaction(change)();
+      // Defer event/quest refreshes until after the transaction commits so nested checkpoints cannot clear dirty flags prematurely.
+      this.batchRefresh(() => {
+        this.ctx.db.transaction(() => {
+          change();
+          // Persist dirty quest/switch/variable rows atomically inside the same SQLite transaction as rewards.
+          this.ctx.progression.writeDirty(p.characterId, p.progress);
+        })();
+        if (!nested) this.ctx.progression.clearDirty(p.progress);
+      });
       return true;
     } catch (err) {
       console.error(`[brindiwanko] changes of character #${p.characterId} could not be stored: none was kept`, err);
       p.progress.quests = quests;
+      p.progress.dirty = dirty;
       p.combat.hotbar = hotbar;
       const leveled = p.xp !== xp || p.level !== level;
       if (leveled) {
@@ -1324,7 +1444,13 @@ export class World {
     const inventory = this.ctx.inventoryService;
     const changed = inventory.change(p.characterId, kind, id, delta);
     const def = kind === 'item' ? this.ctx.gameData.get('item', id) : kind === 'weapon' ? this.ctx.gameData.get('weapon', id) : this.ctx.gameData.get('armor', id);
-    if (delta > 0 && changed < delta && def && !inventory.hasRoomFor(p.characterId, kind, id) && (kind !== 'item' || ('kind' in def && def.kind === 'regular') || this.ctx.inventory.quantity(p.characterId, kind, id) === 0)) {
+    if (
+      delta > 0 &&
+      changed < delta &&
+      def &&
+      !inventory.hasRoomFor(p.characterId, kind, id) &&
+      (kind !== 'item' || ('kind' in def && def.kind === 'regular') || (this.ctx.inventory.quantity(p.characterId, kind, id) === 0 && this.ctx.inventory.bankQuantity(p.characterId, kind, id) === 0))
+    ) {
       const banked = this.ctx.inventory.addToBank(p.characterId, kind, id, delta - changed);
       if (banked > 0) {
         p.socket.emit('notify', { key: 'notify.item_to_bank', params: { name: def.name, count: banked }, icon: def.icon });
@@ -1365,33 +1491,40 @@ export class World {
 
   // --- Saving -----------------------------------------------------------------
 
-  /** Writes the state of some players to the database in one transaction. */
+  /** Writes the state and dirty story progress of some players to the database in one transaction. */
   private save(list: readonly PlayerSession[]): void {
     if (list.length === 0) return;
     const now = Date.now();
+    const nested = this.ctx.db.inTransaction;
     // Whole seconds played since the last save. The save time only moves once they are written: a write the
     // database refuses leaves them to the next save instead of losing them.
-    const deltas = list.map((p) => Math.floor((now - p.savedAt) / 1000));
-    this.ctx.characters.saveStates(
-      list.map((p, i) => {
-        // A knocked-out player is saved as it will reappear (respawn point, full HP and MP).
-        const s = p.combat.dead ? this.combat.respawnState(p) : p;
-        return [p.characterId, { mapId: s.mapId, x: s.x, y: s.y, direction: s.direction, hp: s.hp, mp: s.mp, playTimeDelta: deltas[i]! }] as const;
-      }),
-    );
-    list.forEach((p, i) => {
-      p.savedAt += deltas[i]! * 1000;
-    });
-    // Story progress is changed in memory by the events: it reaches the database here.
-    for (const p of list) this.ctx.progression.flush(p.characterId, p.progress);
+    const deltas = list.map((p) => Math.max(0, Math.floor((now - p.savedAt) / 1000)));
+    this.ctx.db.transaction(() => {
+      this.ctx.characters.saveStates(
+        list.map((p, i) => {
+          // A knocked-out player is saved as it will reappear (respawn point, full HP and MP).
+          const s = p.combat.dead ? this.combat.respawnState(p) : p;
+          return [p.characterId, { mapId: s.mapId, x: s.x, y: s.y, direction: s.direction, hp: s.hp, mp: s.mp, playTimeDelta: deltas[i]! }] as const;
+        }),
+      );
+      for (const p of list) this.ctx.progression.writeDirty(p.characterId, p.progress);
+    })();
+    if (!nested) {
+      list.forEach((p, i) => {
+        p.savedAt += deltas[i]! * 1000;
+        this.ctx.progression.clearDirty(p.progress);
+      });
+    }
   }
 
   /**
    * Writes the position and vitals of one player right now. Used after changes committed at once
    * (trade, quest rewards) so that a crash before the next autosave cannot put the player back
-   * where it was while keeping what it received.
+   * where it was while keeping what it received. Skipped inside an active transaction so an outer
+   * rollback cannot lose dirty progress or play-time accounting.
    */
   checkpoint(p: PlayerSession): void {
+    if (this.ctx.db.inTransaction) return;
     try {
       this.save([p]);
     } catch (err) {
@@ -1416,6 +1549,7 @@ export class World {
     } finally {
       this.party.close();
       this.instances.close();
+      this.raids.close();
     }
   }
 }

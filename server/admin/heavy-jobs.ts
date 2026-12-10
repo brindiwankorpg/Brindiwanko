@@ -9,7 +9,7 @@
  */
 
 /** Heavy jobs sharing the lock. */
-export type HeavyJob = 'restore' | 'import';
+export type HeavyJob = 'restore' | 'import' | 'backup';
 
 /** Job running on each server context. */
 const running = new WeakMap<object, HeavyJob>();

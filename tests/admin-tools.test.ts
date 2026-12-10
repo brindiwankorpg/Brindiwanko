@@ -132,8 +132,8 @@ test('a backup of the server is restored from the panel only with the administra
 });
 
 test('a backup file is restored from the panel only with the administrator password', async () => {
-  // The file put back is a backup of this very server, downloaded from the panel.
-  const download = await admin.client.request('/api/admin/backup');
+  // The file put back is a backup of this very server, downloaded from the panel (POST + CSRF).
+  const download = await admin.client.request('/api/admin/backup', { method: 'POST', headers: { 'x-csrf-token': await admin.client.csrf('/characters') } });
   assert.equal(download.status, 200);
   const file = await download.arrayBuffer();
   // An administrator whose password is not Latin-1 text: it travels URI-encoded in a header.

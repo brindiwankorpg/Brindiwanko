@@ -277,6 +277,7 @@ export function editorRouter(ctx: ServerContext): Router {
     ctx.world.evacuateMap(id);
     ctx.maps.delete(id);
     ctx.editLocks.release(id, account(res).id);
+    ctx.admin.logAdmin(account(res).id, 'delete_map', `map:${id}`);
     res.json({ ok: true });
   });
 
@@ -345,6 +346,7 @@ export function editorRouter(ctx: ServerContext): Router {
       return;
     }
     ctx.resources.sync(scanResources());
+    ctx.admin.logAdmin(account(res).id, 'delete_resource', id);
     res.json({ ok: true });
   });
 
@@ -371,6 +373,7 @@ export function editorRouter(ctx: ServerContext): Router {
       await new Promise<void>((ok, ko) => parseImportBody(req, res, (err?: unknown) => (err ? ko(err) : ok())));
       const data = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
       const report = await importProject(ctx, await readZip(data), account(res).id, { replaceResources: req.query.replaceResources === '1' });
+      ctx.admin.logAdmin(account(res).id, 'import_project', 'editor', { maps: report.maps, tilesets: report.tilesets, images: report.images, sounds: report.sounds });
       res.json({ report });
     } catch (err) {
       if (err instanceof ZipError) fail(res, 400, err.key);

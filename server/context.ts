@@ -95,13 +95,14 @@ export function createContext(config: Config, options: ContextOptions = {}): Ser
   // A restoration waiting for this database (panel or `npm run restore`) is applied before it is opened.
   const restored = applyPendingRestore(config.dbPath, PATHS.uploads);
   if (restored) console.log('[brindiwanko] database restored from a backup');
-  const db = openDatabase(config.dbPath);
+  let db: Db | undefined;
   try {
+    db = openDatabase(config.dbPath);
     migrate(db, PATHS.migrations);
     seed(db, options.contentLanguage);
     return assemble(db, config, options);
   } catch (err) {
-    db.close();
+    db?.close();
     // A restored database the game cannot start on must not keep the server down: the previous one is put back.
     if (!restored || !undoRestore(config.dbPath, PATHS.uploads)) throw err;
     console.error('[brindiwanko] the restored backup could not be started: the previous database is put back (the refused one is kept as .failed-restore)', err);

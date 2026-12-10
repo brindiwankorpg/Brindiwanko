@@ -11,8 +11,15 @@ import type { Config } from '../config.js';
 import type { SqliteSessionStore } from '../db/session-store.js';
 import './session-data.js';
 
-/** Name of the session cookie. */
+/** Name of the session cookie (plain HTTP / development). */
 export const SESSION_COOKIE = 'brindiwanko.sid';
+/** Host-locked session cookie name used over HTTPS (production) to prevent subdomain cookie-tossing. */
+export const HOST_SESSION_COOKIE = '__Host-brindiwanko.sid';
+
+/** Effective session cookie name for the server's transport mode. */
+export function sessionCookieName(production: boolean): string {
+  return production ? HOST_SESSION_COOKIE : SESSION_COOKIE;
+}
 
 /**
  * Creates the session middleware.
@@ -22,7 +29,7 @@ export const SESSION_COOKIE = 'brindiwanko.sid';
  */
 export function createSessionMiddleware(config: Config, store: SqliteSessionStore, secret: string): RequestHandler {
   return session({
-    name: SESSION_COOKIE,
+    name: sessionCookieName(config.production),
     secret,
     store,
     resave: false,
@@ -34,6 +41,7 @@ export function createSessionMiddleware(config: Config, store: SqliteSessionStor
       httpOnly: true,
       sameSite: 'lax',
       secure: config.production,
+      path: '/',
       maxAge: config.sessionMaxAgeMs,
     },
   });

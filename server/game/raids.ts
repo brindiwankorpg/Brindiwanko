@@ -59,6 +59,13 @@ export class RaidService {
 
   constructor(private readonly world: World) {}
 
+  /** Stops pending loot-roll timers and clears state on world shutdown. */
+  close(): void {
+    for (const roll of this.rolls.values()) clearTimeout(roll.timer);
+    this.rolls.clear();
+    this.turns.clear();
+  }
+
   /** An instance was closed: its loot turn is no longer needed. */
   forgetInstance(instanceId: number): void {
     this.turns.delete(instanceId);
@@ -83,7 +90,7 @@ export class RaidService {
   bossDefeated(raid: RaidData, instance: Instance): void {
     if (instance.bossDefeated) return;
     instance.bossDefeated = true;
-    const players = this.world.playersOn(instance.mapId, instance.id).filter((p) => this.world.isLive(p));
+    const players = this.world.playersOn(instance.mapId, instance.id).filter((p) => this.world.isLive(p) && !p.invisible);
     const eligible = players.filter((p) => !this.lockedUntil(p.characterId, raid.id));
     const rewarded: PlayerSession[] = [];
     for (const p of players) {

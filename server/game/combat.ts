@@ -174,15 +174,15 @@ class MapCombat {
     m.cell = undefined;
   }
 
-  /** Tells whether a living monster stands on a cell. */
-  /** Living monster standing on a cell, if any. */
+  /** Living monster standing on a cell, if any (validates bounds to prevent row-aliasing). */
   monsterAt(x: number, y: number): Monster | undefined {
-    return this.occupancy.get(y * this.map.width + x);
+    if (!isValidPosition(this.map, x, y)) return undefined;
+    const m = this.occupancy.get(y * this.map.width + x);
+    return m && !m.dead && m.x === x && m.y === y ? m : undefined;
   }
 
   occupied(x: number, y: number): boolean {
-    const m = this.occupancy.get(y * this.map.width + x);
-    return !!m && !m.dead && m.x === x && m.y === y;
+    return this.monsterAt(x, y) !== undefined;
   }
 
   /** Removes a monster from the map. */
@@ -240,6 +240,14 @@ export class CombatSystem {
     return mc;
   }
 
+  /** Tells whether any living visible player occupies a cell in a zone. */
+  private playerAt(mc: MapCombat, x: number, y: number): boolean {
+    for (const p of this.world.zoneMembers(mc.mapId, mc.instance)) {
+      if (!p.combat.dead && !p.invisible && p.x === x && p.y === y) return true;
+    }
+    return false;
+  }
+
   /** Places a new monster of a spawn on a free cell (or retries later when none is free). */
   private spawnMonster(mc: MapCombat, def: EnemyData, spawn: number, announce: boolean, reuse?: Monster): void {
     const cells = mc.cells[spawn] ?? [];
@@ -247,7 +255,9 @@ export class CombatSystem {
     let cell = -1;
     for (let tries = 0; tries < 20 && cells.length > 0; tries++) {
       const c = cells[Math.floor(Math.random() * cells.length)]!;
-      if (!this.occupied(mc.mapId, c % w, Math.floor(c / w), mc.instance)) {
+      const cx = c % w;
+      const cy = Math.floor(c / w);
+      if (!this.occupied(mc.mapId, cx, cy, mc.instance) && !this.playerAt(mc, cx, cy)) {
         cell = c;
         break;
       }
@@ -382,7 +392,7 @@ export class CombatSystem {
    */
   private bossWaiting(mc: MapCombat, m: Monster, p: PlayerSession): boolean {
     const raid = this.raidOf(mc, m);
-    if (!raid || this.world.playersOn(mc.mapId, mc.instance).length >= raid.minPlayers) return false;
+    if (!raid || this.world.playersOn(mc.mapId, mc.instance).filter((o) => !o.invisible).length >= raid.minPlayers) return false;
     const now = Date.now();
     if (now >= (p.combat.bossWaitNoticeAt ?? 0)) {
       p.combat.bossWaitNoticeAt = now + 5000;
@@ -782,7 +792,7 @@ export class CombatSystem {
     }
     if (hostile) {
       const hitRate = COMBAT.hitRate + traitSum(a.traits, 'hit_rate');
-      const evasion = COMBAT.evasionRate + traitSum(b.traits, 'evasion') + Math.max(0, (b.params.agi - a.params.agi) / 1000);
+      const evasion = Math.min(0.75, Math.max(0, COMBAT.evasionRate + traitSum(b.traits, 'evasion') + Math.max(0, (b.params.agi - a.params.agi) / 1000)));
       if (Math.random() > hitRate || Math.random() < evasion) {
         return { target: this.actor(target), amount: 0, kind: 'miss', critical: false, hp: this.vitals(target).hp, maxHp };
       }
@@ -793,7 +803,7 @@ export class CombatSystem {
     if (damage.variance > 0) value *= 1 + ((Math.random() * 2 - 1) * damage.variance) / 100;
     let critical = false;
     if (hostile && (normalAttack || damage.critical)) {
-      const rate = COMBAT.criticalRate + traitSum(a.traits, 'critical') + Math.max(0, (a.params.luk - b.params.luk) / 1000);
+      const rate = Math.min(0.8, Math.max(0, COMBAT.criticalRate + traitSum(a.traits, 'critical') + Math.max(0, (a.params.luk - b.params.luk) / 1000)));
       critical = Math.random() < rate;
       if (critical) value *= COMBAT.criticalMultiplier;
     }
@@ -822,10 +832,13 @@ export class CombatSystem {
       if (p.hp <= 0) this.playerDies(p);
     } else {
       const m = target.m;
+      const hpBefore = m.hp;
       if (hpKind) m.hp = Math.max(0, Math.min(max.mhp, m.hp + sign * amount));
       else m.mp = Math.max(0, Math.min(max.mmp, m.mp + sign * amount));
+      const dealt = hpKind && sign < 0 ? Math.max(0, hpBefore - m.hp) : 0;
       if (sign < 0 && source?.kind === 'player') {
-        m.damage.set(source.p.characterId, (m.damage.get(source.p.characterId) ?? 0) + amount);
+        // Credit only actual HP damage dealt (never overkill, MP drain, or 0-damage hits).
+        if (dealt > 0) m.damage.set(source.p.characterId, (m.damage.get(source.p.characterId) ?? 0) + dealt);
         // Any monster hit turns on its attacker (passive ones included), unless it is walking back to its spawn.
         if (m.mode !== 'flee' && m.mode !== 'return') {
           m.mode = 'chase';
@@ -957,13 +970,21 @@ export class CombatSystem {
     return true;
   }
 
-  /** States of a combatant changed (parameters, HUD icons, highest priority first). */
+  /** States of a combatant changed (parameters, clamped vitals, HUD icons, highest priority first). */
   private statesChanged(c: Combatant): void {
     if (c.kind !== 'player') return;
     this.invalidate(c.p);
+    const { params } = this.stats(c.p);
+    const maxHp = params.mhp;
+    const maxMp = params.mmp;
+    if (!c.p.combat.dead) {
+      c.p.hp = Math.min(c.p.hp, maxHp);
+      c.p.mp = Math.min(c.p.mp, maxMp);
+    }
     const states = [...c.p.combat.states.keys()].map((id) => this.ctx.gameData.get('state', id));
     const icons = states.sort((a, b) => (b?.priority ?? 0) - (a?.priority ?? 0)).map((s) => s?.icon ?? 0);
-    c.p.socket.emit('playerUpdate', { states: icons });
+    c.p.socket.emit('playerUpdate', { maxHp, maxMp, hp: c.p.hp, mp: c.p.mp, states: icons });
+    if (this.world.isLive(c.p)) this.world.sheet.push(c.p);
   }
 
   // --- Actions --------------------------------------------------------------------
@@ -1102,13 +1123,24 @@ export class CombatSystem {
       const center = target ? this.position(target) : cell;
       const list: Combatant[] = [];
       const seenCells = new Set<number>();
-      for (let y = center.y - area; y <= center.y + area; y++) {
-        for (let x = center.x - area; x <= center.x + area; x++) {
-          const cell = wrapCell(mc.map, x, y);
-          const key = cell.y * mc.map.width + cell.x;
-          if (seenCells.has(key)) continue;
-          seenCells.add(key);
-          list.push(...this.targetsAt(mc, user, cell.x, cell.y));
+      // Expand AOE along passable/clear steps from center so area skills respect walls, cliffs, and map bounds.
+      if (isValidPosition(mc.map, center.x, center.y)) {
+        const startKey = center.y * mc.map.width + center.x;
+        seenCells.add(startKey);
+        list.push(...this.targetsAt(mc, user, center.x, center.y));
+        const queue: { x: number; y: number; dist: number }[] = [{ x: center.x, y: center.y, dist: 0 }];
+        for (let head = 0; head < queue.length; head++) {
+          const cur = queue[head]!;
+          if (cur.dist >= area) continue;
+          for (const d of DIRS) {
+            const next = this.lineStep(mc, cur.x, cur.y, d);
+            if (!next || !isValidPosition(mc.map, next.x, next.y)) continue;
+            const key = next.y * mc.map.width + next.x;
+            if (seenCells.has(key)) continue;
+            seenCells.add(key);
+            list.push(...this.targetsAt(mc, user, next.x, next.y));
+            queue.push({ x: next.x, y: next.y, dist: cur.dist + 1 });
+          }
         }
       }
       return { list, cells: [center], hostile: true };
@@ -1139,10 +1171,16 @@ export class CombatSystem {
     const pos = this.position(user);
     this.announce(mc, { actor: this.actor(user), direction: pos.direction, skillId: skill.id, range: skill.range, targets: cells, animation: this.animation(skill.animationId) }, targets);
     if (skill.message.trim()) this.skillMessage(mc, user, skill.message);
+    const hostile = skill.scope === 'enemy' || skill.scope === 'enemies_area' || skill.damage.type === 'hp_damage' || skill.damage.type === 'mp_damage';
     const views: DamageView[] = [];
     for (let repeat = 0; repeat < Math.max(1, skill.repeats); repeat++) {
       for (const target of targets) {
         if (!this.alive(target)) continue;
+        // Arrival/editor protection also blocks pure-status hostile skills (damage.type === 'none').
+        if (hostile && target.kind === 'player' && (user.kind === 'monster' || user.p !== target.p) && this.protectedOnArrival(target.p)) {
+          views.push({ target: this.actor(target), amount: 0, kind: 'miss', critical: false, hp: this.vitals(target).hp, maxHp: this.statsOf(target).params.mhp });
+          continue;
+        }
         // Below 100 %, the skill may simply fail on a target.
         if (Math.random() * 100 >= skill.successRate) {
           views.push({ target: this.actor(target), amount: 0, kind: 'miss', critical: false, hp: this.vitals(target).hp, maxHp: this.statsOf(target).params.mhp });
@@ -1158,6 +1196,7 @@ export class CombatSystem {
 
   /** The message of a skill, in the chat of the players near its user (`%1` is the user's name, otherwise put first). */
   private skillMessage(mc: MapCombat, user: Combatant, message: string): void {
+    if (user.kind === 'player' && user.p.invisible) return;
     const name = user.kind === 'player' ? user.p.name : user.m.def.name;
     const text = message.includes('%1') ? message.replaceAll('%1', name) : `${name} ${message}`;
     const pos = this.position(user);
@@ -1196,8 +1235,8 @@ export class CombatSystem {
       const team = this.world.party.membersInZone(p, true).filter((g) => !counted.has(g.characterId));
       for (const g of team) counted.add(g.characterId);
       const damage = team.reduce((sum, g) => sum + (m.damage.get(g.characterId) ?? 0), 0);
-      const members = this.world.party.partyOf(characterId) ? team.filter((g) => !g.combat.dead) : team;
-      groups.push({ members, damage });
+      const members = team.filter((g) => !g.combat.dead);
+      if (damage > 0 && members.length > 0) groups.push({ members, damage });
     }
     const total = groups.reduce((sum, g) => sum + g.damage, 0);
     const top = groups.reduce<(typeof groups)[number] | undefined>((best, g) => (!best || g.damage > best.damage ? g : best), undefined);
@@ -1280,6 +1319,7 @@ export class CombatSystem {
     p.combat.stateSteps.clear();
     this.world.trade.cancel(p);
     this.world.sheet.closeWindows(p);
+    this.world.runner.abortPrompts(p.characterId);
     this.statesChanged({ kind: 'player', p });
     p.socket.emit('playerDied', { seconds: COMBAT.respawnSeconds });
     p.combat.respawnAt = Date.now() + COMBAT.respawnSeconds * 1000;
@@ -1342,7 +1382,7 @@ export class CombatSystem {
       if (m.mode === 'flee' && !this.nearRegion(mc, region, x, y, REGION_CHASE_MARGIN)) return false;
     }
     if (mc.occupied(x, y)) return false;
-    for (const p of this.world.zoneMembers(mc.mapId, mc.instance)) if (p.x === x && p.y === y) return false;
+    for (const p of this.world.zoneMembers(mc.mapId, mc.instance)) if (!p.invisible && p.x === x && p.y === y) return false;
     return true;
   }
 
@@ -1411,10 +1451,6 @@ export class CombatSystem {
     const moveMs = stepMs(m.def.moveSpeed);
     const canMoveNow = now >= m.nextMoveAt && !this.restricted(m.states, 'move');
     const canAct = now >= m.nextActionAt && !this.restricted(m.states, 'act');
-    const zoneRegion = mc.hasRegionZone(m) ? mc.spawnRegion(m) : 0;
-    const tooFar =
-      distance(mc.map, m.x, m.y, m.homeX, m.homeY) > COMBAT.leash ||
-      (zoneRegion > 0 && !this.nearRegion(mc, zoneRegion, m.x, m.y, REGION_CHASE_MARGIN));
     if (m.mode === 'idle') {
       if (m.def.ai !== 'passive') {
         const seen = this.spot(mc, m);
@@ -1461,8 +1497,8 @@ export class CombatSystem {
       if (canMoveNow) {
         const before = m.x * 1000 + m.y;
         this.stepTowards(mc, m, m.homeX, m.homeY);
-        // Stuck on the way home: teleport there (once no other monster stands on it).
-        if (m.x * 1000 + m.y === before && Math.random() < 0.1 && !mc.occupied(m.homeX, m.homeY)) {
+        // Stuck on the way home: teleport there (once neither a monster nor a player stands on it).
+        if (m.x * 1000 + m.y === before && Math.random() < 0.1 && !mc.occupied(m.homeX, m.homeY) && !this.playerAt(mc, m.homeX, m.homeY)) {
           mc.place(m, m.homeX, m.homeY);
           mc.moves.set(m.id, [m.id, m.x, m.y, m.direction]);
         }
@@ -1470,6 +1506,10 @@ export class CombatSystem {
       }
       return;
     }
+    const zoneRegion = mc.hasRegionZone(m) ? mc.spawnRegion(m) : 0;
+    const tooFar =
+      distance(mc.map, m.x, m.y, m.homeX, m.homeY) > COMBAT.leash ||
+      (zoneRegion > 0 && !this.nearRegion(mc, zoneRegion, m.x, m.y, REGION_CHASE_MARGIN));
     const target = this.target(mc, m);
     // An enemy called for a player ("Battle", "Try in game") waits next to them while the editor covers the game:
     // giving up would send it home, where it leaves at once, before the administrator could fight it.
@@ -1496,30 +1536,37 @@ export class CombatSystem {
     // Chase and attack.
     const inLine = target.x === m.x || target.y === m.y;
     const gap = Math.abs(deltaX(mc.map, m.x, target.x)) + Math.abs(deltaY(mc.map, m.y, target.y));
-    // Nothing to attack through a wall: the monster walks around it instead.
-    if (canAct && inLine && gap >= 1 && this.lineClear(mc, m.x, m.y, towards(mc.map, m.x, m.y, target.x, target.y), gap)) {
-      // The normal attack, or one of the enemy's skills whose condition holds, whose MP it has and whose
-      // reach covers the gap.
-      const skills = m.def.actions.flatMap((a) => {
+    if (canAct) {
+      const readySkills = m.def.actions.flatMap((a) => {
         const skill = this.actionReady(m, a, target, stats.params.mhp) ? this.ctx.gameData.get('skill', a.skillId) : undefined;
         return skill && m.mp >= skill.mpCost && (skill.damage.type !== 'none' || skill.effects.length > 0) ? [{ skill, weight: a.weight, range: Math.max(1, skill.range) }] : [];
       });
-      const options = [{ skill: null as SkillData | null, weight: 5, range: 1 }, ...skills].filter((o) => gap <= o.range);
+      // Non-hostile self/ally heals and buffs work regardless of alignment or line of sight.
+      const support = readySkills.filter((o) => o.skill.scope === 'self' || o.skill.scope === 'allies_area');
+      const canStrike = inLine && gap >= 1 && this.lineClear(mc, m.x, m.y, towards(mc.map, m.x, m.y, target.x, target.y), gap);
+      const hostile = canStrike
+        ? [{ skill: null as SkillData | null, weight: 5, range: 1 }, ...readySkills.filter((o) => o.skill.scope !== 'self' && o.skill.scope !== 'allies_area')].filter((o) => gap <= o.range)
+        : [];
+      const options = [...hostile, ...support];
       if (options.length) {
         let roll = Math.random() * options.reduce((s, o) => s + o.weight, 0);
         const choice = options.find((o) => (roll -= o.weight) < 0) ?? options[0]!;
-        m.direction = towards(mc.map, m.x, m.y, target.x, target.y);
-        mc.moves.set(m.id, [m.id, m.x, m.y, m.direction]);
+        if (gap >= 1) {
+          m.direction = towards(mc.map, m.x, m.y, target.x, target.y);
+          mc.moves.set(m.id, [m.id, m.x, m.y, m.direction]);
+        }
         this.monsterAct(mc, m, choice.skill);
         m.nextActionAt = now + Math.max(800, 2000 - stats.params.agi * 10) / (m.enraged ? 2 : 1);
         m.nextMoveAt = Math.max(m.nextMoveAt, now + 300);
         return;
       }
     }
-    if (canMoveNow && gap > 1) {
-      this.stepTowards(mc, m, target.x, target.y);
+    if (canMoveNow && gap === 0) {
+      // Unstack if spawned or teleported onto the player's cell.
+      const free = DIRS.find((dir) => this.monsterCanStep(mc, m, dir));
+      if (free) this.stepMonster(mc, m, free);
       m.nextMoveAt = now + moveMs;
-    } else if (canMoveNow && !inLine) {
+    } else if (canMoveNow && (gap > 1 || !inLine)) {
       this.stepTowards(mc, m, target.x, target.y);
       m.nextMoveAt = now + moveMs;
     }
@@ -1565,8 +1612,7 @@ export class CombatSystem {
     const second = now - this.lastSecond >= 1000;
     if (second) this.lastSecond = now;
     for (const [key, mc] of this.maps) {
-      const players = this.world.playersOn(mc.mapId, mc.instance);
-      if (players.length === 0) {
+      if (this.world.zoneMembers(mc.mapId, mc.instance).size === 0) {
         mc.emptySince ||= now;
         if (now - mc.emptySince > IDLE_MAP_MS) this.maps.delete(key);
         continue;
@@ -1616,6 +1662,8 @@ export class CombatSystem {
     const views: DamageView[] = [];
     const expired: number[] = [];
     for (const [id, until] of [...states]) {
+      if (!this.alive(c)) break;
+      if (!states.has(id)) continue;
       const state = this.ctx.gameData.get('state', id);
       if (!state || now >= until) {
         states.delete(id);
@@ -1623,14 +1671,17 @@ export class CombatSystem {
         continue;
       }
       const params = this.statsOf(c).params;
+      const arrivedProtected = c.kind === 'player' && this.protectedOnArrival(c.p);
       for (const [rate, hp] of [[state.hpPerSecond, true], [state.mpPerSecond, false]] as const) {
         if (!rate) continue;
+        if (rate < 0 && arrivedProtected) continue;
         const amount = Math.max(1, Math.floor(((hp ? params.mhp : params.mmp) * Math.abs(rate)) / 100));
         const kind = rate < 0 ? (hp ? 'hp_damage' : 'mp_damage') : hp ? 'hp_recover' : 'mp_recover';
         this.applyVitals(c, kind, amount, null);
         if (hp) views.push({ target: this.actor(c), amount, kind, critical: false, hp: this.vitals(c).hp, maxHp: params.mhp });
         if (!this.alive(c)) break;
       }
+      if (!this.alive(c)) break;
     }
     this.statesEnded(c, expired);
     this.broadcastDamage(c.kind === 'player' ? c.p : c.map, views);

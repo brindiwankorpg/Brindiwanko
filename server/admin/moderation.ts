@@ -15,6 +15,8 @@ import { PERMANENT, sqlDate, type AccountSummary } from '../db/admin.js';
 
 /** Longest ban a moderator may give, in minutes (a week). */
 export const MODERATOR_MAX_BAN_MINUTES = 7 * 24 * 60;
+/** Longest mute a moderator may give, in minutes (a week). */
+export const MODERATOR_MAX_MUTE_MINUTES = 7 * 24 * 60;
 /** Longest timed ban, in minutes (about ten years). */
 export const MAX_BAN_MINUTES = 5_256_000;
 /** Longest mute, in minutes (a year). */
@@ -70,7 +72,7 @@ export class Moderation {
     // The ban also ends the HTTP sessions and the editor locks of the account right away.
     this.ctx.sessionStore.destroyAccountSessions(id);
     this.ctx.editLocks.releaseAll(id);
-    this.log(actor, 'ban', id, { until, reason: why });
+    this.log(actor, 'ban', id, { until, reason: why, minutes: permanent ? 'permanent' : minutes });
     return { ok: true, until };
   }
 
@@ -78,9 +80,24 @@ export class Moderation {
   unban(actor: Moderator, id: number): SanctionResult {
     const target = this.target(actor, id);
     if ('ok' in target) return target;
-    // A moderator may only lift what a moderator could have given (not a permanent or longer ban).
-    if (!hasRole(actor.role, 'admin') && target.bannedUntil !== null && target.bannedUntil > sqlDate(Date.now() + MODERATOR_MAX_BAN_MINUTES * 60_000)) {
-      return refuse(403, 'error.admin.ban_too_long');
+    // A moderator may only lift what a moderator could have given (not a permanent or longer ban,
+    // checked against both remaining duration and the original ban duration stored in admin_log).
+    if (!hasRole(actor.role, 'admin')) {
+      if (target.bannedUntil !== null && target.bannedUntil > sqlDate(Date.now() + MODERATOR_MAX_BAN_MINUTES * 60_000)) {
+        return refuse(403, 'error.admin.ban_too_long');
+      }
+      const lastBan = this.ctx.db
+        .prepare<[string], string>("SELECT details FROM admin_log WHERE action = 'ban' AND target = ? ORDER BY id DESC LIMIT 1")
+        .pluck()
+        .get(`account:${id}`);
+      if (lastBan) {
+        try {
+          const parsed = JSON.parse(lastBan) as { minutes?: unknown };
+          if (parsed.minutes === 'permanent' || (typeof parsed.minutes === 'number' && parsed.minutes > MODERATOR_MAX_BAN_MINUTES)) {
+            return refuse(403, 'error.admin.ban_too_long');
+          }
+        } catch {}
+      }
     }
     this.ctx.admin.setBan(id, null, null);
     this.log(actor, 'unban', id);
@@ -92,6 +109,7 @@ export class Moderation {
     const target = this.target(actor, id);
     if ('ok' in target) return target;
     if (!(Number.isInteger(minutes) && minutes >= 1 && minutes <= MAX_MUTE_MINUTES)) return refuse(400, 'error.admin.invalid');
+    if (!hasRole(actor.role, 'admin') && minutes > MODERATOR_MAX_MUTE_MINUTES) return refuse(403, 'error.admin.mute_too_long');
     const until = sqlDate(Date.now() + minutes * 60_000);
     const why = reason.trim().slice(0, MAX_REASON_LENGTH);
     this.ctx.admin.setMute(id, until, why || null);

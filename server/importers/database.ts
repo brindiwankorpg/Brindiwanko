@@ -76,11 +76,20 @@ export function planDatabase(ctx: ServerContext, read: (name: string) => unknown
   for (const [type, file] of FILES) {
     const raw = read(file);
     if (!Array.isArray(raw)) continue;
-    const list = raw.filter((r): r is Raw => !!r && typeof r === 'object' && str((r as Raw).name) !== '');
-    lists[type] = list;
+    const seen = new Set<number>();
+    const list: Raw[] = [];
     ids[type] = new Map();
     let next = ctx.gameData.nextId(type);
-    for (const r of list) ids[type]!.set(num(r.id), next++);
+    for (const r of raw) {
+      if (!r || typeof r !== 'object' || str((r as Raw).name) === '') continue;
+      if (list.length >= 2000 || next > 9999) break;
+      const oldId = num((r as Raw).id);
+      if (seen.has(oldId)) continue;
+      seen.add(oldId);
+      list.push(r as Raw);
+      ids[type]!.set(oldId, next++);
+    }
+    lists[type] = list;
   }
   return { lists, ids, remap: (type, id) => (ids[type] ? (ids[type]!.get(id) ?? 0) : undefined) };
 }

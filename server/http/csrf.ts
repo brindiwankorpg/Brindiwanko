@@ -29,7 +29,9 @@ const FALLBACK_SECRET = randomBytes(32).toString('base64url');
 const TOKEN = /^[A-Za-z0-9_-]{32}$/;
 /** Shape of a signed anonymous token (`<32-char nonce>.<43-char HMAC-SHA256>`). */
 const SIGNED_TOKEN = /^([A-Za-z0-9_-]{32})\.([A-Za-z0-9_-]{43})$/;
-const newToken = (): string => randomBytes(24).toString('base64url');
+/** Generates a fresh session CSRF token (24 random bytes in base64url). */
+export const newCsrfToken = (): string => randomBytes(24).toString('base64url');
+const newToken = newCsrfToken;
 
 /** Tells whether the request belongs to a logged-in session. */
 const loggedIn = (req: Request): boolean => req.session?.accountId !== undefined;

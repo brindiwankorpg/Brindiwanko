@@ -85,20 +85,28 @@ export const MAX_PENDING = 1000;
 let saturationReported = false;
 
 const PRELUDE = `
+const __isFinite = Number.isFinite;
+const __trunc = Math.trunc;
+const __Number = Number;
+const __String = String;
 const __ops = [];
-const __push = (o) => { if (__ops.length < ${MAX_OPS}) __ops.push(o); };
-const __int = (n) => (Number.isFinite(Number(n)) ? Math.trunc(Number(n)) : 0);
+let __opCount = 0;
+const __push = (o) => { if (__opCount < ${MAX_OPS}) __ops[__opCount++] = o; };
+const __int = (n) => (__isFinite(__Number(n)) ? __trunc(__Number(n)) : 0);
 const v = (id) => __state.variables[__int(id)] ?? 0;
-const setV = (id, value) => { __state.variables[__int(id)] = __int(value); __push({ op: 'variable', id: __int(id), value: __int(value) }); };
+const setV = (id, value) => { const k = __int(id), val = __int(value); __state.variables[k] = val; __push(['variable', k, val]); };
 const s = (id) => __state.switches[__int(id)] === true;
-const setS = (id, on) => { __state.switches[__int(id)] = !!on; __push({ op: 'switch', id: __int(id), value: !!on }); };
-const self = (letter) => __state.selfSwitches[String(letter)] === true;
-const setSelf = (letter, on) => { __state.selfSwitches[String(letter)] = !!on; __push({ op: 'self', letter: String(letter), value: !!on }); };
+const setS = (id, on) => { const k = __int(id), val = !!on; __state.switches[k] = val; __push(['switch', k, val]); };
+const self = (letter) => __state.selfSwitches[__String(letter)] === true;
+const setSelf = (letter, on) => { const k = __String(letter), val = !!on; __state.selfSwitches[k] = val; __push(['self', k, val]); };
 const gold = () => __state.gold;
 const level = () => __state.level;
 const item = (id) => __state.items[__int(id)] ?? 0;
 const player = __state.player;
-const notify = (text) => __push({ op: 'notify', text: String(text).slice(0, ${MAX_NOTIFY}) });
+const notify = (text) => __push(['notify', __String(text).slice(0, ${MAX_NOTIFY})]);
+globalThis.v = v; globalThis.setV = setV; globalThis.s = s; globalThis.setS = setS;
+globalThis.self = self; globalThis.setSelf = setSelf; globalThis.gold = gold;
+globalThis.level = level; globalThis.item = item; globalThis.player = player; globalThis.notify = notify;
 `;
 
 /**
@@ -115,6 +123,8 @@ const OFF_HEAP_GLOBALS = [
 const SANDBOX_SOURCE = `
 'use strict';
 const vm = require('node:vm');
+// A rejected promise inside a script must never terminate the sandbox worker and drop queued runs.
+process.on('unhandledRejection', () => {});
 // The sandbox lives as long as the server: it ends with its channel.
 process.on('disconnect', () => process.exit(0));
 process.on('message', (message) => {
@@ -122,7 +132,12 @@ process.on('message', (message) => {
   try {
     const context = vm.createContext(Object.create(null), { codeGeneration: { strings: false, wasm: false }, microtaskMode: 'afterEvaluate' });
     vm.runInContext(${JSON.stringify(`for (const name of ${JSON.stringify(OFF_HEAP_GLOBALS)}) delete globalThis[name];`)}, context);
-    const result = new vm.Script(String(message.source)).runInContext(context, { timeout: ${TIMEOUT_MS} });
+    const collect = new vm.Script(String(message.setup)).runInContext(context, { timeout: ${TIMEOUT_MS} });
+    let value;
+    try {
+      value = new vm.Script(String(message.user)).runInContext(context, { timeout: ${TIMEOUT_MS} });
+    } catch {}
+    const result = typeof collect === 'function' ? collect(value) : null;
     if (typeof result === 'string' && result.length <= ${MAX_OUTPUT_BYTES}) out = result;
   } catch {}
   process.send({ id: message.id, out });
@@ -184,7 +199,8 @@ interface Sandbox {
 
 /** A run waiting for its answer. */
 interface Run {
-  source: string;
+  setup: string;
+  user: string;
   resolve: (out: string | null) => void;
   /** Already sent again after the sandbox died because of another script. */
   retried: boolean;
@@ -210,7 +226,7 @@ function stop(s: Sandbox, failed = true): void {
   if (s.process.exitCode === null && s.process.signalCode === null) s.process.kill('SIGKILL');
   pending.forEach((run, index) => {
     if (!failed || index === 0 || run.retried) run.resolve(null);
-    else void execute(run.source, true).then(run.resolve);
+    else void execute(run.setup, run.user, true).then(run.resolve);
   });
 }
 
@@ -258,7 +274,7 @@ function sandbox(): Sandbox {
 }
 
 /** Runs a source in a sandbox and resolves with its JSON answer, or `null` (also when too many runs wait already). */
-function execute(source: string, retried = false): Promise<string | null> {
+function execute(setup: string, user: string, retried = false): Promise<string | null> {
   if (pendingRuns() >= MAX_PENDING) {
     if (!saturationReported) {
       saturationReported = true;
@@ -270,10 +286,10 @@ function execute(source: string, retried = false): Promise<string | null> {
   const s = sandbox();
   const id = nextId++;
   return new Promise((resolve) => {
-    s.pending.set(id, { source, resolve, retried });
+    s.pending.set(id, { setup, user, resolve, retried });
     if (!s.watchdog) arm(s);
     try {
-      s.process.send({ id, source }, (err) => {
+      s.process.send({ id, setup, user }, (err) => {
         if (err) stop(s);
       });
     } catch {
@@ -289,24 +305,33 @@ export function stopSandbox(): void {
 
 async function run(code: string, state: ScriptState, expression: boolean): Promise<{ ops: ScriptOp[]; value: unknown }> {
   if (code.length > MAX_CODE || !mayRun()) return { ops: [], value: undefined };
-  // The state enters the context as a JSON string parsed inside it: no host object is reachable.
-  const body = expression ? `return (${code}\n);` : `${code}\n;return undefined;`;
-  // The code must be valid on its own (compiled, never run, here): text such as `})(); } catch (e) {}` could
-  // otherwise close the wrapper below and run outside its try block.
+  // User code runs in its own separate vm.Script, so it can never break out of a wrapper to reach internal state.
+  const user = expression ? `(${code}\n)` : `(() => {\n${code}\n})()`;
   try {
-    new Script(`(() => { ${body} })`);
+    new Script(user);
   } catch {
     return { ops: [], value: undefined };
   }
-  const source = `(() => {
+  // The state enters the context as a JSON string parsed inside it: no host object is reachable.
+  const setup = `(() => {
 const __stringify = JSON.stringify;
 const __state = JSON.parse(${JSON.stringify(JSON.stringify(state))});
 ${PRELUDE}
-let __value;
-try { __value = ((__ops, __state, __push, __stringify, __int) => { ${body} })(); } catch (e) { __value = undefined; }
-return __stringify({ ops: __ops, value: typeof __value === 'number' || typeof __value === 'boolean' ? __value : null });
+return (__value) => {
+  let opsJson = '';
+  for (let i = 0; i < __opCount; i++) {
+    const o = __ops[i];
+    if (i > 0) opsJson += ',';
+    if (o[0] === 'variable') opsJson += '{"op":"variable","id":' + o[1] + ',"value":' + o[2] + '}';
+    else if (o[0] === 'switch') opsJson += '{"op":"switch","id":' + o[1] + ',"value":' + (o[2] ? 'true' : 'false') + '}';
+    else if (o[0] === 'self') opsJson += '{"op":"self","letter":' + __stringify(o[1]) + ',"value":' + (o[2] ? 'true' : 'false') + '}';
+    else if (o[0] === 'notify') opsJson += '{"op":"notify","text":' + __stringify(o[1]) + '}';
+  }
+  const vJson = typeof __value === 'number' && __isFinite(__value) ? __String(__value) : typeof __value === 'boolean' ? (__value ? 'true' : 'false') : 'null';
+  return '{"ops":[' + opsJson + '],"value":' + vJson + '}';
+};
 })()`;
-  const out = await execute(source);
+  const out = await execute(setup, user);
   if (out === null || out.length > MAX_OUTPUT_BYTES) return { ops: [], value: undefined };
   try {
     // Syntax errors, timeouts and malformed answers come back as `null`: the script does nothing.

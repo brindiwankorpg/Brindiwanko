@@ -106,8 +106,8 @@ export class CharacterService {
           direction: start.direction,
         },
         this.maxPerAccount,
+        (id) => this.giveStarterKit(id, cls),
       );
-      this.giveStarterKit(character.id, cls);
       return { ok: true, character };
     } catch (err) {
       if (err instanceof CharacterCreationError) return { ok: false, errorKey: err.key };
@@ -123,11 +123,16 @@ export class CharacterService {
     if (!this.starter) return;
     const { inventory, progression } = this.starter;
     const bagSize = this.settings.get('bagSize', DEFAULT_SETTINGS.bagSize);
-    for (const entry of cls.startItems ?? []) {
-      if (inventory.change(characterId, entry.kind, entry.id, entry.count) <= 0 || !entry.equip || entry.kind === 'item') continue;
-      const slot = entry.kind === 'weapon' ? 'weapon' : this.data.get('armor', entry.id)?.slot;
-      if (!slot || progression.equipment(characterId).has(slot)) continue;
-      progression.equip(characterId, slot, { kind: entry.kind, id: entry.id }, { bagSize, maxOf: (kind, id) => inventory.maxOf(kind, id) });
+    try {
+      for (const entry of cls.startItems ?? []) {
+        if (inventory.change(characterId, entry.kind, entry.id, entry.count) <= 0 || !entry.equip || entry.kind === 'item') continue;
+        const slot = entry.kind === 'weapon' ? 'weapon' : this.data.get('armor', entry.id)?.slot;
+        if (!slot || progression.equipment(characterId).has(slot)) continue;
+        progression.equip(characterId, slot, { kind: entry.kind, id: entry.id }, { bagSize, maxOf: (kind, id) => inventory.maxOf(kind, id) });
+      }
+    } finally {
+      // Do not pin an offline newly-created character in the in-memory equipment cache (and drop partial cache on rollback).
+      progression.forgetEquipment([characterId]);
     }
   }
 

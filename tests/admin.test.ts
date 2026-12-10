@@ -189,7 +189,11 @@ test('a promotion applies at once in game, a demotion too (and frees the editor)
   const roles: string[] = [];
   p.socket.on('roleChanged', ({ role }) => roles.push(role));
 
-  assert.equal((await boss.api('POST', `/accounts/${member.id}/role`, { role: 'admin' })).status, 200);
+  // Promoting to administrator requires the server owner and password confirmation.
+  const srvOwner = await owner();
+  assert.equal((await boss.api('POST', `/accounts/${member.id}/role`, { role: 'admin', password: 'secret password' })).status, 403);
+  assert.equal((await srvOwner.api('POST', `/accounts/${member.id}/role`, { role: 'admin', password: 'wrong password' })).status, 403);
+  assert.equal((await srvOwner.api('POST', `/accounts/${member.id}/role`, { role: 'admin', password: 'secret password' })).status, 200);
   await until(() => roles.includes('admin'));
   assert.equal(p.session.socket.data.role, 'admin');
   // The editor answers right away, without logging in again.
@@ -197,9 +201,9 @@ test('a promotion applies at once in game, a demotion too (and frees the editor)
   assert.equal((await member.client.request('/api/editor/bootstrap', { headers: { 'x-csrf-token': csrf } })).status, 200);
   server.ctx.editLocks.acquire(1, member.id, 'Member');
 
-  // An administrator is demoted by the server owner only.
-  assert.equal((await boss.api('POST', `/accounts/${member.id}/role`, { role: 'player' })).status, 403);
-  assert.equal((await (await owner()).api('POST', `/accounts/${member.id}/role`, { role: 'player' })).status, 200);
+  // An administrator is demoted by the server owner only (with password confirmation).
+  assert.equal((await boss.api('POST', `/accounts/${member.id}/role`, { role: 'player', password: 'secret password' })).status, 403);
+  assert.equal((await srvOwner.api('POST', `/accounts/${member.id}/role`, { role: 'player', password: 'secret password' })).status, 200);
   await until(() => roles.at(-1) === 'player');
   assert.equal(p.session.socket.data.role, 'player');
   assert.equal(server.ctx.editLocks.holder(1), undefined, 'the edit lock is released');
@@ -278,9 +282,9 @@ test('game tools, sales log and backups (administrators)', async () => {
   const sales = await mod.api<{ lines: unknown[] }>('GET', `/logs/sales?account=${user.id}`);
   assert.equal(sales.body.lines.length, 1);
 
-  // Backup: a SQLite file; restore refuses anything else.
-  assert.equal((await mod.api('GET', '/backup')).status, 403);
-  const backup = await boss2.api<ArrayBuffer>('GET', '/backup');
+  // Backup: a SQLite file downloaded via CSRF-protected POST; restore refuses anything else.
+  assert.equal((await mod.api('POST', '/backup')).status, 403);
+  const backup = await boss2.api<ArrayBuffer>('POST', '/backup');
   assert.equal(backup.status, 200);
   assert.equal(Buffer.from(backup.body).subarray(0, 15).toString('latin1'), 'SQLite format 3');
   const csrf = await boss2.client.csrf('/characters');
@@ -308,7 +312,7 @@ test('a downloaded backup holds no session and no server secret', async () => {
   const secret = server.ctx.settings.secret('device');
   // The session id of the administrator downloading the backup (cookie "s:<id>.<signature>").
   const sid = /^s:([^.]+)\./.exec(decodeURIComponent(keeper.client.cookies.get('brindiwanko.sid')!))![1]!;
-  const backup = await keeper.api<ArrayBuffer>('GET', '/backup');
+  const backup = await keeper.api<ArrayBuffer>('POST', '/backup');
   assert.equal(backup.status, 200);
   const bytes = Buffer.from(backup.body);
   assert.equal(bytes.includes(secret), false, 'no server secret in the file');

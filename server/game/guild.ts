@@ -205,8 +205,9 @@ export class GuildService {
     for (const m of online) m.socket.emit('guild', loaded ? this.viewFor(loaded, m) : null);
   }
 
-  /** Tells the players of a map about a changed tag. */
+  /** Tells the players of a map about a changed tag (invisible staff stay hidden). */
   private tagChanged(p: PlayerSession): void {
+    if (p.invisible) return;
     this.world.room(p.mapId, p.instance)?.emit('playerGuild', { id: p.characterId, tag: this.tagOf(p) });
   }
 
@@ -247,11 +248,12 @@ export class GuildService {
     this.notify(p, 'notify.guild_invited', { name: target.name });
   }
 
-  /** Answers an invitation. */
-  respond(p: PlayerSession, accept: boolean): void {
+  /** Answers an invitation (`fromId`, when given, ensures a newer invitation is not answered by mistake). */
+  respond(p: PlayerSession, accept: boolean, fromId?: number): void {
     const invite = this.invites.get(p.characterId);
+    if (!invite || (fromId !== undefined && invite.from !== fromId)) return;
     this.invites.delete(p.characterId);
-    if (!invite || Date.now() - invite.at > INVITE_MS || p.guild) return;
+    if (Date.now() - invite.at > INVITE_MS || p.guild) return;
     const from = this.world.player(invite.from);
     if (!accept) {
       this.throttle.declined(invite.from, p.characterId);
@@ -281,16 +283,21 @@ export class GuildService {
   leave(p: PlayerSession): void {
     if (!p.guild) return;
     const guildId = p.guild.id;
-    const members = this.repo.members(guildId);
-    if (p.guild.rank === 0 && members.length > 1) return this.notify(p, 'error.guild.leader_leave');
-    if (members.length <= 1) {
-      // Disbanding deletes the bank with the guild: the member takes their things back first.
-      if ((this.repo.get(guildId)?.gold ?? 0) > 0 || this.repo.bankItems(guildId).length > 0) return this.notify(p, 'error.guild.bank_not_empty');
-      this.repo.disband(guildId);
-    } else {
-      this.repo.removeMember(p.characterId);
-      this.repo.log(guildId, p.characterId, 'left');
-    }
+    const outcome = this.world.ctx.db.transaction((): 'ok' | 'leader_leave' | 'bank_not_empty' => {
+      const members = this.repo.members(guildId);
+      if (p.guild!.rank === 0 && members.length > 1) return 'leader_leave';
+      if (members.length <= 1) {
+        // Disbanding deletes the bank with the guild: the member takes their things back first.
+        if ((this.repo.get(guildId)?.gold ?? 0) > 0 || this.repo.bankItems(guildId).length > 0) return 'bank_not_empty';
+        this.repo.disband(guildId);
+      } else {
+        this.repo.removeMember(p.characterId);
+        this.repo.log(guildId, p.characterId, 'left');
+      }
+      return 'ok';
+    }).immediate();
+    if (outcome === 'leader_leave') return this.notify(p, 'error.guild.leader_leave');
+    if (outcome === 'bank_not_empty') return this.notify(p, 'error.guild.bank_not_empty');
     this.setGuild(p, null);
     this.push(p);
     this.tagChanged(p);
@@ -315,15 +322,24 @@ export class GuildService {
     if (membership.rank === 0) {
       this.repo.setRank(heir.characterId, 0);
       this.repo.log(guildId, null, 'new_leader', { name: heir.name });
-      const online = this.world.player(heir.characterId);
-      if (online?.guild) online.guild.rank = 0;
+      // Defer RAM rank mutation until after the caller's transaction commits (`notifyGuildUpdated`).
+      if (notify) {
+        const online = this.world.player(heir.characterId);
+        if (online?.guild) online.guild.rank = 0;
+      }
     }
     if (notify) this.pushAll(guildId);
     return guildId;
   }
 
-  /** Pushes updated guild members and state to every online member (used after transactional updates). */
+  /** Syncs online members' ranks from SQLite and pushes updated guild state (used after transactional updates). */
   notifyGuildUpdated(guildId: number): void {
+    const ranks = new Map(this.repo.members(guildId).map((m) => [m.characterId, m.rank]));
+    for (const online of this.onlineMembers(guildId)) {
+      const rank = ranks.get(online.characterId);
+      if (rank === undefined) this.setGuild(online, null);
+      else if (online.guild) online.guild.rank = rank;
+    }
     this.pushAll(guildId);
   }
 
@@ -331,8 +347,11 @@ export class GuildService {
   kick(p: PlayerSession, targetId: number): void {
     const target = this.memberBelow(p, targetId, GuildPermission.Kick);
     if (!target || !p.guild) return;
-    this.repo.removeMember(targetId);
-    this.repo.log(p.guild.id, p.characterId, 'kicked', { name: target.name });
+    const guildId = p.guild.id;
+    this.world.ctx.db.transaction(() => {
+      this.repo.removeMember(targetId);
+      this.repo.log(guildId, p.characterId, 'kicked', { name: target.name });
+    }).immediate();
     const online = this.world.player(targetId);
     if (online) {
       this.setGuild(online, null);
@@ -340,7 +359,7 @@ export class GuildService {
       this.push(online);
       this.tagChanged(online);
     }
-    this.pushAll(p.guild.id);
+    this.pushAll(guildId);
   }
 
   /** A member of a lower rank, if the player has the permission. */
@@ -388,6 +407,7 @@ export class GuildService {
   /** Renames a rank below the player's and sets its permissions. */
   editRank(p: PlayerSession, rank: number, name: string, permissions: number): void {
     if (!p.guild || !this.can(p, GuildPermission.Ranks) || !Number.isInteger(rank) || rank <= p.guild.rank || rank >= GUILD_RANKS) return this.notify(p, 'error.guild.permission');
+    if (this.world.social.isMuted(p)) return;
     // Same cleaning as the chat: no control, invisible or direction-changing characters in what other members read.
     const n = cleanPlayerText(name, 20) || `#${rank}`;
     // A rank never gets permissions its editor does not have.
@@ -400,6 +420,7 @@ export class GuildService {
   /** Changes the message of the day. */
   setMotd(p: PlayerSession, motd: string): void {
     if (!p.guild || !this.can(p, GuildPermission.Motd)) return this.notify(p, 'error.guild.permission');
+    if (this.world.social.isMuted(p)) return;
     this.repo.setMotd(p.guild.id, cleanPlayerText(motd, 300));
     this.repo.log(p.guild.id, p.characterId, 'motd');
     this.pushAll(p.guild.id);
@@ -417,6 +438,7 @@ export class GuildService {
     const moved = this.repo.moveItems(guild.id, p.characterId, kind, id, Math.max(1, Math.min(9999, quantity)), deposit, guildBankSlots(guild.level), inv.maxOf(kind, id), inv.hasRoomFor(p.characterId, kind, id));
     if (moved === 0) return this.notify(p, deposit ? 'error.guild.bank_full' : 'error.bag.full');
     this.world.pushInventory(p);
+    this.world.refreshEvents(p);
     this.pushAll(guild.id);
   }
 

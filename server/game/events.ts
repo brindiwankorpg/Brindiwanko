@@ -14,7 +14,7 @@ import type { EffectPayload, EventUpdate, MessagePayload } from '../../shared/pr
 import { DEFAULT_SETTINGS, type Direction } from '../../shared/settings.js';
 import { REGION_LAYER, deltaX, deltaY, isValidPosition, tileAt, type LoopMap } from '../../shared/map.js';
 import { terrainTagAt } from '../../shared/passability.js';
-import { selfSwitchKey, type CharacterProgress } from '../db/progression.js';
+import { MAX_EXP, selfSwitchKey, type CharacterProgress } from '../db/progression.js';
 import { runCommands, type CharacterRef, type InterpreterHost } from '../events/interpreter.js';
 import { evaluateScript, runScript, type ScriptState } from '../events/sandbox.js';
 import { MapRuntime, type EventInstance, type EventSet } from './map-runtime.js';
@@ -84,6 +84,8 @@ interface ActiveRoute {
   key: string;
   token: number;
   promise: Promise<void>;
+  /** Set while any freezing event run is awaiting this route (enables blocked-step timeout). */
+  freezing?: string;
 }
 
 /** Context of one run of a command list. */
@@ -97,8 +99,10 @@ interface RunContext {
   gen: number;
   /** Move routes started by this run, for "wait for completion". */
   routes: Promise<void>[];
-  /** Set when a command of this run started a move route on the running event itself. */
+  /** Set when a command of this run moved or re-faced the running event itself. */
   movedSelf?: boolean;
+  /** Set if an external disruption (map reload/transfer, death) aborted the run. */
+  aborted?: boolean;
   /** Name of the run in the server log when it freezes the player (every run but parallel ones). */
   freezing?: string;
   /** Extra condition for the run to go on (parallel events stop when their page changes). */
@@ -124,7 +128,7 @@ export class EventRunner {
   private readonly reported = new Set<string>();
   /** Event instances currently in "event touch" contact with their player. */
   private readonly touching = new WeakSet<EventInstance>();
-  private readonly autorunTimers = new Set<number>();
+  private readonly autorunTimers = new Map<number, NodeJS.Timeout>();
   /** Active move route on each event copy or player session. */
   private readonly activeRoutes = new WeakMap<EventInstance | PlayerSession, ActiveRoute>();
   /** Event copies with an active move route, per character (an event that never moves by itself may be moved by one). */
@@ -206,11 +210,10 @@ export class EventRunner {
     // An automatic event that stays active re-runs; space the runs so a
     // forgotten switch cannot spin the server.
     const delay = Math.max(0, (this.nextAutorun.get(p.characterId) ?? 0) - Date.now());
-    this.autorunTimers.add(p.characterId);
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       // A failure is logged: thrown from a timer, it would stop the whole server.
       try {
-        this.autorunTimers.delete(p.characterId);
+        if (this.autorunTimers.get(p.characterId) === timer) this.autorunTimers.delete(p.characterId);
         if (!this.world.isLive(p) || p.busy) return;
         if (auto && p.events.get(auto.def.id) === auto && MapRuntime.page(auto)?.trigger === Trigger.Autorun) void this.run(p, auto);
         else if (common) {
@@ -220,7 +223,9 @@ export class EventRunner {
       } catch (err) {
         console.error('[brindiwanko] autorun failed', err);
       }
-    }, delay).unref();
+    }, delay);
+    timer.unref();
+    this.autorunTimers.set(p.characterId, timer);
   }
 
   /** Forgets what is kept for a player who left the game. */
@@ -241,14 +246,24 @@ export class EventRunner {
 
   /**
    * Resets map-bound state of a player (entering another map or reloading an edited map):
-   * detaches the previous parallel-event set so new triggers can start right away, and wakes
-   * any pending map-bound sleeps.
+   * detaches the previous parallel-event set so new triggers can start right away, cancels
+   * any stale autorun timer from the previous map, and wakes pending map-bound sleeps and prompts.
    */
   resetMap(characterId: number): void {
+    const autorun = this.autorunTimers.get(characterId);
+    if (autorun) {
+      clearTimeout(autorun);
+      this.autorunTimers.delete(characterId);
+    }
     this.nextAutorun.delete(characterId);
     this.autorunPenalty.delete(characterId);
     this.parallels.delete(characterId);
     this.playerNextMoveAt.delete(characterId);
+    this.abortPrompts(characterId);
+  }
+
+  /** Wakes pending sleeps and message prompts for a character (map change, reload, or knockout). */
+  abortPrompts(characterId: number): void {
     const sleeps = this.mapSleeps.get(characterId);
     if (sleeps) {
       this.mapSleeps.delete(characterId);
@@ -323,7 +338,7 @@ export class EventRunner {
       if (e.direction !== prelock) p.socket.emit('eventUpdate', { id: e.def.id, direction: e.direction });
     }
     const mapId = p.mapId;
-    const ctx: RunContext = { p, event: e, mapId, eventId: e.def.id, gen, routes: [], valid: () => true, freezing: `map ${mapId}, event ${e.def.id}`, finishWithoutPlayer: true };
+    const ctx: RunContext = { p, event: e, mapId, eventId: e.def.id, gen, routes: [], valid: () => p.mapGen === ctx.gen && !p.combat.dead, freezing: `map ${mapId}, event ${e.def.id}`, finishWithoutPlayer: true };
     const entry = this.finishing.get(p.characterId);
     if (entry?.p === p) entry.runs++;
     else this.finishing.set(p.characterId, { p, runs: 1 });
@@ -342,15 +357,23 @@ export class EventRunner {
       }
       if (page.trigger === Trigger.Autorun) this.autorunEnded(p, finished, `map ${mapId}, event ${e.def.id}`);
       else if (!finished) this.reportRunaway(`map ${mapId}, event ${e.def.id}`);
-      // Finished without its player, the run's story changes still reach the database.
-      this.ctx.progression.flush(p.characterId, p.progress);
+      // Finished without its player, the run's story changes still reach the database; an error must not leak locks.
+      try {
+        this.ctx.progression.flush(p.characterId, p.progress);
+      } catch (err) {
+        console.error(`[brindiwanko] flushing progress of character #${p.characterId} after event failed`, err);
+      }
       const mine = this.finishing.get(p.characterId);
       if (mine?.p === p && --mine.runs <= 0) this.finishing.delete(p.characterId);
       this.world.setBusy(p, false);
       this.world.refreshEvents(p);
-      // A new session of the character, started meanwhile, shares this progress: its events follow it.
+      // A new session of the character, started meanwhile, shares this progress: refresh its events, bag and gold.
       const now = this.world.player(p.characterId);
-      if (now && now !== p) this.world.refreshEvents(now);
+      if (now && now !== p) {
+        this.world.refreshEvents(now);
+        this.world.pushInventory(now);
+        now.socket.emit('playerUpdate', { gold: this.ctx.inventory.gold(now.characterId) });
+      }
     }
   }
 
@@ -362,19 +385,35 @@ export class EventRunner {
     return this.runCommon(p, list, id);
   }
 
-  /** Runs an automatic common event. */
+  /** Runs an automatic common event (finishes state changes even if the player disconnects mid-dialogue). */
   private async runCommon(p: PlayerSession, list: EventCommand[], id: number): Promise<void> {
     if (p.busy) return;
     this.world.setBusy(p, true);
     this.world.trade.cancel(p);
+    const ctx: RunContext = { p, event: null, mapId: p.mapId, eventId: 0, gen: p.mapGen, routes: [], valid: () => p.mapGen === ctx.gen && !p.combat.dead, freezing: `common event ${id}`, finishWithoutPlayer: true };
+    const entry = this.finishing.get(p.characterId);
+    if (entry?.p === p) entry.runs++;
+    else this.finishing.set(p.characterId, { p, runs: 1 });
     let finished = true;
     try {
-      finished = await runCommands(list, this.host({ p, event: null, mapId: p.mapId, eventId: 0, gen: p.mapGen, routes: [], valid: () => true, freezing: `common event ${id}` }));
+      finished = await runCommands(list, this.host(ctx));
     } finally {
       this.autorunEnded(p, finished, `common event ${id}`);
-      if (this.world.isLive(p)) this.ctx.progression.flush(p.characterId, p.progress);
+      try {
+        this.ctx.progression.flush(p.characterId, p.progress);
+      } catch (err) {
+        console.error(`[brindiwanko] flushing progress of character #${p.characterId} after common event failed`, err);
+      }
+      const mine = this.finishing.get(p.characterId);
+      if (mine?.p === p && --mine.runs <= 0) this.finishing.delete(p.characterId);
       this.world.setBusy(p, false);
       this.world.refreshEvents(p);
+      const now = this.world.player(p.characterId);
+      if (now && now !== p) {
+        this.world.refreshEvents(now);
+        this.world.pushInventory(now);
+        now.socket.emit('playerUpdate', { gold: this.ctx.inventory.gold(now.characterId) });
+      }
     }
   }
 
@@ -439,8 +478,15 @@ export class EventRunner {
     const emitEffect = (effect: EffectPayload) => p.socket.emit('effect', effect);
     const targetId = (t: EventInstance | 'player') => (t === 'player' ? 0 : t.def.id);
     return {
-      isActive: () => w.isLive(p) && run.valid(),
-      finishWithoutPlayer: () => run.finishWithoutPlayer === true && !w.isLive(p) && run.valid(),
+      isActive: () => {
+        if (!w.isLive(p)) return false;
+        if (!run.valid()) {
+          run.aborted = true;
+          return false;
+        }
+        return true;
+      },
+      finishWithoutPlayer: () => run.finishWithoutPlayer === true && !w.isLive(p) && !p.combat.dead && !run.aborted,
       showMessage: (message: MessagePayload) => this.ask(p, message),
       playerName: () => p.name,
       currencyName: () => w.currencyName(),
@@ -516,7 +562,11 @@ export class EventRunner {
         w.pushInventory(p);
         w.sheet.statsChanged(p);
       },
-      transfer: (mapId, x, y, direction, fade) => w.transfer(p, mapId, x, y, direction, fade),
+      transfer: (mapId, x, y, direction, fade) => {
+        const ok = w.transfer(p, mapId, x, y, direction, fade);
+        if (ok) run.gen = p.mapGen;
+        return ok;
+      },
       moveRoute: (ref, route) => {
         const t = this.target(run, ref);
         if (!t) return Promise.resolve();
@@ -578,7 +628,10 @@ export class EventRunner {
           t.x = at.x;
           t.y = at.y;
         }
-        if (direction && !t.directionFix) t.direction = direction;
+        if (direction && !t.directionFix) {
+          t.direction = direction;
+          if (t === run.event) run.movedSelf = true;
+        }
         send(t);
       },
       locationInfo: (info, x, y) => {
@@ -638,16 +691,21 @@ export class EventRunner {
     if (!this.world.isLive(p)) return Promise.resolve(null);
     return new Promise<number | null>((resolve) => {
       let settled = false;
+      let sleeps = this.mapSleeps.get(p.characterId);
+      if (!sleeps) this.mapSleeps.set(p.characterId, (sleeps = new Set()));
+      const onAbort = () => settle(null);
       const settle = (answer: number | null) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        p.socket.off('disconnect', onDisconnect);
+        p.socket.off('disconnect', onAbort);
+        sleeps?.delete(onAbort);
+        if (sleeps && sleeps.size === 0 && this.mapSleeps.get(p.characterId) === sleeps) this.mapSleeps.delete(p.characterId);
         resolve(answer);
       };
-      const onDisconnect = () => settle(null);
-      const timer = setTimeout(() => settle(null), timeoutMs);
-      p.socket.once('disconnect', onDisconnect);
+      const timer = setTimeout(() => settle(null), timeoutMs).unref();
+      sleeps.add(onAbort);
+      p.socket.once('disconnect', onAbort);
       p.socket.emit('showMessage', message, (a: unknown) => settle(Number.isInteger(a) ? Number(a) : 0));
     });
   }
@@ -667,7 +725,7 @@ export class EventRunner {
   setExp(p: PlayerSession, xp: number, showLevelUp: boolean, level?: number): void {
     const cls = this.ctx.gameData.get('class', p.classId);
     const maxLevel = this.ctx.settings.get('maxLevel', DEFAULT_SETTINGS.maxLevel);
-    const exp = Math.max(0, Math.floor(xp));
+    const exp = Math.max(0, Math.min(MAX_EXP, Math.floor(xp)));
     let newLevel = level ?? 1;
     if (level === undefined && cls) while (newLevel < maxLevel && expForLevel(cls, newLevel + 1) <= exp) newLevel++;
     const before = p.level;
@@ -810,7 +868,7 @@ export class EventRunner {
         actor.turn(facing);
         return ms;
       }
-      case RouteCmd.Wait: return Math.max(0, Number(params[0]) || 0) * (1000 / 60);
+      case RouteCmd.Wait: return Math.min(600_000, Math.max(0, Number(params[0]) || 0) * (1000 / 60));
       case RouteCmd.TurnDown: actor.turn(2); return 0;
       case RouteCmd.TurnLeft: actor.turn(4); return 0;
       case RouteCmd.TurnRight: actor.turn(6); return 0;
@@ -839,16 +897,20 @@ export class EventRunner {
     const holder = target === 'player' ? p : target;
     const key = JSON.stringify({ list: route.list, repeat: route.repeat, skippable: route.skippable });
     const current = this.activeRoutes.get(holder);
-    if (current && current.key === key) return current.promise;
+    if (current && current.key === key) {
+      // If a freezing run attaches to a route started by a parallel run, upgrade it so blocked steps time out.
+      if (freezing && !current.freezing) current.freezing = freezing;
+      return current.promise;
+    }
     const token = (current?.token ?? 0) + 1;
-    const entry: ActiveRoute = { key, token, promise: Promise.resolve() };
+    const entry: ActiveRoute = { key, token, promise: Promise.resolve(), freezing };
     this.activeRoutes.set(holder, entry);
     if (target !== 'player') {
       let routed = this.routedEvents.get(p.characterId);
       if (!routed) this.routedEvents.set(p.characterId, (routed = new Set()));
       routed.add(target);
     }
-    entry.promise = this.runRoute(p, gen, target, route, () => this.activeRoutes.get(holder)?.token === token, freezing).finally(() => {
+    entry.promise = this.runRoute(p, gen, target, route, () => this.activeRoutes.get(holder)?.token === token, entry).finally(() => {
       if (this.activeRoutes.get(holder)?.token !== token) return;
       this.activeRoutes.delete(holder);
       if (target === 'player') return;
@@ -868,7 +930,7 @@ export class EventRunner {
    * given up: the player could never clear the way.
    * @param freezing - Name of the run that started the route, when that run freezes the player.
    */
-  private async runRoute(p: PlayerSession, gen: number, target: EventInstance | 'player', route: MoveRoute, isCurrent: () => boolean, freezing?: string): Promise<void> {
+  private async runRoute(p: PlayerSession, gen: number, target: EventInstance | 'player', route: MoveRoute, isCurrent: () => boolean, entry?: ActiveRoute): Promise<void> {
     const actor = target === 'player' ? this.playerActor(p) : this.eventActor(p, target);
     const list = route.list.filter((c) => c && Number.isInteger(c.code) && c.code !== RouteCmd.End).slice(0, 1000);
     if (list.length === 0) return;
@@ -893,6 +955,7 @@ export class EventRunner {
       const ms = this.routeCommand(p, actor, cmd.code, cmd.parameters ?? []);
       if (ms < 0) {
         blockedSince ||= Date.now();
+        const freezing = entry?.freezing;
         const givenUp = !route.skippable && freezing !== undefined && p.busy && Date.now() - blockedSince >= BLOCKED_STEP_GIVE_UP_MS;
         if (givenUp) this.reportBlockedStep(freezing);
         if (route.skippable || givenUp) {

@@ -44,11 +44,14 @@ export class RateLimiter {
    */
   take(): 'ok' | 'drop' | 'kick' {
     const t = this.now();
-    this.tokens = Math.min(this.options.capacity, this.tokens + ((t - this.last) / 1000) * this.options.refillPerSecond);
+    const elapsed = Math.max(0, t - this.last);
+    this.tokens = Math.min(this.options.capacity, this.tokens + (elapsed / 1000) * this.options.refillPerSecond);
     this.last = t;
     if (this.tokens >= 1) {
       this.tokens -= 1;
-      this.dropped = 0;
+      // Decay dropped credit by 1 per accepted event instead of wiping it to 0:
+      // a client flooding continuously still accumulates drops and is kicked.
+      if (this.dropped > 0) this.dropped--;
       return 'ok';
     }
     this.dropped++;

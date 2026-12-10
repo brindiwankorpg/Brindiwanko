@@ -19,17 +19,17 @@ import { pipeline } from 'node:stream/promises';
 import { dirname, join } from 'node:path';
 import os from 'node:os';
 import express, { Router, type Request, type Response } from 'express';
-import bcrypt from 'bcrypt';
 import { isPassable } from '../../shared/passability.js';
 import { ANNOUNCE_MODES, type AccountRole, type AnnounceMode } from '../../shared/protocol.js';
 import { hasRole, isRole } from '../../shared/roles.js';
+import { HASH_BUSY } from '../auth/hash-gate.js';
 import { currentAccount, requireRoleApi } from '../auth/middleware.js';
 import type { ServerContext } from '../context.js';
 import { LOG_TYPES, sqlDate, type LogLine, type LogType } from '../db/admin.js';
 import { verifyCsrfHeader } from '../http/csrf.js';
 import { MAX_BAN_MINUTES, MAX_MUTE_MINUTES, MAX_REASON_LENGTH, Moderation, type SanctionResult } from './moderation.js';
 import { backupsDirOf, dataDirOf, restorePathOf } from '../paths.js';
-import { backupTime, inspectBackup, listBackups, prepareRestore, SQLITE_HEADER, stripSecrets, uploadsRestorePathOf } from '../db/backups.js';
+import { backupTime, inspectBackup, listBackups, prepareRestore, SQLITE_HEADER, stripSecretsInWorker, uploadsRestorePathOf } from '../db/backups.js';
 import { BACKUP_KEEP_CHOICES, backupScheduleOf, DEFAULT_BACKUP_SCHEDULE, DEFAULT_SETTINGS } from '../../shared/settings.js';
 import { endHeavyJob, heavyJobBusyKey, startHeavyJob } from './heavy-jobs.js';
 
@@ -254,14 +254,20 @@ export function adminRouter(ctx: ServerContext): Router {
     res.json({ account: forViewer(res, account), characters, logs, currency: world.currencyName() });
   });
 
-  router.post('/accounts/:id/role', adminOnly, (req, res) => {
+  router.post('/accounts/:id/role', adminOnly, async (req, res) => {
     const id = Number(req.params.id);
-    const role = (req.body as { role?: unknown }).role;
+    const body = req.body as { role?: unknown; password?: unknown };
+    const role = body.role;
     const target = ctx.admin.account(id);
     if (!isRole(role) || !target) return fail(res, 400, 'error.admin.invalid');
     if (id === me(res).id) return fail(res, 400, 'error.admin.self');
     if (ownerProtected(res, id)) return fail(res, 403, 'error.admin.owner');
     if (adminProtected(res, target)) return fail(res, 403, 'error.admin.rank');
+    // Only the server owner may mint new administrator accounts.
+    if (role === 'admin' && me(res).id !== ctx.accounts.ownerId()) return fail(res, 403, 'error.admin.owner');
+    // Confirm the caller's own password so a stolen admin session cookie alone cannot promote backdoor accounts.
+    const refused = await ctx.auth.verifyPassword(me(res).id, typeof body.password === 'string' ? body.password : '');
+    if (refused) return fail(res, refused.errorKey === 'error.auth.too_many_attempts' ? 429 : refused.errorKey === 'error.auth.busy' ? 503 : 403, refused.errorKey, refused.params);
     ctx.admin.setRole(id, role as AccountRole);
     world.setAccountRole(id, role as AccountRole);
     log(res, 'role', `account:${id}`, { role });
@@ -309,9 +315,11 @@ export function adminRouter(ctx: ServerContext): Router {
     if (adminProtected(res, target)) return fail(res, 403, 'error.admin.rank');
     const typed = (req.body as { password?: unknown }).password;
     const refused = await ctx.auth.verifyPassword(me(res).id, typeof typed === 'string' ? typed : '');
-    if (refused) return fail(res, refused.errorKey === 'error.auth.too_many_attempts' ? 429 : 403, refused.errorKey, refused.params);
+    if (refused) return fail(res, refused.errorKey === 'error.auth.too_many_attempts' ? 429 : refused.errorKey === 'error.auth.busy' ? 503 : 403, refused.errorKey, refused.params);
     const password = randomBytes(9).toString('base64url');
-    ctx.admin.setPasswordHash(id, await bcrypt.hash(password, ctx.config.production ? 11 : 4));
+    const hash = await ctx.auth.hashPassword(password);
+    if (hash === HASH_BUSY) return fail(res, 503, 'error.auth.busy');
+    ctx.admin.setPasswordHash(id, hash);
     // Whoever knew the old password is logged out of the site too (the caller keeps its own session).
     ctx.sessionStore.destroyAccountSessions(id, id === me(res).id ? req.sessionID : '');
     world.kickAccount(id, 'error.net.kicked');
@@ -420,35 +428,52 @@ export function adminRouter(ctx: ServerContext): Router {
     const body = req.body as { characterId?: unknown; kind?: unknown; id?: unknown; quantity?: unknown; gold?: unknown; exp?: unknown };
     const p = resolveTarget(res, body.characterId);
     if (!p) return;
+    const applied: Record<string, string | number> = {};
     // Experience (to test content for higher levels): level-ups are handled like for any other gain.
     if (isInt(body.exp, 1, 99_999_999)) {
       p.socket.emit('notify', { key: 'notify.exp_gained', params: { amount: body.exp } });
       world.runner.setExp(p, p.xp + body.exp, true);
+      applied.exp = body.exp;
     }
-    if (isInt(body.gold, -999_999_999, 999_999_999) && body.gold !== 0) world.changeGold(p, body.gold);
+    if (isInt(body.gold, -999_999_999, 999_999_999) && body.gold !== 0) {
+      world.changeGold(p, body.gold);
+      applied.gold = body.gold;
+    }
     if ((body.kind === 'item' || body.kind === 'weapon' || body.kind === 'armor') && isInt(body.id, 1, 9999) && isInt(body.quantity, -999, 999) && body.quantity !== 0) {
       world.changeItems(p, body.kind, body.id, body.quantity);
+      applied.kind = body.kind;
+      applied.id = body.id;
+      applied.quantity = body.quantity;
     }
-    log(res, 'give', `character:${p.characterId}`, { kind: body.kind, id: body.id, quantity: body.quantity, gold: body.gold, exp: body.exp });
+    log(res, 'give', `character:${p.characterId}`, applied);
     res.json({ ok: true });
   });
 
   router.post('/tools/progress', adminOnly, (req, res) => {
     const body = req.body as { characterId?: unknown; switchId?: unknown; switchValue?: unknown; variableId?: unknown; variableValue?: unknown };
-    const p = resolveTarget(res, body.characterId);
-    if (!p) return;
+    const hasSwitch = isInt(body.switchId, 1, 9999) && typeof body.switchValue === 'boolean';
+    const hasVar = isInt(body.variableId, 1, 9999) && isInt(body.variableValue, -99_999_999, 99_999_999);
+    const globalOnly = body.characterId === undefined && ((hasSwitch && world.isGlobalSwitch(body.switchId as number)) || (hasVar && world.isGlobalVariable(body.variableId as number)));
+    const p = globalOnly ? undefined : resolveTarget(res, body.characterId);
+    if (!globalOnly && !p) return;
     // Only what was checked and applied reaches the log, not whatever else the request carried.
     const applied: Record<string, number | boolean> = {};
-    if (isInt(body.switchId, 1, 9999) && typeof body.switchValue === 'boolean') {
-      world.setSwitch(p, body.switchId, body.switchValue);
-      Object.assign(applied, { switchId: body.switchId, switchValue: body.switchValue });
+    if (hasSwitch) {
+      const switchId = body.switchId as number;
+      const switchValue = body.switchValue as boolean;
+      if (p) world.setSwitch(p, switchId, switchValue);
+      else if (world.isGlobalSwitch(switchId)) world.setGlobalSwitch(switchId, switchValue);
+      Object.assign(applied, { switchId, switchValue });
     }
-    if (isInt(body.variableId, 1, 9999) && isInt(body.variableValue, -99_999_999, 99_999_999)) {
-      world.setVariable(p, body.variableId, body.variableValue);
-      Object.assign(applied, { variableId: body.variableId, variableValue: body.variableValue });
+    if (hasVar) {
+      const variableId = body.variableId as number;
+      const variableValue = body.variableValue as number;
+      if (p) world.setVariable(p, variableId, variableValue);
+      else if (world.isGlobalVariable(variableId)) world.setGlobalVariable(variableId, variableValue);
+      Object.assign(applied, { variableId, variableValue });
     }
-    log(res, 'progress', `character:${p.characterId}`, applied);
-    res.json({ ok: true, switches: [...p.progress.switches], variables: Object.fromEntries(p.progress.variables) });
+    log(res, 'progress', p ? `character:${p.characterId}` : 'server', applied);
+    res.json({ ok: true, switches: p ? [...p.progress.switches] : [...world.global.switches], variables: Object.fromEntries(p ? p.progress.variables : world.global.variables) });
   });
 
   router.post('/tools/announce', adminOnly, (req, res) => {
@@ -487,35 +512,41 @@ export function adminRouter(ctx: ServerContext): Router {
   // --- Backups (administrators) ------------------------------------------------------------
 
   /**
-   * Downloads a consistent copy of the database, without what must never leave
-   * the server: open sessions and server secrets (whoever got the file could
-   * otherwise act as any logged-in player). Restoring such a copy logs everybody
-   * out and creates new secrets.
+   * Downloads a consistent copy of the database (CSRF-protected POST so cross-site top-level navigations
+   * cannot trigger disk writes or audit logs), without open sessions or server secrets.
    */
-  let backingUp = false;
-  router.get('/backup', adminOnly, async (_req, res) => {
-    if (backingUp) return fail(res, 409, 'error.admin.restore_busy');
-    backingUp = true;
+  router.post('/backup', adminOnly, async (_req, res) => {
+    const busy = startHeavyJob(ctx, 'backup');
+    if (busy) return fail(res, 409, heavyJobBusyKey(busy));
     const dir = dataDirOf(ctx.config.dbPath);
     const file = join(dir, `backup-${Date.now()}-${randomBytes(6).toString('hex')}.db`);
     let released = false;
-    const cleanUp = () => {
-      if (!released) {
-        released = true;
-        backingUp = false;
-      }
+    const removeTemp = (attempt = 0) => {
+      let retry = false;
       for (const suffix of ['', '-journal', '-wal', '-shm']) {
         try {
           rmSync(file + suffix, { force: true });
-        } catch {}
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException).code === 'EBUSY' && attempt < 5) retry = true;
+        }
       }
+      if (retry) setTimeout(() => removeTemp(attempt + 1), 150).unref();
+    };
+    const cleanUp = () => {
+      if (!released) {
+        released = true;
+        endHeavyJob(ctx);
+      }
+      removeTemp();
     };
     try {
       mkdirSync(dir, { recursive: true });
       await ctx.db.backup(file);
-      stripSecrets(file);
+      if (!(await stripSecretsInWorker(file))) {
+        cleanUp();
+        return fail(res, 500, 'error.http.server');
+      }
       log(res, 'backup', 'server');
-      res.once('close', cleanUp);
       res.download(file, `brindiwanko-${sqlDate(Date.now()).replace(/[: ]/g, '-')}.db`, cleanUp);
     } catch (err) {
       cleanUp();
@@ -532,7 +563,7 @@ export function adminRouter(ctx: ServerContext): Router {
   // the file the first one is checking. A project import shares the lock (each may take hundreds of megabytes).
   router.post('/restore', adminOnly, async (req, res) => {
     const refused = await ctx.auth.verifyPassword(me(res).id, confirmedPassword(req));
-    if (refused) return fail(res, refused.errorKey === 'error.auth.too_many_attempts' ? 429 : 403, refused.errorKey, refused.params);
+    if (refused) return fail(res, refused.errorKey === 'error.auth.too_many_attempts' ? 429 : refused.errorKey === 'error.auth.busy' ? 503 : 403, refused.errorKey, refused.params);
     // The size is known before anything is read: the body goes to the disk as it arrives, never whole in memory,
     // and Node.js stops it at the length it announced.
     const length = Number(req.get('content-length'));
@@ -546,7 +577,7 @@ export function adminRouter(ctx: ServerContext): Router {
     const pending = restorePathOf(ctx.config.dbPath);
     // Written and checked under another name first: a refused file never replaces a restoration already
     // prepared, and a server stopped in the middle never applies an unchecked file at its next start.
-    // Writing and checking run outside the game loop (a backup may weigh hundreds of megabytes).
+    // Writing, checking and stripping run outside the game loop (a backup may weigh hundreds of megabytes).
     const upload = `${pending}.${randomBytes(8).toString('hex')}.upload`;
     try {
       mkdirSync(dirname(upload), { recursive: true });
@@ -554,15 +585,15 @@ export function adminRouter(ctx: ServerContext): Router {
       if ((await headOf(upload, 16)).toString('latin1') !== SQLITE_HEADER) return fail(res, 400, 'error.admin.invalid_backup');
       const problem = await inspectBackup(upload);
       if (problem) return fail(res, 400, problem);
-      // Same cleaning as the downloaded backups (sessions and secrets are not restored).
-      stripSecrets(upload);
+      // Same cleaning as the downloaded backups (sessions and secrets are not restored), off the main thread.
+      if (!(await stripSecretsInWorker(upload))) return fail(res, 400, 'error.admin.invalid_backup');
+      // Clear any leftover pending uploads from an earlier `npm run restore` BEFORE publishing the pending database.
+      rmSync(uploadsRestorePathOf(ctx.config.dbPath), { recursive: true, force: true });
       renameSync(upload, pending);
     } finally {
-      rmSync(upload, { force: true });
+      for (const suffix of ['', '-wal', '-shm', '-journal']) rmSync(upload + suffix, { force: true });
       endHeavyJob(ctx);
     }
-    // No resources left over from an earlier `npm run restore` that would replace `uploads/` together with this database.
-    rmSync(uploadsRestorePathOf(ctx.config.dbPath), { recursive: true, force: true });
     log(res, 'restore', 'server', { bytes: statSync(pending).size });
     res.json({ ok: true });
   });
@@ -587,7 +618,7 @@ export function adminRouter(ctx: ServerContext): Router {
     const dir = backupsDirOf(ctx.config.dbPath);
     if (!listBackups(dir).includes(name)) return fail(res, 404, 'error.admin.not_found');
     const refused = await ctx.auth.verifyPassword(me(res).id, String((req.body as { password?: unknown }).password ?? ''));
-    if (refused) return fail(res, refused.errorKey === 'error.auth.too_many_attempts' ? 429 : 403, refused.errorKey, refused.params);
+    if (refused) return fail(res, refused.errorKey === 'error.auth.too_many_attempts' ? 429 : refused.errorKey === 'error.auth.busy' ? 503 : 403, refused.errorKey, refused.params);
     const busy = startHeavyJob(ctx, 'restore');
     if (busy) return fail(res, 409, heavyJobBusyKey(busy));
     let prepared: Awaited<ReturnType<typeof prepareRestore>>;

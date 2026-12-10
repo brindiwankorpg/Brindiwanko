@@ -8,9 +8,10 @@
  * when they contain no scripting or external references, because uploads are
  * served from the game's own origin.
  */
+import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, unlinkSync, renameSync, rmSync } from 'node:fs';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { crc32 } from 'node:zlib';
 import { IMAGE_KINDS, RESOURCE_KINDS, type ResourceKind } from '../../shared/resource-formats.js';
 import { PATHS } from '../paths.js';
@@ -47,15 +48,19 @@ function decodeReferences(text: string): string {
   return text.replace(/&(?:#0*(\d{1,7})|#x0*([0-9a-f]{1,6})|([a-z]+));?/gi, (all, dec: string | undefined, hex: string | undefined, name: string | undefined) => {
     const code = dec !== undefined ? Number(dec) : hex !== undefined ? Number.parseInt(hex, 16) : -1;
     if (code >= 0) return code <= 0x10ffff ? String.fromCodePoint(code) : '';
-    return NAMED_REFERENCES[name!.toLowerCase()] ?? all;
+    const key = name!.toLowerCase();
+    return Object.hasOwn(NAMED_REFERENCES, key) ? NAMED_REFERENCES[key]! : all;
   });
 }
 
+/** Allowed XML namespaces inside an uploaded SVG. */
+const ALLOWED_SVG_XMLNS = new Set(['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xlink']);
+
 /**
  * Tells whether an SVG document is safe to serve from the game's origin: no
- * scripts, no event handler attributes, no embedded HTML, no external or
- * `javascript:` links, no animation rewriting a link, no entity declarations.
- * Character references are decoded first so they cannot hide a forbidden word.
+ * scripts, no event handler attributes, no embedded HTML/XSLT/meta redirects, no external or
+ * `javascript:` links, no animation rewriting a link, no entity declarations, no chained `<use>` expansion.
+ * All checks run in strict O(N) time (no quadratic backtracking).
  * (Uploads are also served with a sandboxing Content-Security-Policy.)
  * @param svg - SVG source.
  */
@@ -63,17 +68,22 @@ export function isSafeSvg(svg: string): boolean {
   const lower = decodeReferences(svg).toLowerCase();
   // Without spaces and control characters: `java\tscript:` is still `javascript:` for a browser.
   const compact = lower.replace(/[\s\u0000-\u001f]+/g, '');
-  // Reject XML namespace-prefixed tags (e.g. <svg:script>, <s:use>) and dangerous elements.
+  // Reject XML namespace-prefixed tags (e.g. <svg:script>, <s:use>), processing instructions like xml-stylesheet, and dangerous elements.
   if (/<[a-z][a-z0-9._-]*:/.test(lower)) return false;
-  if (/<script|<foreignobject|<iframe|<object|<embed|<!entity|<!doctype|<handler|<listener/.test(lower)) return false;
+  if (/<\?xml-stylesheet\b/.test(lower)) return false;
+  if (/<script|<foreignobject|<iframe|<object|<embed|<!entity|<!doctype|<handler|<listener|<meta\b|<base\b/.test(lower)) return false;
+  // Reject foreign XML namespaces (XHTML, XSLT, MathML...) that could embed active content without prefixes.
+  for (const m of lower.matchAll(/(?:^|[\s/"'])xmlns(?::[a-z0-9._-]+)?\s*=\s*["']([^"']*)["']/g)) {
+    if (!ALLOWED_SVG_XMLNS.has(m[1]!.trim())) return false;
+  }
   if (/[\s/"']on[a-z]+\s*=/.test(lower)) return false;
   if (/javascript:|data:text\/html|vbscript:|data:image\/svg/.test(compact)) return false;
-  // Animations may not rewrite links or event attributes (prefixed or not).
-  if (/attributename\s*=\s*["']?\s*(?:[a-z0-9._-]+:)?(?:href|on)/.test(lower)) return false;
-  // Links may only point inside the document (#id).
-  for (const m of lower.matchAll(/(?:[a-z0-9._-]+:)?href\s*=\s*["']([^"']*)["']/g)) if (!m[1]!.trim().startsWith('#')) return false;
-  if (/(?:[a-z0-9._-]+:)?href\s*=\s*[^"'\s]/.test(lower)) return false;
-  if (/url\(\s*["']?(?!#)/.test(lower) || /@import/.test(lower)) return false;
+  // Animations may not rewrite links or event attributes (prefixed or not; linear-time pattern).
+  if (/attributename\s*=\s*(?:["']\s*)?(?:[a-z0-9._-]{1,64}:)?(?:href|on)/.test(lower)) return false;
+  // Links may only point inside the document (#id); delimiter-anchored to prevent O(N^2) backtracking.
+  for (const m of lower.matchAll(/(?:^|[\s:/"'])href\s*=\s*["']([^"']*)["']/g)) if (!m[1]!.trim().startsWith('#')) return false;
+  if (/(?:^|[\s:/"'])href\s*=\s*[^"'\s]/.test(lower)) return false;
+  if (/url\(\s*["']?(?!#)/.test(lower) || /@import|image-set\s*\(/.test(lower)) return false;
   // Decode both hexadecimal CSS escapes (\75 -> u) and single-character escapes (\u -> u).
   const cssDecoded = lower
     .replace(/\\([0-9a-f]{1,6})\s?/gi, (_, h: string) => {
@@ -81,8 +91,39 @@ export function isSafeSvg(svg: string): boolean {
       return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
     })
     .replace(/\\([^\r\n\f])/g, '$1');
-  if (/url\(\s*["']?(?!#)/.test(cssDecoded) || /@import/.test(cssDecoded)) return false;
-  if ((lower.match(/<use\b/g)?.length ?? 0) > 32) return false;
+  if (/url\(\s*["']?(?!#)/.test(cssDecoded) || /@import|image-set\s*\(/.test(cssDecoded)) return false;
+  const uses = [...lower.matchAll(/<use\b[^>]*>/g)];
+  if (uses.length > 32) return false;
+  // Prevent exponential <use> nesting ("SVG billion laughs"): a <use> may not reference an element that itself contains <use>.
+  if (uses.length > 1) {
+    const referenced = new Set<string>();
+    for (const u of uses) {
+      const ref = /(?:^|[\s:/"'])href\s*=\s*["']#([^"']+)["']/.exec(u[0]);
+      if (ref) referenced.add(ref[1]!);
+    }
+    if (referenced.size > 0) {
+      // Walk tags linearly tracking nesting depth of any referenced element; reject if a <use> appears inside one.
+      let insideReferenced = 0;
+      const stack: boolean[] = [];
+      for (const tag of lower.matchAll(/<(\/?)([a-z][a-z0-9._-]*)([^>]*?)(\/?)>/g)) {
+        const closing = tag[1] === '/';
+        const name = tag[2]!;
+        const attrs = tag[3]!;
+        const selfClosing = tag[4] === '/';
+        if (closing) {
+          if (stack.pop()) insideReferenced--;
+          continue;
+        }
+        if (name === 'use' && insideReferenced > 0) return false;
+        const idMatch = /\sid\s*=\s*["']([^"']+)["']/.exec(attrs);
+        const isRef = idMatch !== null && referenced.has(idMatch[1]!);
+        if (!selfClosing) {
+          stack.push(isRef);
+          if (isRef) insideReferenced++;
+        }
+      }
+    }
+  }
   return true;
 }
 
@@ -279,7 +320,7 @@ export function storeUpload(kind: string, name: string, data: Buffer): StoreResu
   // Written aside first, then put in place in one step: the current file stays as long as the new one is
   // not whole on disk (a full disk keeps the working picture).
   const target = join(folder, `${clean}.${type}`);
-  const part = `${target}.${process.pid}.part`;
+  const part = `${target}.${process.pid}.${randomBytes(6).toString('hex')}.part`;
   try {
     writeFileSync(part, data);
     renameSync(part, target);
@@ -305,7 +346,7 @@ export async function storeUploadAsync(kind: string, name: string, data: Buffer)
   const { folder, clean, type } = plan;
   await mkdir(folder, { recursive: true });
   const target = join(folder, `${clean}.${type}`);
-  const part = `${target}.${process.pid}.part`;
+  const part = `${target}.${process.pid}.${randomBytes(6).toString('hex')}.part`;
   try {
     await writeFile(part, data);
     await rename(part, target);
@@ -361,8 +402,9 @@ export function restoreUpload(snapshot: UploadSnapshot): void {
  */
 export function deleteUpload(path: string): boolean {
   if (!path.startsWith('uploads/') || path.includes('..')) return false;
-  const full = join(PATHS.uploads, path.slice('uploads/'.length));
-  if (!existsSync(full)) return false;
+  const root = resolve(PATHS.uploads);
+  const full = resolve(root, path.slice('uploads/'.length));
+  if (!full.startsWith(root + sep) || !existsSync(full)) return false;
   unlinkSync(full);
   return true;
 }

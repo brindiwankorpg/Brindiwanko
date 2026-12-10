@@ -93,6 +93,10 @@ export class InstanceService {
     if (raid && present === 0 && this.world.party.membersNear(p).length < raid.minPlayers) return 'error.instance.too_few';
     if (existing && this.instances.has(existing)) {
       if (raid && present >= raid.maxPlayers) return 'error.instance.too_many';
+      // Enforce dungeon lockout against joining a DIFFERENT party's fresh copy (re-entering the same copy is allowed).
+      if (!raid && this.lockedFor(p, mapId) > 0 && this.lastStay.get(`${mapId}:${p.characterId}`)?.instance !== existing) {
+        return 'error.instance.locked';
+      }
       this.stayed(p, mapId, existing);
       return existing;
     }
@@ -130,6 +134,17 @@ export class InstanceService {
   /** Players inside an instance. */
   players(instance: Instance): PlayerSession[] {
     return this.world.playersOn(instance.mapId, instance.id);
+  }
+
+  /** Removes every open instance of a deleted map immediately. */
+  dropMap(mapId: number): void {
+    for (const [id, instance] of [...this.instances]) {
+      if (instance.mapId !== mapId) continue;
+      this.instances.delete(id);
+      this.byOwner.delete(`${instance.mapId}:${instance.owner}`);
+      this.world.combat.dropZone(instance.mapId, id);
+      this.world.raids.forgetInstance(id);
+    }
   }
 
   /** Closes the instances left empty for too long. */

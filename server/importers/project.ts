@@ -148,7 +148,9 @@ export function convertMap(
     let hasScript = false;
     let transfersOut = false;
     let callsCommon = false;
-    const pages = e.pages.map((page) => {
+    const pages = e.pages
+      .filter((page): page is GameEvent['pages'][number] => !!page && typeof page === 'object')
+      .map((page) => {
       const list: EventCommand[] = (Array.isArray(page.list) ? page.list : []).map((c) => {
         const cmd: EventCommand = { code: int(c?.code, 0, 0, 99_999), indent: int(c?.indent, 0, 0, 100), parameters: Array.isArray(c?.parameters) ? [...c.parameters] : [] };
         if (!SUPPORTED_COMMANDS.has(cmd.code)) unsupported.set(cmd.code, (unsupported.get(cmd.code) ?? 0) + 1);
@@ -199,6 +201,10 @@ export function convertMap(
         list,
       };
     });
+    if (pages.length === 0) {
+      events.push(null);
+      continue;
+    }
     if (hasScript) scripts.push(str(e.name) || `EV${id}`);
     if (transfersOut) outside.push(str(e.name) || `EV${id}`);
     if (callsCommon) calls?.push(str(e.name) || `EV${id}`);
@@ -326,20 +332,25 @@ export async function importProject(ctx: ServerContext, files: ZipEntry[], accou
 function addContent(ctx: ServerContext, byPath: Map<string, Buffer>, file: (path: string) => string | undefined, accountId: number, report: ImportReport): void {
   const imageNames = new Set(ctx.resources.all().filter((r) => r.kind === 'tilesets').map((r) => r.name));
 
-  // 2. Tilesets (always added as new ones).
+  // 2. Tilesets (always added as new ones, bounded so ids stay editable within 1..9999).
   const tilesetIds = new Map<number, number>();
   const rawTilesets = parseJson(byPath, file('data/Tilesets.json') ?? '');
   if (Array.isArray(rawTilesets)) {
     let nextId = Math.max(0, ...ctx.gameData.list('tileset').map((t) => t.id)) + 1;
+    const seenTilesets = new Set<number>();
     for (const raw of rawTilesets as Record<string, unknown>[]) {
       if (!raw || typeof raw !== 'object') continue;
+      if (report.tilesets >= 500 || nextId > 9999) break;
+      const oldId = int(raw.id, 0, 0, 9999);
+      if (oldId > 0 && seenTilesets.has(oldId)) continue;
+      if (oldId > 0) seenTilesets.add(oldId);
       const names = Array.isArray(raw.tilesetNames) ? (raw.tilesetNames as unknown[]).map((n) => str(n)) : [];
       const tilesetNames = TILESET_SHEETS.map((_, i) => names[i] ?? '');
       for (const n of tilesetNames) if (n && !imageNames.has(n)) report.warnings.push({ key: 'import.warning.missing_image', params: { name: n } });
       const flags = Array.from({ length: TILE_ID_MAX }, (_, i) => int((raw.flags as unknown[] | undefined)?.[i], 0, 0, 0xffff));
       const tileset: TilesetData = { id: nextId, name: str(raw.name, 100) || `Tileset ${nextId}`, mode: int(raw.mode, 1, 0, 2), tilesetNames, flags };
       ctx.gameData.save('tileset', tileset);
-      tilesetIds.set(int(raw.id, 0, 0, 9999), nextId);
+      tilesetIds.set(oldId, nextId);
       nextId++;
       report.tilesets++;
     }
@@ -348,9 +359,18 @@ function addContent(ctx: ServerContext, byPath: Map<string, Buffer>, file: (path
   // The records of the archive get their new ids now, so that the maps can point to them.
   const records = planDatabase(ctx, (name) => parseJson(byPath, file(`data/${name}.json`) ?? ''));
 
-  // 3. Maps and tree.
+  // 3. Maps and tree (deduplicated by oldId and bounded against amplification attacks).
   const rawInfos = parseJson(byPath, file('data/MapInfos.json') ?? '');
-  const infos = (Array.isArray(rawInfos) ? rawInfos : []).filter((i): i is Record<string, unknown> => !!i && typeof i === 'object');
+  const seenInfoIds = new Set<number>();
+  const infos = (Array.isArray(rawInfos) ? rawInfos : [])
+    .filter((i): i is Record<string, unknown> => {
+      if (!i || typeof i !== 'object') return false;
+      const oldId = int((i as Record<string, unknown>).id, 0, 0, 99_999);
+      if (oldId <= 0 || seenInfoIds.has(oldId)) return false;
+      seenInfoIds.add(oldId);
+      return true;
+    })
+    .slice(0, 500);
   let nextMapId = ctx.maps.nextId();
   // Only maps whose file is in the archive get a new id: transfers and children never point to a map that will not exist.
   const mapFile = (oldId: number) => file(`data/Map${String(oldId).padStart(3, '0')}.json`);

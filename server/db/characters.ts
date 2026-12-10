@@ -168,9 +168,10 @@ export class CharacterRepository {
    * Creates a character.
    * @param data - Validated fields.
    * @param maxPerAccount - Character limit of the account.
+   * @param afterInsert - Optional hook run inside the same IMMEDIATE transaction (e.g. starter kit).
    * @throws {CharacterCreationError} When the name is taken or the limit reached.
    */
-  create(data: NewCharacter, maxPerAccount: number): Character {
+  create(data: NewCharacter, maxPerAccount: number, afterInsert?: (id: number) => void): Character {
     const key = nameKey(data.name);
     const insert = this.db.transaction((): number => {
       if (this.byName.get(key, data.name)) throw new CharacterCreationError('error.character.name_taken');
@@ -184,6 +185,7 @@ export class CharacterRepository {
         id, data.accountId, data.name, key, data.classId, JSON.stringify(data.appearance),
         data.hp, data.mp, data.gold, data.mapId, data.x, data.y, data.direction,
       );
+      afterInsert?.(id);
       return id;
     });
     return this.findById(insert.immediate())!;

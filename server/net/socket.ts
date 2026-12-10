@@ -62,7 +62,7 @@ export function isSameOrigin(req: IncomingMessage, trustProxy: boolean, publicUr
   if (publicUrl) return url.origin === publicUrl;
   const forwarded = trustProxy ? req.headers['x-forwarded-host'] : undefined;
   const forwardedHost = (Array.isArray(forwarded) ? forwarded.join(',') : forwarded ?? '').split(',').map((s) => s.trim()).filter(Boolean).at(-1);
-  const expected = (forwardedHost || req.headers.host)?.replace(/:(80|443)$/, '');
+  const expected = (forwardedHost || req.headers.host)?.toLowerCase().replace(/:(80|443)$/, '');
   const rawProto = trustProxy ? req.headers['x-forwarded-proto'] : undefined;
   const forwardedProto = (Array.isArray(rawProto) ? rawProto.join(',') : rawProto ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).at(-1);
   return url.host !== '' && url.host === expected && (!forwardedProto || url.protocol === `${forwardedProto}:`);
@@ -137,6 +137,10 @@ export function createSocketServer(httpServer: HttpServer, ctx: ServerContext): 
    * @returns The error refusing the handshake, or `null` when it is accepted.
    */
   const authorizeHandshake = (socket: GameSocket): Error | null => {
+    // Rate-limit by client address before hitting SQLite, so unauthenticated or banned floods cannot hammer the DB.
+    const addressBucket = addressKey(clientAddress(socket.request, ctx.config.trustProxy));
+    if (handshakesByAddress.retryAfter(addressBucket) > 0) return new Error('error.net.too_many_connections');
+    handshakesByAddress.record(addressBucket);
     const req = socket.request as SessionRequest;
     const accountId = req.session?.accountId;
     const account = accountId === undefined ? undefined : ctx.accounts.findById(accountId);
@@ -151,10 +155,8 @@ export function createSocketServer(httpServer: HttpServer, ctx: ServerContext): 
     const character = ctx.characterService.owned(account.id, req.session?.characterId);
     if (!character) return new Error('error.character.not_selected');
     const accountKey = String(account.id);
-    const addressBucket = addressKey(clientAddress(socket.request, ctx.config.trustProxy));
-    if (handshakesByAccount.retryAfter(accountKey) > 0 || handshakesByAddress.retryAfter(addressBucket) > 0) return new Error('error.net.too_many_connections');
+    if (handshakesByAccount.retryAfter(accountKey) > 0) return new Error('error.net.too_many_connections');
     handshakesByAccount.record(accountKey);
-    handshakesByAddress.record(addressBucket);
     socket.data.accountId = account.id;
     socket.data.username = account.username;
     socket.data.role = account.role;
@@ -235,6 +237,7 @@ export function createSocketServer(httpServer: HttpServer, ctx: ServerContext): 
       return listen(event, wrapped);
     }) as typeof socket.on;
     const limiter = new RateLimiter();
+    let lastRateWarning = 0;
     socket.use((_packet, next) => {
       const verdict = limiter.take();
       if (verdict === 'ok') {
@@ -246,8 +249,12 @@ export function createSocketServer(httpServer: HttpServer, ctx: ServerContext): 
         socket.disconnect(true);
         return;
       }
-      // Warn on the first dropped event of a burst, then stay quiet.
-      if (limiter.droppedCount === 1) socket.emit('errorMessage', { key: 'error.net.rate_limited' });
+      // Warn at most once every 5 seconds while events are dropped.
+      const now = Date.now();
+      if (limiter.droppedCount === 1 && now - lastRateWarning >= 5000) {
+        lastRateWarning = now;
+        socket.emit('errorMessage', { key: 'error.net.rate_limited' });
+      }
     });
     const ip = clientAddress(socket.request, ctx.config.trustProxy);
     // socket.io runs this handler from a `process.nextTick`: an exception escaping it would stop the
@@ -404,7 +411,7 @@ export function createSocketServer(httpServer: HttpServer, ctx: ServerContext): 
     const anyId = (id: unknown) => isIntIn(id, 1, Number.MAX_SAFE_INTEGER);
     const text = (s: unknown, max: number) => typeof s === 'string' && s.length <= max;
     socket.on('partyInvite', onP((id: number) => anyId(id), (p, id) => ctx.world.party.invite(p, id)));
-    socket.on('partyRespond', onP((a: boolean) => typeof a === 'boolean', (p, a) => ctx.world.party.respond(p, a)));
+    socket.on('partyRespond', onP((a: boolean, fromId?: number) => typeof a === 'boolean' && (fromId === undefined || anyId(fromId)), (p, a, fromId) => ctx.world.party.respond(p, a, fromId)));
     socket.on('partyLeave', onP(() => true, (p) => ctx.world.party.leave(p)));
     socket.on('partyKick', onP((id: number) => anyId(id), (p, id) => ctx.world.party.kick(p, id)));
     socket.on('partyPromote', onP((id: number) => anyId(id), (p, id) => ctx.world.party.promote(p, id)));
@@ -413,13 +420,16 @@ export function createSocketServer(httpServer: HttpServer, ctx: ServerContext): 
     socket.on('partyLoot', onP((l: 'personal' | 'shared') => l === 'personal' || l === 'shared', (p, l) => ctx.world.party.setLoot(p, l)));
     socket.on('guildCreate', onP((n: string, t: string, _e: unknown) => text(n, 40) && text(t, 10), (p, n, t, e) => void (idle(p) && ctx.world.guilds.create(p, n, t, e))));
     socket.on('guildInvite', onP((id: number) => anyId(id), (p, id) => ctx.world.guilds.invite(p, id)));
-    // The directory of guilds (public information: names, sizes, leaders), for players looking for one.
+    // The directory of guilds (public information: names, sizes, leaders), throttled per socket.
+    const directoryLimiter = new SlidingWindowLimiter(20, 10_000);
     socket.on('guildDirectory', (query, ack) => {
       if (!session() || typeof ack !== 'function' || typeof query !== 'object' || query === null) return;
+      if (directoryLimiter.retryAfter('self') > 0) return;
+      directoryLimiter.record('self');
       const search = typeof query.search === 'string' ? query.search.slice(0, 40) : '';
       ack(ctx.guilds.directory(search, isIntIn(query.page, 0, 100_000) ? query.page : 0));
     });
-    socket.on('guildRespond', onP((a: boolean) => typeof a === 'boolean', (p, a) => ctx.world.guilds.respond(p, a)));
+    socket.on('guildRespond', onP((a: boolean, fromId?: number) => typeof a === 'boolean' && (fromId === undefined || anyId(fromId)), (p, a, fromId) => ctx.world.guilds.respond(p, a, fromId)));
     socket.on('guildLeave', onP(() => true, (p) => ctx.world.guilds.leave(p)));
     socket.on('guildKick', onP((id: number) => anyId(id), (p, id) => ctx.world.guilds.kick(p, id)));
     socket.on('guildSetRank', onP((id: number, r: number) => anyId(id) && isIntIn(r, 0, 9), (p, id, r) => ctx.world.guilds.setMemberRank(p, id, r)));

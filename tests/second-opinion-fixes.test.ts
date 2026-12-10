@@ -274,7 +274,11 @@ test('#20 an address is confirmed by the link e-mailed at registration, and agai
     assert.equal(account().emailConfirmedAt, null);
     assert.match(await (await client.request('/account')).text(), /email-unconfirmed/);
 
-    const confirmed = await client.request(`/confirm-email?token=${first}`);
+    // GET shows the confirmation form without burning the token (safe against mail pre-fetchers); POST consumes it.
+    const getFirst = await client.request(`/confirm-email?token=${first}`);
+    assert.equal(getFirst.status, 200);
+    assert.equal(account().emailConfirmedAt, null, 'GET does not consume the token');
+    const confirmed = await client.post('/confirm-email', { _csrf: await client.csrf(`/confirm-email?token=${first}`), token: first! });
     assert.equal(confirmed.status, 303);
     assert.equal(confirmed.headers.get('location'), '/account?done=email_confirmed');
     assert.ok(account().emailConfirmedAt, 'the address is confirmed');
@@ -290,7 +294,8 @@ test('#20 an address is confirmed by the link e-mailed at registration, and agai
     assert.ok(second, 'a link was sent to the new address');
     assert.equal((await client.post('/account/email/confirm', { _csrf: await client.csrf('/account') })).status, 429);
     // Opened from another browser (not logged in), the link confirms too.
-    const elsewhere = await new TestClient(mailing.url).request(`/confirm-email?token=${second}`);
+    const guest = new TestClient(mailing.url);
+    const elsewhere = await guest.post('/confirm-email', { _csrf: await guest.csrf(`/confirm-email?token=${second}`), token: second! });
     assert.equal(elsewhere.headers.get('location'), '/login?notice=email_confirmed');
     assert.ok(account().emailConfirmedAt);
   } finally {

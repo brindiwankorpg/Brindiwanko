@@ -138,14 +138,14 @@ export class AdminRepository {
     /** Each log: its query, the alias of its table, and the condition that keeps one account's lines. */
     const logs: Record<LogType, { select: string; alias: string; account: string }> = {
       connections: {
-        select: `SELECT l.id, l.created_at AS at, a.username AS account, c.name AS character, l.event, l.ip FROM connection_log l
-        JOIN accounts a ON a.id = l.account_id LEFT JOIN characters c ON c.id = l.character_id`,
+        select: `SELECT l.id, l.created_at AS at, COALESCE(a.username, '#' || l.account_id) AS account, c.name AS character, l.event, l.ip FROM connection_log l
+        LEFT JOIN accounts a ON a.id = l.account_id LEFT JOIN characters c ON c.id = l.character_id`,
         alias: 'l',
         account: 'l.account_id = @account',
       },
       admin: {
-        select: `SELECT l.id, l.created_at AS at, a.username AS admin, l.action, l.target, l.details FROM admin_log l
-        JOIN accounts a ON a.id = l.admin_id`,
+        select: `SELECT l.id, l.created_at AS at, COALESCE(a.username, '#' || l.admin_id) AS admin, l.action, l.target, l.details FROM admin_log l
+        LEFT JOIN accounts a ON a.id = l.admin_id`,
         alias: 'l',
         account: "(l.target = 'account:' || @account OR l.target IN (SELECT 'character:' || id FROM characters WHERE account_id = @account))",
       },

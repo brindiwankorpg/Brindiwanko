@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="<%= locale %>">
+<head>
+  <%- include('../partials/head', { title: t('account.confirm.title') }) %>
+  <meta name="referrer" content="no-referrer">
+</head>
+<body class="site">
+  <%- include('../partials/lang-switch') %>
+  <main class="window form-window">
+    <h1><%= t('account.confirm.title') %></h1>
+    <% if (!valid) { %>
+      <p class="form-error" role="alert"><%= t('error.account.confirm_invalid') %></p>
+    <% } else { %>
+      <form method="post" action="/confirm-email" class="stacked-form" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <input type="hidden" name="token" value="<%= token %>">
+        <button type="submit" class="button primary"><%= t('account.confirm.submit') %></button>
+      </form>
+    <% } %>
+  </main>
+  <footer class="site-footer"><a href="/"><%= t('common.back_home') %></a></footer>
+</body>
+</html>

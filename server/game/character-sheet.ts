@@ -154,8 +154,8 @@ export class CharacterSheet {
       spent--;
     }
     if (excess > 0) {
-      p.allocated = allocated;
       this.ctx.progression.setAllocated(p.characterId, allocated);
+      p.allocated = allocated;
     }
     return excess;
   }
@@ -166,8 +166,9 @@ export class CharacterSheet {
     const gains = this.ctx.settings.peek('statPointGains', DEFAULT_SETTINGS.statPointGains);
     if ((gains[param] ?? DEFAULT_SETTINGS.statPointGains[param]) <= 0) return;
     if (freePoints(p.level, this.setting('statPointsPerLevel'), p.allocated) < 1) return;
-    p.allocated = { ...p.allocated, [param]: (p.allocated[param] ?? 0) + 1 };
-    this.ctx.progression.setAllocated(p.characterId, p.allocated);
+    const next = { ...p.allocated, [param]: (p.allocated[param] ?? 0) + 1 };
+    this.ctx.progression.setAllocated(p.characterId, next);
+    p.allocated = next;
     this.statsChanged(p);
   }
 
@@ -204,9 +205,15 @@ export class CharacterSheet {
 
   /** Opens a shop for the player and resolves when the player closes it. */
   async openShop(p: PlayerSession, goods: { kind: ItemKind; id: number; price: number | null }[], purchaseOnly: boolean): Promise<void> {
-    const list = goods.map((g) => this.good(g.kind, g.id, g.price)).filter((g): g is ShopGood => g !== null);
+    const entries = goods
+      .map((g) => {
+        const view = this.good(g.kind, g.id, g.price);
+        return view ? { ...view, customPrice: g.price } : null;
+      })
+      .filter((g): g is ShopGood & { customPrice: number | null } => g !== null);
+    const list: ShopGood[] = entries.map(({ customPrice: _c, ...view }) => view);
     const payload: ShopPayload = { goods: list, purchaseOnly, sellRate: this.setting('sellRate'), lowestPrices: Object.fromEntries(this.shopPrices.all()) };
-    await this.openWindow(p, { kind: 'shop', goods: list, purchaseOnly }, (closed) => p.socket.emit('shopOpen', payload, closed));
+    await this.openWindow(p, { kind: 'shop', goods: entries, purchaseOnly }, (closed) => p.socket.emit('shopOpen', payload, closed));
   }
 
   /** Buys `quantity` of the article `index` of the open shop. */
@@ -218,14 +225,16 @@ export class CharacterSheet {
     const def = good.kind === 'item' ? this.ctx.gameData.get('item', good.id)
       : good.kind === 'weapon' ? this.ctx.gameData.get('weapon', good.id) : this.ctx.gameData.get('armor', good.id);
     if (!def) return;
+    // Resolve non-custom prices live from the database so live price edits cannot be arbitraged through an open shop.
+    const unitPrice = good.customPrice === null ? def.price : (good.customPrice ?? good.price);
     const inv = this.ctx.inventoryService;
-    if (!this.ctx.inventory.buy(p.characterId, good.kind, good.id, qty, good.price, inv.maxOf(good.kind, good.id), this.setting('bagSize'))) {
-      const key = this.ctx.inventory.gold(p.characterId) < good.price * qty ? 'error.shop.not_enough_gold' : 'error.bag.full';
+    if (!this.ctx.inventory.buy(p.characterId, good.kind, good.id, qty, unitPrice, inv.maxOf(good.kind, good.id), this.setting('bagSize'))) {
+      const key = this.ctx.inventory.gold(p.characterId) < unitPrice * qty ? 'error.shop.not_enough_gold' : 'error.bag.full';
       p.socket.emit('notify', { key, params: { currency: this.world.currencyName() } });
       return;
     }
-    this.ctx.admin.logSale(p.characterId, 'buy', good.kind, good.id, qty, good.price * qty);
-    p.socket.emit('notify', { key: 'notify.bought', params: { name: good.name, count: qty, price: good.price * qty, currency: this.world.currencyName() }, icon: good.icon });
+    this.ctx.admin.logSale(p.characterId, 'buy', good.kind, good.id, qty, unitPrice * qty);
+    p.socket.emit('notify', { key: 'notify.bought', params: { name: def.name, count: qty, price: unitPrice * qty, currency: this.world.currencyName() }, icon: def.icon });
     p.socket.emit('playerUpdate', { gold: this.ctx.inventory.gold(p.characterId) });
     this.world.pushInventory(p);
     this.world.refreshEvents(p);
@@ -324,9 +333,17 @@ export class CharacterSheet {
     for (const done of [...waits]) done();
   }
 
+  /** Transfers busy ownership to the open shop/bank window when an enclosing event finishes while a window is still open. */
+  holdBusyForOpenWindow(p: PlayerSession): boolean {
+    if (!p.ui || !this.openWindows.has(p)) return false;
+    this.uiHeldBusy.add(p);
+    return true;
+  }
+
   /** Keeps a window open until the client acknowledges its closing, disconnects or the server closes it. */
   private async openWindow(p: PlayerSession, ui: NonNullable<PlayerSession['ui']>, show: (closed: () => void) => void): Promise<void> {
     if (!this.world.isLive(p)) return;
+    this.world.trade.cancel(p);
     if (p.ui) this.closeWindows(p);
     p.ui = ui;
     // A window opened by a parallel event holds the player too, as one opened by a dialogue does:

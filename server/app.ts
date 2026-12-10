@@ -70,6 +70,14 @@ export function createApp(ctx: ServerContext): Express {
 
   // Static files. Generated/imported graphics keep the standard sheet folder layout under /img.
   const staticOptions = { maxAge: ctx.config.production ? '1d' : 0 };
+  // Never expose build-time metadata or leftover dev source maps in production.
+  app.use((req, res, next) => {
+    if (req.path === '/build/preload.json' || (ctx.config.production && req.path.startsWith('/build/') && req.path.endsWith('.map'))) {
+      res.status(404).type('text/plain').send('Not found');
+      return;
+    }
+    next();
+  });
   // The game's own scripts and styles keep fixed names: browsers must revalidate them (ETag, cheap 304)
   // so an update reaches players at once. Only the content-hashed chunks may be cached for long.
   app.use('/build', express.static(`${PATHS.public}/build`, {
@@ -86,7 +94,7 @@ export function createApp(ctx: ServerContext): Express {
   app.use('/uploads', express.static(PATHS.uploads, {
     ...staticOptions,
     setHeaders: (res) => {
-      res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; sandbox");
+      res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; frame-ancestors 'none'; sandbox");
       res.setHeader('X-Content-Type-Options', 'nosniff');
     },
   }));

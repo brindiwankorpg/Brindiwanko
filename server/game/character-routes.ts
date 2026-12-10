@@ -140,6 +140,7 @@ export function characterRouter(ctx: ServerContext): Router {
       return;
     }
     if (updatedGuildId !== null) ctx.world.guilds.notifyGuildUpdated(updatedGuildId);
+    ctx.world.party.characterDeleted(id);
     res.redirect(303, '/characters');
   });
 

@@ -58,7 +58,9 @@ const INVISIBLE = /(?![‍️])\p{Default_Ignorable_Code_Point}/gu;
  * or direction-changing characters, trimmed, cut to a maximum length.
  */
 export function cleanPlayerText(raw: string, max: number): string {
-  return raw.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(INVISIBLE, '').trim().slice(0, max);
+  const cleaned = raw.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(INVISIBLE, '').trim().slice(0, max);
+  // Reject strings made solely of emoji joiners / variation selectors (invisible to readers).
+  return cleaned.replace(EMOJI_JOINERS, '').trim() ? cleaned : '';
 }
 
 /** A line typed in the chat as it is handled: no control or invisible characters, trimmed, cut to the maximum length. */
@@ -287,7 +289,7 @@ export class SocialService {
 
   /** Reports a player: stored for the administration panel, and told to the moderators online. */
   report(p: PlayerSession, targetId: number, reason: string): void {
-    const text = reason.replace(/\s+/g, ' ').trim().slice(0, MAX_REPORT_LENGTH);
+    const text = cleanPlayerText(reason.replace(/\s+/g, ' '), MAX_REPORT_LENGTH);
     const target = this.ctx.characters.findById(targetId);
     if (!target || target.id === p.characterId || !text) return;
     const now = Date.now();
@@ -314,7 +316,7 @@ export class SocialService {
   private allowed(p: PlayerSession, text: string): boolean {
     const s = p.social;
     const now = Date.now();
-    s.tokens = Math.min(CHAT_BURST, s.tokens + (now - s.lastRefill) / 1000 / CHAT_REFILL_S);
+    s.tokens = Math.min(CHAT_BURST, s.tokens + Math.max(0, now - s.lastRefill) / 1000 / CHAT_REFILL_S);
     s.lastRefill = now;
     if (s.tokens < 1) {
       this.system(p, 'error.chat.flood');
@@ -336,7 +338,7 @@ export class SocialService {
   private allowedEmote(p: PlayerSession): boolean {
     const s = p.social;
     const now = Date.now();
-    s.emoteTokens = Math.min(CHAT_BURST, s.emoteTokens + (now - s.lastEmoteRefill) / 1000 / CHAT_REFILL_S);
+    s.emoteTokens = Math.min(CHAT_BURST, s.emoteTokens + Math.max(0, now - s.lastEmoteRefill) / 1000 / CHAT_REFILL_S);
     s.lastEmoteRefill = now;
     if (s.emoteTokens < 1) {
       this.system(p, 'error.chat.flood');
@@ -387,7 +389,7 @@ export class SocialService {
       this.command(p, line);
       return;
     }
-    if (this.muted(p)) return;
+    if (this.isMuted(p)) return;
     this.say(p, channel, line, false);
   }
 
@@ -399,7 +401,7 @@ export class SocialService {
       this.system(p, 'error.chat.staff_only');
       return;
     }
-    if (this.muted(p) || !this.allowed(p, text)) return;
+    if (this.isMuted(p) || !this.allowed(p, text)) return;
     const message: ChatMessage = { channel, from: { id: p.characterId, name: p.name }, text, action: action || undefined, links: this.links(text), at: Date.now() };
     if (channel === 'map') this.deliver(this.world.playersOn(p.mapId, p.instance), message, p);
     else if (channel === 'global') this.deliver(this.world.allPlayers(), message, p);
@@ -413,8 +415,8 @@ export class SocialService {
     }
   }
 
-  /** Tells (and tells the player) whether its account is muted. */
-  private muted(p: PlayerSession): boolean {
+  /** Tells (and notifies the player) whether its account is muted. */
+  isMuted(p: PlayerSession): boolean {
     // Read once per session (not on every message): the sanction commands reset it.
     if (p.mute === undefined) p.mute = this.ctx.admin.muteInfo(p.accountId);
     if (p.mute && p.mute.until <= sqlDate(Date.now())) p.mute = null;
@@ -426,7 +428,7 @@ export class SocialService {
 
   /** Sends a private message. */
   private whisper(p: PlayerSession, target: PlayerSession | undefined, name: string, text: string): void {
-    if (this.muted(p)) return;
+    if (this.isMuted(p)) return;
     if (!target) {
       this.system(p, 'error.chat.offline', { name });
       return;
@@ -529,7 +531,7 @@ export class SocialService {
 
   /** Shows an emotion balloon above the player, for everyone on the map who does not ignore them. */
   emote(p: PlayerSession, balloon: number): void {
-    if (this.muted(p) || p.invisible || !this.allowedEmote(p)) return;
+    if (this.isMuted(p) || p.invisible || !this.allowedEmote(p)) return;
     const payload = { id: p.characterId, balloon: Math.max(1, Math.min(10, Math.trunc(balloon))) };
     for (const r of this.world.playersOn(p.mapId, p.instance)) {
       if (r !== p && this.ignores(r, p.characterId)) continue;

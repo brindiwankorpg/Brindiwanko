@@ -17,12 +17,12 @@ import type { ServerContext } from '../context.js';
 import type { Account } from '../db/accounts.js';
 import { readCookie, safeRedirectPath } from '../http/cookies.js';
 import { addressKey } from '../http/address.js';
-import { clearAnonymousCsrfCookie, verifyCsrf } from '../http/csrf.js';
+import { clearAnonymousCsrfCookie, newCsrfToken, verifyCsrf } from '../http/csrf.js';
 import { field } from '../http/form.js';
 import { SlidingWindowLimiter } from '../http/rate-limit.js';
-import { SESSION_COOKIE } from '../http/session.js';
+import { sessionCookieName } from '../http/session.js';
 import { setLocaleCookie } from '../i18n.js';
-import { DEVICE_COOKIE, DEVICE_MAX_AGE_MS } from './device.js';
+import { deviceCookieName, DEVICE_MAX_AGE_MS } from './device.js';
 import { LOGIN_NOTICES, sendEmailConfirmation } from './account-routes.js';
 import { currentAccount } from './middleware.js';
 
@@ -45,11 +45,19 @@ function startSession(req: Request, res: Response, account: Account, next: strin
     }
     req.session.accountId = account.id;
     req.session.locale = account.locale;
+    // Initialize the session CSRF token eagerly so parallel tabs opened right after login share one token.
+    req.session.csrfToken = newCsrfToken();
     if (isLocale(account.locale)) setLocaleCookie(res, account.locale);
-    res.cookie(DEVICE_COOKIE, deviceToken, { httpOnly: true, sameSite: 'lax', secure, maxAge: DEVICE_MAX_AGE_MS, path: '/' });
+    res.cookie(deviceCookieName(secure), deviceToken, { httpOnly: true, sameSite: 'lax', secure, maxAge: DEVICE_MAX_AGE_MS, path: '/' });
     // The anonymous form token is not needed any more: the session has its own.
     clearAnonymousCsrfCookie(req, res);
-    req.session.save(() => res.redirect(303, next));
+    req.session.save((saveErr) => {
+      if (saveErr) {
+        res.status(500).render('error', { code: 500, messageKey: 'error.http.server' });
+        return;
+      }
+      res.redirect(303, next);
+    });
   });
 }
 
@@ -86,14 +94,14 @@ export function authRouter(ctx: ServerContext): Router {
       res.redirect(303, AFTER_LOGIN_PATH);
       return;
     }
-    const noticeKey = typeof req.query.notice === 'string' ? (LOGIN_NOTICES[req.query.notice] ?? null) : null;
+    const noticeKey = typeof req.query.notice === 'string' && Object.hasOwn(LOGIN_NOTICES, req.query.notice) ? LOGIN_NOTICES[req.query.notice]! : null;
     res.render('auth/login', { errorKey: null, errorParams: {}, values: {}, next: safeRedirectPath(req.query.next, ''), noticeKey });
   });
 
   router.post('/login', requireHttps, verifyCsrf, async (req, res) => {
     const username = field(req, 'username');
     const next = safeRedirectPath(field(req, 'next'), AFTER_LOGIN_PATH);
-    const result = await ctx.auth.login(username, field(req, 'password'), req.ip ?? 'unknown', readCookie(req, DEVICE_COOKIE));
+    const result = await ctx.auth.login(username, field(req, 'password'), req.ip ?? 'unknown', readCookie(req, deviceCookieName(secure)));
     if (!result.ok) {
       const status = result.errorKey === 'error.auth.too_many_attempts' ? 429 : result.errorKey === 'error.auth.busy' ? 503 : 401;
       res.status(status).render('auth/login', {
@@ -144,7 +152,7 @@ export function authRouter(ctx: ServerContext): Router {
     if (!result.ok) {
       if (result.errorKey === 'error.auth.setup_code') setupFailures.record(address);
       if (result.errorKey === 'error.auth.username_taken' || result.errorKey === 'error.auth.email_taken') takenAnswers.record(address);
-      renderRegister(res, 400, result.errorKey, values);
+      renderRegister(res, result.errorKey === 'error.auth.busy' ? 503 : 400, result.errorKey, values);
       return;
     }
     registrations.record(address);
@@ -162,7 +170,7 @@ export function authRouter(ctx: ServerContext): Router {
       ctx.editLocks.releaseAll(account.id);
     }
     req.session.destroy(() => {
-      res.clearCookie(SESSION_COOKIE);
+      res.clearCookie(sessionCookieName(secure), { path: '/', httpOnly: true, sameSite: 'lax', secure });
       res.redirect(303, '/');
     });
   });

@@ -316,14 +316,20 @@ export class MapScene {
     this.player.sprite = { image: appearanceSheet(appearance, this.tileSize), single: true, object: false, index: 0 };
   }
 
-  /** Adds (or refreshes) another player. */
+  /** Adds (or refreshes) another player (`x < 0` means currently outside the area of interest). */
   addRemote(info: RemotePlayer): void {
-    this.unseenRemotes.delete(info.id);
-    const character = this.remotes.get(info.id)?.character ?? this.prepare(new MapCharacter());
-    character.locate(info.x, info.y);
+    const existing = this.remotes.get(info.id) ?? this.unseenRemotes.get(info.id);
+    const character = existing?.character ?? this.prepare(new MapCharacter());
+    character.locate(Math.max(0, info.x), Math.max(0, info.y));
     character.direction = info.direction;
     character.sprite = { image: appearanceSheet(info.appearance, this.tileSize), single: true, object: false, index: 0 };
-    this.remotes.set(info.id, { info, character });
+    if (info.x < 0 || info.y < 0) {
+      this.remotes.delete(info.id);
+      this.unseenRemotes.set(info.id, { info, character });
+    } else {
+      this.unseenRemotes.delete(info.id);
+      this.remotes.set(info.id, { info, character });
+    }
   }
 
   /** Removes another player. */
@@ -349,17 +355,25 @@ export class MapScene {
     }
   }
 
-  /** Adds (or refreshes) a monster. */
+  /** Adds (or refreshes) a monster (`x < 0` means currently outside the area of interest). */
   async addMonster(view: MonsterView): Promise<void> {
-    this.unseenMonsters.delete(view.id);
     const character = this.prepare(new MapCharacter());
-    character.locate(view.x, view.y);
+    character.locate(Math.max(0, view.x), Math.max(0, view.y));
     character.direction = view.direction;
     character.moveSpeed = view.moveSpeed;
     character.stepAnime = true;
-    this.monsters.set(view.id, { view, character, hp: view.hp, maxHp: view.maxHp, hurt: 0, dying: 0 });
+    const entry = { view, character, hp: view.hp, maxHp: view.maxHp, hurt: 0, dying: 0 };
+    if (view.x < 0 || view.y < 0) {
+      this.monsters.delete(view.id);
+      this.unseenMonsters.set(view.id, entry);
+    } else {
+      this.unseenMonsters.delete(view.id);
+      this.monsters.set(view.id, entry);
+    }
     const image = view.characterName ? await this.assets.image('characters', view.characterName) : null;
-    if (image && this.monsters.get(view.id)?.character === character) character.sprite = { image, ...sheetFlags(view.characterName), index: view.characterIndex };
+    if (image && (this.monsters.get(view.id) ?? this.unseenMonsters.get(view.id))?.character === character) {
+      character.sprite = { image, ...sheetFlags(view.characterName), index: view.characterIndex };
+    }
   }
 
   /** Moves or turns a monster (one-cell steps are walked one after the other, see {@link followCharacter}). */
@@ -514,7 +528,7 @@ export class MapScene {
     const name = view.image.characterName;
     if (name && view.image.tileId === 0) {
       const image = await this.assets.image('characters', name);
-      if (image) character.sprite = { image, ...sheetFlags(name), index: view.image.characterIndex };
+      if (image && this.events.get(view.id)?.view === view) character.sprite = { image, ...sheetFlags(name), index: view.image.characterIndex };
     }
   }
 

@@ -35,6 +35,17 @@ const FUNCTIONS: Record<string, (...args: number[]) => number> = {
   pow: (x, y) => Math.pow(x, Math.min(10, y)),
   random: () => Math.random(),
 };
+const FUNCTION_ARITY: Record<string, readonly [number, number]> = {
+  min: [1, 16],
+  max: [1, 16],
+  floor: [1, 1],
+  ceil: [1, 1],
+  round: [1, 1],
+  abs: [1, 1],
+  sqrt: [1, 1],
+  pow: [2, 2],
+  random: [0, 0],
+};
 const MAX_LENGTH = 300;
 
 /** Error raised for an invalid formula, with the position of the problem. */
@@ -152,6 +163,8 @@ class Parser {
         }
       }
       this.expect(')');
+      const arity = FUNCTION_ARITY[fn];
+      if (arity && (args.length < arity[0] || args.length > arity[1])) throw new FormulaError(pos);
       return { k: 'call', fn, args };
     }
     throw new FormulaError(pos);

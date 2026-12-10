@@ -11,8 +11,15 @@
  */
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
-/** Name of the device cookie. */
+/** Name of the device cookie (plain HTTP / development). */
 export const DEVICE_COOKIE = 'brindiwanko.device';
+/** Host-locked device cookie name used over HTTPS (production). */
+export const HOST_DEVICE_COOKIE = '__Host-brindiwanko.device';
+
+/** Effective device cookie name for the server's transport mode. */
+export function deviceCookieName(production: boolean): string {
+  return production ? HOST_DEVICE_COOKIE : DEVICE_COOKIE;
+}
 
 /** Lifetime of a device cookie (renewed at each login). */
 export const DEVICE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;

@@ -67,11 +67,18 @@ export function registerModerationCommands(world: World): void {
   };
   const unknown = (p: PlayerSession, words: string[]) => social.system(p, 'error.social.unknown_player', { name: words.join(' ') });
 
-  // /kick: a player disconnected by the staff (it may log in again).
+  // /kick: a player disconnected by the staff (it may log in again). Admins can also target invisible staff.
   social.commands.set(
     'kick',
     staff('kick', (p, words) => {
-      const found = split(words, (name) => social.findOnline(name));
+      const admin = hasRole(roleOf(p), 'admin');
+      const findTarget = (name: string) => {
+        const visible = social.findOnline(name);
+        if (visible || !admin) return visible;
+        const lower = name.toLowerCase();
+        return [...world.allPlayers()].find((o) => world.isLive(o) && o.name.toLowerCase() === lower);
+      };
+      const found = split(words, findTarget);
       if (!found) return social.system(p, 'error.chat.offline', { name: words.join(' ') });
       const { target, rest } = found;
       report(p, moderation.kick(actor(p), target.accountId, rest.join(' ')), 'notify.mod.kicked', { name: target.name });

@@ -216,7 +216,7 @@ export interface ClientToServerEvents {
   tradeConfirm: () => void;
   tradeCancel: () => void;
   partyInvite: (characterId: number) => void;
-  partyRespond: (accept: boolean) => void;
+  partyRespond: (accept: boolean, fromId?: number) => void;
   partyLeave: () => void;
   partyKick: (characterId: number) => void;
   partyPromote: (characterId: number) => void;
@@ -227,7 +227,7 @@ export interface ClientToServerEvents {
   /** Asks for one page of the directory of the guilds of the server (search in names and tags). */
   guildDirectory: (query: { search: string; page: number }, ack: (result: GuildDirectoryPage) => void) => void;
   guildInvite: (characterId: number) => void;
-  guildRespond: (accept: boolean) => void;
+  guildRespond: (accept: boolean, fromId?: number) => void;
   guildLeave: () => void;
   guildKick: (characterId: number) => void;
   guildSetRank: (characterId: number, rank: number) => void;

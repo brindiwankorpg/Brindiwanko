@@ -61,7 +61,10 @@ export async function backupNow(db: Db, dir: string, keep: number, uploads: stri
   rmSync(partial, { recursive: true, force: true });
   mkdirSync(partial);
   await db.backup(join(partial, BACKUP_DB));
-  if (uploads && existsSync(uploads)) await cp(uploads, join(partial, BACKUP_UPLOADS), { recursive: true });
+  if (uploads && existsSync(uploads)) {
+    await cp(uploads, join(partial, BACKUP_UPLOADS), { recursive: true, filter: (src) => !src.endsWith('.part') });
+  }
+  rmSync(target, { recursive: true, force: true });
   renameSync(partial, target);
   const backups = listBackups(dir);
   for (const old of backups.slice(0, Math.max(0, backups.length - keep))) rmSync(join(dir, old), { recursive: true, force: true });
@@ -140,23 +143,27 @@ export function scheduleBackups(db: Db, dir: string, uploads: string | null, sch
   };
 }
 
-/** Tables (with their columns), indexes and other objects (triggers, views) of a database. */
+/** Tables (with their columns), indexes (with normalized SQL) and other objects (triggers, views, virtual tables) of a database. */
 interface SchemaShape {
   tables: Map<string, string>;
-  indexes: Set<string>;
+  indexes: Map<string, string>;
   others: string[];
 }
 
-/** Reads the shape of a database: what `sqlite_master` lists, the columns of each table. */
+const normalizeSql = (sql: string | null): string => (sql ?? '').replace(/\s+/g, ' ').trim();
+
+/** Reads the shape of a database: what `sqlite_master` lists, every column (including generated ones) of each table. */
 function shapeOf(db: Database.Database): SchemaShape {
-  const rows = db.prepare<[], { type: string; name: string }>('SELECT type, name FROM sqlite_master').all();
-  const columns = db.prepare<[string], string>('SELECT name FROM pragma_table_info(?)').pluck();
-  const shape: SchemaShape = { tables: new Map(), indexes: new Set(), others: [] };
-  for (const { type, name } of rows) {
+  const rows = db.prepare<[], { type: string; name: string; sql: string | null }>('SELECT type, name, sql FROM sqlite_master').all();
+  const columns = db.prepare<[string], string>('SELECT name FROM pragma_table_xinfo(?)').pluck();
+  const shape: SchemaShape = { tables: new Map(), indexes: new Map(), others: [] };
+  for (const { type, name, sql } of rows) {
     // SQLite's own objects (sequences, statistics, automatic indexes of UNIQUE columns) are not schema.
     if (name.startsWith('sqlite_')) continue;
-    if (type === 'table') shape.tables.set(name, columns.all(name).sort().join(','));
-    else if (type === 'index') shape.indexes.add(name);
+    if (type === 'table') {
+      if (/\bvirtual\s+table\b/i.test(sql ?? '')) shape.others.push(`virtual ${name}`);
+      else shape.tables.set(name, columns.all(name).sort().join(','));
+    } else if (type === 'index') shape.indexes.set(name, normalizeSql(sql));
     else shape.others.push(`${type} ${name}`);
   }
   return shape;
@@ -204,6 +211,12 @@ export function backupSchemaProblem(file: string, migrationsDir = PATHS.migratio
     if (!hasSqliteHeader(file)) return 'error.admin.invalid_backup';
     const db = new Database(file, { readonly: true, fileMustExist: true });
     try {
+      // Never evaluate untrusted views, virtual tables or functions while inspecting an uploaded database.
+      db.pragma('trusted_schema = OFF');
+      // Inspect sqlite_master BEFORE querying schema_migrations (a malicious VIEW named schema_migrations could infinite-loop).
+      const shape = shapeOf(db);
+      if (shape.others.length > 0) return 'error.admin.backup_unsafe';
+      if (!shape.tables.has('schema_migrations')) return 'error.admin.invalid_backup';
       const versions = db.prepare<[], number>('SELECT version FROM schema_migrations ORDER BY version').pluck().all();
       const known = listMigrations(migrationsDir).map((m) => m.version);
       const newest = versions.at(-1);
@@ -211,12 +224,9 @@ export function backupSchemaProblem(file: string, migrationsDir = PATHS.migratio
       if (versions.some((v) => !known.includes(v))) return newest > known.at(-1)! ? 'error.admin.backup_newer' : 'error.admin.invalid_backup';
       // Migrations are applied in order: a backup has every one of them up to its newest.
       if (versions.join() !== known.filter((v) => v <= newest).join()) return 'error.admin.invalid_backup';
-      const shape = shapeOf(db);
-      if (shape.others.length > 0) return 'error.admin.backup_unsafe';
       const reference = referenceShape(newest, migrationsDir);
-      const same = <T>(a: Set<T> | Map<T, unknown>, b: Set<T> | Map<T, unknown>) => a.size === b.size && [...a.keys()].every((k) => b.has(k));
+      const same = (a: Map<string, string>, b: Map<string, string>) => a.size === b.size && [...a.entries()].every(([k, v]) => b.get(k) === v);
       if (!same(shape.tables, reference.tables) || !same(shape.indexes, reference.indexes)) return 'error.admin.invalid_backup';
-      for (const [table, columns] of reference.tables) if (shape.tables.get(table) !== columns) return 'error.admin.invalid_backup';
       return null;
     } finally {
       db.close();
@@ -233,6 +243,7 @@ export function backupProblem(file: string): string | null {
   try {
     const db = new Database(file, { readonly: true, fileMustExist: true });
     try {
+      db.pragma('trusted_schema = OFF');
       // A truncated or corrupted file must not replace the live database.
       return db.pragma('quick_check', { simple: true }) === 'ok' ? null : 'error.admin.invalid_backup';
     } finally {
@@ -248,6 +259,9 @@ export function checkBackup(file: string): boolean {
   return backupProblem(file) === null;
 }
 
+/** Longest time the backup verification worker may run before being terminated. */
+const CHECK_WORKER_TIMEOUT_MS = 60_000;
+
 /** Code of the worker thread reading every page of an uploaded backup (CommonJS, run with `eval`: no file to resolve). */
 const CHECK_WORKER = `
 const { parentPort, workerData } = require('node:worker_threads');
@@ -256,6 +270,7 @@ try {
   const Database = require(workerData.library);
   const db = new Database(workerData.file, { readonly: true, fileMustExist: true });
   try {
+    db.pragma('trusted_schema = OFF');
     ok = db.pragma('quick_check', { simple: true }) === 'ok';
   } finally {
     db.close();
@@ -263,6 +278,54 @@ try {
 } catch {}
 parentPort.postMessage(ok);
 `;
+
+/** Code of the worker thread stripping sessions and secrets off the game loop. */
+const STRIP_WORKER = `
+const { parentPort, workerData } = require('node:worker_threads');
+let ok = false;
+try {
+  const Database = require(workerData.library);
+  const copy = new Database(workerData.file);
+  try {
+    copy.pragma('trusted_schema = OFF');
+    copy.pragma('journal_mode = DELETE');
+    copy.pragma('secure_delete = ON');
+    copy.transaction(() => {
+      for (const { type, name } of copy.prepare("SELECT type, name FROM sqlite_master WHERE type IN ('trigger', 'view')").all()) {
+        copy.exec('DROP ' + (type === 'view' ? 'VIEW' : 'TRIGGER') + ' IF EXISTS "' + name.replaceAll('"', '""') + '"');
+      }
+      copy.exec('DELETE FROM sessions; DELETE FROM server_secrets;');
+      if (copy.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'password_resets'").get()) copy.exec('DELETE FROM password_resets;');
+      if (copy.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'email_confirmations'").get()) copy.exec('DELETE FROM email_confirmations;');
+    })();
+    ok = true;
+  } finally {
+    copy.close();
+  }
+} catch {}
+parentPort.postMessage(ok);
+`;
+
+/** Runs a worker script on a backup file with a hard timeout so a pathological file cannot hang forever. */
+function runBackupWorker(code: string, file: string): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    const worker = new Worker(code, { eval: true, workerData: { file, library: createRequire(import.meta.url).resolve('better-sqlite3') } });
+    const done = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    const timer = setTimeout(() => {
+      void worker.terminate();
+      done(false);
+    }, CHECK_WORKER_TIMEOUT_MS).unref();
+    worker.once('message', (ok: unknown) => done(ok === true));
+    worker.once('error', () => done(false));
+    worker.once('exit', () => done(false));
+  });
+}
 
 /**
  * Same check as {@link backupProblem}, the page reading in a worker thread: reading a backup of hundreds of
@@ -272,13 +335,12 @@ parentPort.postMessage(ok);
 export async function inspectBackup(file: string): Promise<string | null> {
   const problem = backupSchemaProblem(file);
   if (problem) return problem;
-  const sound = await new Promise<boolean>((resolve) => {
-    const worker = new Worker(CHECK_WORKER, { eval: true, workerData: { file, library: createRequire(import.meta.url).resolve('better-sqlite3') } });
-    worker.once('message', (ok: unknown) => resolve(ok === true));
-    worker.once('error', () => resolve(false));
-    worker.once('exit', () => resolve(false));
-  });
-  return sound ? null : 'error.admin.invalid_backup';
+  return (await runBackupWorker(CHECK_WORKER, file)) ? null : 'error.admin.invalid_backup';
+}
+
+/** Runs {@link stripSecrets} in a worker thread so large restores do not block the game loop. */
+export async function stripSecretsInWorker(file: string): Promise<boolean> {
+  return runBackupWorker(STRIP_WORKER, file);
 }
 
 /** Tells whether an uploaded backup may be restored (see {@link inspectBackup}). */

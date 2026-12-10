@@ -123,8 +123,8 @@ export class QuestService {
     if (!quest || current?.status === 2) return;
     // The items to hand in must still be in the bag (they could have been moved while the hand-in dialogue was open).
     if (!this.canHandIn(p, quest)) return;
-    // The quest is completed with its rewards, or not at all: one refused write (full disk...) must not
-    // leave it completed without them, since it could then never be completed again.
+    // The quest status and all rewards are committed together in one SQLite transaction: one refused write
+    // (full disk...) or a crash in between cannot leave rewards committed without the completed status.
     const stored = this.world.storeTogether(p, () => {
       this.save(p, questId, { status: 2, step: current?.step ?? 0, counters: [] });
       this.reward(p, quest);
@@ -140,10 +140,7 @@ export class QuestService {
 
   /**
    * Completes a quest that completes on its own, with its rewards: stored all together and written to the
-   * database at once, as when the player hands it in (`complete`), or not at all. Otherwise the rewards (the
-   * items, the gold and the experience are written as they are given) could reach the database while the
-   * completed status waited for the next autosave: a crash in between, and the quest would be completed again
-   * on the player's return, with its rewards a second time.
+   * database at once in the same transaction, as when the player hands it in (`complete`), or not at all.
    * @param step - Step the quest is at once completed.
    * @returns Whether the quest was completed (a refused write leaves everything as it was, and tells the player).
    */
@@ -174,6 +171,8 @@ export class QuestService {
   }
 
   private save(p: PlayerSession, questId: number, value: Omit<QuestProgress, 'updatedAt'>): void {
+    const step = value.status === 1 ? this.quest(questId)?.steps[value.step] : undefined;
+    if (step) this.stepSignatures.set(`${questId}:${value.step}`, this.stepSignature(step));
     this.ctx.progression.setQuest(p.characterId, p.progress, questId, value);
   }
 
@@ -230,6 +229,33 @@ export class QuestService {
         return { value: Math.min(o.count, progress.counters[index] ?? 0), count: o.count };
       default:
         return { value: Math.min(1, progress.counters[index] ?? 0), count: 1 };
+    }
+  }
+
+  private readonly stepSignatures = new Map<string, string>();
+
+  /** Signature of a step's objectives (kinds and targets), used to detect reordered/changed objectives on live edits. */
+  private stepSignature(step: QuestData['steps'][number]): string {
+    return step.objectives
+      .map((o) => `${o.kind}:${o.kind === 'kill' ? o.enemyId : o.kind === 'talk' ? `${o.mapId}:${o.eventId}` : o.kind === 'reach' ? `${o.mapId}:${o.x}:${o.y}` : o.kind === 'collect' ? o.itemId : o.switchId}`)
+      .join('|');
+  }
+
+  /** Reconciles active quests after a live quest edit (resets stale counters when objectives changed). */
+  reconcileEdited(p: PlayerSession): void {
+    for (const [id, progress] of [...p.progress.quests]) {
+      if (progress.status !== 1) continue;
+      const quest = this.quest(id);
+      if (!quest) continue;
+      const step = quest.steps[progress.step];
+      if (!step) continue;
+      const key = `${id}:${progress.step}`;
+      const sig = this.stepSignature(step);
+      const prev = this.stepSignatures.get(key);
+      if (prev !== undefined && prev !== sig && progress.counters.length > 0) {
+        this.save(p, id, { status: 1, step: progress.step, counters: [] });
+      }
+      this.stepSignatures.set(key, sig);
     }
   }
 

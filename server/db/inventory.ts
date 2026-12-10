@@ -55,17 +55,29 @@ export class InventoryRepository {
     return this.quantityStmt.get(characterId, kind, id) ?? 0;
   }
 
+  /** Quantity kept in the personal bank of one entry. */
+  bankQuantity(characterId: number, kind: ItemKind, id: number): number {
+    return (
+      prepareCached<[number, string, number], number>(
+        this.db,
+        'SELECT quantity FROM character_bank WHERE character_id = ? AND item_kind = ? AND item_id = ?',
+        { pluck: true },
+      ).get(characterId, kind, id) ?? 0
+    );
+  }
+
   /**
    * Adds items, up to a maximum held quantity.
    * @returns The quantity actually added.
    */
   add(characterId: number, kind: ItemKind, id: number, amount: number, max: number): number {
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(max) || max < 0) return 0;
     return this.db.transaction(() => {
       const current = this.quantity(characterId, kind, id);
-      const next = Math.min(max, current + Math.max(0, amount));
+      const next = Math.min(max, current + amount);
       if (next > current) this.upsertStmt.run(characterId, kind, id, next);
       return next - current;
-    })();
+    }).immediate();
   }
 
   /**
@@ -74,15 +86,16 @@ export class InventoryRepository {
    * @returns The quantity actually removed.
    */
   remove(characterId: number, kind: ItemKind, id: number, amount: number, partial = false): number {
+    if (!Number.isSafeInteger(amount) || amount <= 0) return 0;
     return this.db.transaction(() => {
       const current = this.quantity(characterId, kind, id);
       if (!partial && current < amount) return 0;
-      const removed = Math.min(current, Math.max(0, amount));
+      const removed = Math.min(current, amount);
       if (removed === 0) return 0;
       if (current - removed === 0) this.deleteStmt.run(characterId, kind, id);
       else this.setStmt.run(current - removed, characterId, kind, id);
       return removed;
-    })();
+    }).immediate();
   }
 
   /** Number of different entries a character holds (bag slots used). */
@@ -103,15 +116,16 @@ export class InventoryRepository {
    * @returns The quantity actually added.
    */
   addToBank(characterId: number, kind: ItemKind, id: number, amount: number, max = 9999): number {
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(max) || max < 0) return 0;
     return this.db.transaction(() => {
-      const current = prepareCached<[number, string, number], number>(this.db, 'SELECT quantity FROM character_bank WHERE character_id = ? AND item_kind = ? AND item_id = ?', { pluck: true }).get(characterId, kind, id) ?? 0;
-      const next = Math.min(max, current + Math.max(0, amount));
+      const current = this.bankQuantity(characterId, kind, id);
+      const next = Math.min(max, current + amount);
       if (next > current) {
         prepareCached(this.db, `INSERT INTO character_bank (character_id, item_kind, item_id, quantity) VALUES (?, ?, ?, ?)
           ON CONFLICT(character_id, item_kind, item_id) DO UPDATE SET quantity = excluded.quantity`).run(characterId, kind, id, next);
       }
       return next - current;
-    })();
+    }).immediate();
   }
 
   /** Gold kept in the personal bank. */
@@ -126,10 +140,10 @@ export class InventoryRepository {
    * @returns The quantity moved (0 if not enough items, or the destination is full).
    */
   moveToBank(characterId: number, kind: ItemKind, id: number, amount: number, toBank: boolean, max: number): number {
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(max) || max < 0) return 0;
     return this.db.transaction(() => {
       const bagQty = this.quantity(characterId, kind, id);
-      const bankRow = prepareCached<[number, string, number], number>(this.db, 'SELECT quantity FROM character_bank WHERE character_id = ? AND item_kind = ? AND item_id = ?', { pluck: true });
-      const bankQty = bankRow.get(characterId, kind, id) ?? 0;
+      const bankQty = this.bankQuantity(characterId, kind, id);
       const from = toBank ? bagQty : bankQty;
       const to = toBank ? bankQty : bagQty;
       const moved = Math.min(amount, from, Math.max(0, max - to));
@@ -143,7 +157,7 @@ export class InventoryRepository {
       setBag(toBank ? bagQty - moved : bagQty + moved);
       setBank(toBank ? bankQty + moved : bankQty - moved);
       return moved;
-    })();
+    }).immediate();
   }
 
   /**
@@ -151,15 +165,15 @@ export class InventoryRepository {
    * @returns `false` when there is not enough gold on the giving side.
    */
   moveBankGold(characterId: number, amount: number): boolean {
+    if (!Number.isSafeInteger(amount) || amount === 0) return false;
     return this.db.transaction(() => {
       const purse = this.gold(characterId);
       const bank = this.bankGold(characterId);
-      const a = Math.trunc(amount);
-      if (a === 0 || (a > 0 && purse < a) || (a < 0 && bank < -a) || purse - a > MAX_GOLD || bank + a > MAX_GOLD) return false;
-      this.setGoldStmt.run(purse - a, characterId);
-      prepareCached(this.db, 'UPDATE characters SET bank_gold = ? WHERE id = ?').run(bank + a, characterId);
+      if ((amount > 0 && purse < amount) || (amount < 0 && bank < -amount) || purse - amount > MAX_GOLD || bank + amount > MAX_GOLD) return false;
+      this.setGoldStmt.run(purse - amount, characterId);
+      prepareCached(this.db, 'UPDATE characters SET bank_gold = ? WHERE id = ?').run(bank + amount, characterId);
       return true;
-    })();
+    }).immediate();
   }
 
   /**
@@ -167,14 +181,17 @@ export class InventoryRepository {
    * @returns `false` when the price cannot be paid or the items do not fit.
    */
   buy(characterId: number, kind: ItemKind, id: number, amount: number, unitPrice: number, max: number, bagSize: number): boolean {
+    if (!Number.isSafeInteger(amount) || amount < 1 || !Number.isSafeInteger(unitPrice) || unitPrice < 0 || !Number.isSafeInteger(max) || max < 1 || !Number.isSafeInteger(bagSize) || bagSize < 1) return false;
+    const cost = unitPrice * amount;
+    if (!Number.isSafeInteger(cost) || cost < 0) return false;
     return this.db.transaction(() => {
       const current = this.quantity(characterId, kind, id);
-      if (amount < 1 || current + amount > max) return false;
+      if (current + amount > max) return false;
       if (current === 0 && this.entryCount(characterId) >= bagSize) return false;
-      if (!this.spendGold(characterId, unitPrice * amount)) return false;
+      if (!this.spendGold(characterId, cost)) return false;
       this.upsertStmt.run(characterId, kind, id, current + amount);
       return true;
-    })();
+    }).immediate();
   }
 
   /**
@@ -183,12 +200,15 @@ export class InventoryRepository {
    *   would be taken for gold that cannot be held).
    */
   sell(characterId: number, kind: ItemKind, id: number, amount: number, unitPrice: number): boolean {
+    if (!Number.isSafeInteger(amount) || amount < 1 || !Number.isSafeInteger(unitPrice) || unitPrice < 0) return false;
+    const gain = unitPrice * amount;
+    if (!Number.isSafeInteger(gain) || gain < 0) return false;
     return this.db.transaction(() => {
-      if (amount < 1 || this.gold(characterId) + unitPrice * amount > MAX_GOLD) return false;
+      if (this.gold(characterId) + gain > MAX_GOLD) return false;
       if (this.remove(characterId, kind, id, amount) !== amount) return false;
-      this.changeGold(characterId, unitPrice * amount);
+      this.changeGold(characterId, gain);
       return true;
-    })();
+    }).immediate();
   }
 
   /** Gold of a character. */
@@ -201,11 +221,13 @@ export class InventoryRepository {
    * @returns The new amount.
    */
   changeGold(characterId: number, delta: number): number {
+    if (!Number.isFinite(delta)) return this.gold(characterId);
+    const step = Math.trunc(delta);
     return this.db.transaction(() => {
-      const next = Math.min(MAX_GOLD, Math.max(0, this.gold(characterId) + Math.trunc(delta)));
+      const next = Math.min(MAX_GOLD, Math.max(0, this.gold(characterId) + step));
       this.setGoldStmt.run(next, characterId);
       return next;
-    })();
+    }).immediate();
   }
 
   /**
@@ -213,11 +235,12 @@ export class InventoryRepository {
    * @returns `true` when paid.
    */
   spendGold(characterId: number, amount: number): boolean {
+    if (!Number.isSafeInteger(amount) || amount < 0) return false;
     return this.db.transaction(() => {
       const gold = this.gold(characterId);
-      if (amount < 0 || gold < amount) return false;
+      if (gold < amount) return false;
       this.setGoldStmt.run(gold - amount, characterId);
       return true;
-    })();
+    }).immediate();
   }
 }

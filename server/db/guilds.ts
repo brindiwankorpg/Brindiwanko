@@ -42,6 +42,11 @@ export type CreateResult = { ok: true; guild: Guild } | { ok: false; error: 'err
 export class GuildRepository {
   /** Tag of each guild, shown under the names of its members to everyone around (read at every map entry). */
   private readonly tags = new Map<number, string>();
+  /** Cached directory rows (rebuilt only when SQLite `total_changes()` advances or on explicit invalidation). */
+  private directoryCache: {
+    changes: number;
+    rows: { id: number; name: string; tag: string; nameFold: string; tagFold: string; level: number; members: number; emblem: Emblem; leader: string }[];
+  } | null = null;
 
   constructor(private readonly db: Db) {
     // Guilds founded before name keys existed get theirs.
@@ -73,6 +78,11 @@ export class GuildRepository {
     return prepareCached<[number], number>(this.db, 'SELECT COUNT(*) FROM guild_members WHERE guild_id = ?', { pluck: true }).get(guildId) ?? 0;
   }
 
+  /** Invalidates the cached directory snapshot. */
+  invalidateDirectory(): void {
+    this.directoryCache = null;
+  }
+
   /**
    * One page of the directory of guilds shown to players without one: name, tag, emblem, level, number of
    * members and leader (whom to write to), the largest first. The search looks in the names and tags,
@@ -81,22 +91,42 @@ export class GuildRepository {
    * @param page - Page wanted (from 0; past the last one, the last one is given).
    */
   directory(search = '', page = 0, pageSize = GUILD_DIRECTORY_PAGE): GuildDirectoryPage {
-    type Row = { id: number; name: string; tag: string; emblem: string; level: number; members: number; leader: string | null };
-    const rows = prepareCached<[], Row>(this.db, `SELECT g.id, g.name, g.tag, g.emblem, g.level, COUNT(m.character_id) AS members,
-      (SELECT c.name FROM guild_members gm JOIN characters c ON c.id = gm.character_id WHERE gm.guild_id = g.id AND gm.rank = 0 LIMIT 1) AS leader
-      FROM guilds g LEFT JOIN guild_members m ON m.guild_id = g.id GROUP BY g.id ORDER BY members DESC, g.name`).all();
+    const changes = prepareCached<[], number>(this.db, 'SELECT total_changes()', { pluck: true }).get() ?? -1;
+    let rows = this.directoryCache?.changes === changes ? this.directoryCache.rows : null;
+    if (!rows) {
+      type Row = { id: number; name: string; tag: string; emblem: string; level: number; members: number; leader: string | null };
+      // Single linear LEFT JOIN instead of a correlated subquery per guild.
+      const raw = prepareCached<[], Row>(this.db, `SELECT g.id, g.name, g.tag, g.emblem, g.level, COUNT(m.character_id) AS members,
+        MAX(CASE WHEN m.rank = 0 THEN c.name END) AS leader
+        FROM guilds g
+        LEFT JOIN guild_members m ON m.guild_id = g.id
+        LEFT JOIN characters c ON c.id = m.character_id AND m.rank = 0
+        GROUP BY g.id ORDER BY members DESC, g.name`).all();
+      rows = raw.map((r) => ({
+        id: r.id,
+        name: r.name,
+        tag: r.tag,
+        nameFold: foldText(r.name),
+        tagFold: foldText(r.tag),
+        level: r.level,
+        members: r.members,
+        emblem: sanitizeEmblem(safeJsonParse(r.emblem, {})),
+        leader: r.leader ?? '',
+      }));
+      this.directoryCache = { changes, rows };
+    }
     const needle = foldText(search);
-    const found = needle ? rows.filter((r) => foldText(r.name).includes(needle) || foldText(r.tag).includes(needle)) : rows;
+    const found = needle ? rows.filter((r) => r.nameFold.includes(needle) || r.tagFold.includes(needle)) : rows;
     const pages = Math.max(1, Math.ceil(found.length / pageSize));
     const current = Math.max(0, Math.min(pages - 1, Math.trunc(page) || 0));
-    const guilds = found.slice(current * pageSize, (current + 1) * pageSize).map((r) => ({
-      id: r.id,
-      name: r.name,
-      tag: r.tag,
-      level: r.level,
-      members: r.members,
-      emblem: sanitizeEmblem(safeJsonParse(r.emblem, {})),
-      leader: r.leader ?? '',
+    const guilds = found.slice(current * pageSize, (current + 1) * pageSize).map(({ id, name, tag, level, members, emblem, leader }) => ({
+      id,
+      name,
+      tag,
+      level,
+      members,
+      emblem,
+      leader,
     }));
     return { guilds, total: found.length, page: current, pageSize };
   }
@@ -141,21 +171,26 @@ export class GuildRepository {
       prepareCached(this.db, 'INSERT INTO guild_members (character_id, guild_id, rank) VALUES (?, ?, 0)').run(founderId, id);
       this.log(id, founderId, 'created', { name });
       this.tags.delete(id);
+      this.directoryCache = null;
       return { ok: true, guild: this.get(id)! };
     }).immediate();
   }
 
   /** Adds a member at the lowest rank (fails if already in a guild). */
   addMember(guildId: number, characterId: number, rank: number): boolean {
-    return prepareCached(this.db, 'INSERT OR IGNORE INTO guild_members (character_id, guild_id, rank) VALUES (?, ?, ?)').run(characterId, guildId, rank).changes === 1;
+    const added = prepareCached(this.db, 'INSERT OR IGNORE INTO guild_members (character_id, guild_id, rank) VALUES (?, ?, ?)').run(characterId, guildId, rank).changes === 1;
+    if (added) this.directoryCache = null;
+    return added;
   }
 
   removeMember(characterId: number): void {
     prepareCached(this.db, 'DELETE FROM guild_members WHERE character_id = ?').run(characterId);
+    this.directoryCache = null;
   }
 
   setRank(characterId: number, rank: number): void {
     prepareCached(this.db, 'UPDATE guild_members SET rank = ? WHERE character_id = ?').run(rank, characterId);
+    this.directoryCache = null;
   }
 
   setRankInfo(guildId: number, rank: number, name: string, permissions: number): void {
@@ -170,6 +205,7 @@ export class GuildRepository {
   disband(guildId: number): void {
     prepareCached(this.db, 'DELETE FROM guilds WHERE id = ?').run(guildId);
     this.tags.delete(guildId);
+    this.directoryCache = null;
   }
 
   /** Stores level and experience. */
@@ -177,6 +213,7 @@ export class GuildRepository {
     // Called at every experience gain of a guild member: the statement is compiled once.
     this.progressStmt ??= prepareCached<[number, number, number]>(this.db, 'UPDATE guilds SET level = ?, xp = ? WHERE id = ?');
     this.progressStmt.run(level, xp, guildId);
+    this.directoryCache = null;
   }
 
   private progressStmt: Statement<[number, number, number]> | undefined;
@@ -196,7 +233,9 @@ export class GuildRepository {
    * @returns The quantity moved.
    */
   moveItems(guildId: number, characterId: number, kind: ItemKind, id: number, amount: number, deposit: boolean, slots: number, bagMax: number, bagRoom: boolean): number {
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(slots) || slots < 0 || !Number.isSafeInteger(bagMax) || bagMax < 0) return 0;
     return this.db.transaction(() => {
+      if (this.membership(characterId)?.guildId !== guildId) return 0;
       const bagQ = prepareCached<[number, string, number], number>(this.db, 'SELECT quantity FROM character_items WHERE character_id = ? AND item_kind = ? AND item_id = ?', { pluck: true });
       const bankQ = prepareCached<[number, string, number], number>(this.db, 'SELECT quantity FROM guild_bank_items WHERE guild_id = ? AND item_kind = ? AND item_id = ?', { pluck: true });
       const inBag = bagQ.get(characterId, kind, id) ?? 0;
@@ -219,20 +258,22 @@ export class GuildRepository {
       else prepareCached(this.db, 'DELETE FROM guild_bank_items WHERE guild_id = ? AND item_kind = ? AND item_id = ?').run(guildId, kind, id);
       this.log(guildId, characterId, deposit ? 'deposit' : 'withdraw', { kind, id, quantity: moved });
       return moved;
-    })();
+    }).immediate();
   }
 
   /** Moves gold between a member and the guild bank (positive = deposit). */
   moveGold(guildId: number, characterId: number, amount: number): boolean {
+    if (!Number.isSafeInteger(amount) || amount === 0) return false;
     return this.db.transaction(() => {
+      if (this.membership(characterId)?.guildId !== guildId) return false;
       const purse = prepareCached<[number], number>(this.db, 'SELECT gold FROM characters WHERE id = ?', { pluck: true }).get(characterId) ?? 0;
       const bank = prepareCached<[number], number>(this.db, 'SELECT gold FROM guilds WHERE id = ?', { pluck: true }).get(guildId) ?? 0;
-      if (amount === 0 || (amount > 0 && purse < amount) || (amount < 0 && bank < -amount) || purse - amount > MAX_GOLD || bank + amount > MAX_GOLD) return false;
+      if ((amount > 0 && purse < amount) || (amount < 0 && bank < -amount) || purse - amount > MAX_GOLD || bank + amount > MAX_GOLD) return false;
       prepareCached(this.db, 'UPDATE characters SET gold = ? WHERE id = ?').run(purse - amount, characterId);
       prepareCached(this.db, 'UPDATE guilds SET gold = ? WHERE id = ?').run(bank + amount, guildId);
       this.log(guildId, characterId, amount > 0 ? 'deposit_gold' : 'withdraw_gold', { amount: Math.abs(amount) });
       return true;
-    })();
+    }).immediate();
   }
 
   // --- Log -----------------------------------------------------------------------

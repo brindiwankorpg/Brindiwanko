@@ -262,6 +262,7 @@ export function databaseRouter(ctx: ServerContext): Router {
     // The monsters of a deleted enemy leave the maps; cleaned references may have changed other enemies.
     if (type === 'enemy' || clean) ctx.world.combat.enemiesChanged();
     if (SHOWN_TYPES.has(type) || clean) ctx.world.definitionsChanged();
+    ctx.admin.logAdmin(currentAccount(res)!.id, 'delete_record', `${type}:${id}`, { clean });
     res.json({ ok: true });
   });
 
@@ -306,6 +307,7 @@ export function databaseRouter(ctx: ServerContext): Router {
     })();
     if (pointsReset) ctx.world.resetAllocatedPoints();
     ctx.world.systemChanged();
+    ctx.admin.logAdmin(currentAccount(res)!.id, 'update_system', 'editor', { pointsReset });
     res.json({ system: readSystem(ctx) });
   });
 
@@ -425,6 +427,7 @@ export function databaseRouter(ctx: ServerContext): Router {
     ctx.world.combat.enemiesChanged();
     ctx.world.statsContentChanged();
     ctx.world.definitionsChanged();
+    ctx.admin.logAdmin(currentAccount(res)!.id, 'import_database', 'editor', { quarantined, pointsReset });
     res.json({ ok: true, counts: Object.fromEntries(Object.entries(records).map(([t, l]) => [t, (l as unknown[]).length])), quarantined, missingRefs: { count: missing.length, first: missing.slice(0, 10) } });
   });
 

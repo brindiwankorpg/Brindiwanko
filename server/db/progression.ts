@@ -181,38 +181,56 @@ export class ProgressionRepository {
   }
 
   /**
+   * Writes the personal changes made since the last flush into the database, without clearing the dirty sets.
+   * Call inside a transaction and invoke {@link clearDirty} only once the outermost transaction commits.
+   */
+  writeDirty(characterId: number, progress: CharacterProgress): boolean {
+    const d = progress.dirty;
+    if (d.switches.size + d.variables.size + d.selfSwitches.size + d.quests.size === 0) return false;
+    for (const id of d.switches) {
+      if (progress.switches.has(id)) this.stmts.switchOn.run(characterId, id);
+      else this.stmts.switchOff.run(characterId, id);
+    }
+    for (const id of d.variables) {
+      const v = progress.variables.get(id);
+      if (v === undefined) this.stmts.variableDel.run(characterId, id);
+      else this.stmts.variableSet.run(characterId, id, v);
+    }
+    for (const key of d.selfSwitches) {
+      const [mapId, eventId, letter] = key.split(':');
+      if (progress.selfSwitches.has(key)) this.stmts.selfOn.run(characterId, Number(mapId), Number(eventId), letter!);
+      else this.stmts.selfOff.run(characterId, Number(mapId), Number(eventId), letter!);
+    }
+    for (const id of d.quests) {
+      const q = progress.quests.get(id);
+      if (q) this.stmts.questSet.run(characterId, id, q.status, q.step, JSON.stringify(q.counters));
+      else this.stmts.questDel.run(characterId, id);
+    }
+    return true;
+  }
+
+  /** Clears the dirty sets once the transaction that wrote them has committed. */
+  clearDirty(progress: CharacterProgress): void {
+    progress.dirty.switches.clear();
+    progress.dirty.variables.clear();
+    progress.dirty.selfSwitches.clear();
+    progress.dirty.quests.clear();
+  }
+
+  /**
    * Writes the personal changes made since the last flush, in one transaction. Called by the
    * world when it saves a player (autosave, checkpoint, leaving), so that an event changing a
    * dozen variables does not write to the disk a dozen times in the middle of a game tick.
+   * Inside an outer transaction, dirty flags are left intact so an outer rollback cannot lose them.
    */
   flush(characterId: number, progress: CharacterProgress): void {
     const d = progress.dirty;
     if (d.switches.size + d.variables.size + d.selfSwitches.size + d.quests.size === 0) return;
+    const nested = this.db.inTransaction;
     this.db.transaction(() => {
-      for (const id of d.switches) {
-        if (progress.switches.has(id)) this.stmts.switchOn.run(characterId, id);
-        else this.stmts.switchOff.run(characterId, id);
-      }
-      for (const id of d.variables) {
-        const v = progress.variables.get(id);
-        if (v === undefined) this.stmts.variableDel.run(characterId, id);
-        else this.stmts.variableSet.run(characterId, id, v);
-      }
-      for (const key of d.selfSwitches) {
-        const [mapId, eventId, letter] = key.split(':');
-        if (progress.selfSwitches.has(key)) this.stmts.selfOn.run(characterId, Number(mapId), Number(eventId), letter!);
-        else this.stmts.selfOff.run(characterId, Number(mapId), Number(eventId), letter!);
-      }
-      for (const id of d.quests) {
-        const q = progress.quests.get(id);
-        if (q) this.stmts.questSet.run(characterId, id, q.status, q.step, JSON.stringify(q.counters));
-        else this.stmts.questDel.run(characterId, id);
-      }
+      this.writeDirty(characterId, progress);
     })();
-    d.switches.clear();
-    d.variables.clear();
-    d.selfSwitches.clear();
-    d.quests.clear();
+    if (!nested) this.clearDirty(progress);
   }
 
   /** Sets a personal switch (memory now, database at the next {@link flush}). */
@@ -253,26 +271,26 @@ export class ProgressionRepository {
     };
   }
 
-  /** Sets a global switch. */
+  /** Sets a global switch (database first, so a failed write never diverges memory from disk). */
   setGlobalSwitch(global: GlobalProgress, id: number, on: boolean): void {
     if (on) {
-      global.switches.add(id);
       this.stmts.gSwitchOn.run(id);
+      global.switches.add(id);
     } else {
-      global.switches.delete(id);
       this.stmts.gSwitchOff.run(id);
+      global.switches.delete(id);
     }
   }
 
-  /** Sets a global variable (clamped). */
+  /** Sets a global variable (clamped; database first). */
   setGlobalVariable(global: GlobalProgress, id: number, value: number): void {
     const v = clampVariable(value);
     if (v === 0) {
-      global.variables.delete(id);
       this.stmts.gVariableDel.run(id);
+      global.variables.delete(id);
     } else {
-      global.variables.set(id, v);
       this.stmts.gVariableSet.run(id, v);
+      global.variables.set(id, v);
     }
   }
 
