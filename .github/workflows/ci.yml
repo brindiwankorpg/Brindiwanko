@@ -29,3 +29,6 @@ jobs:
 
       - name: Test
         run: npm test
+        env:
+          # Le runner est jetable et n'héberge aucun autre service : l'isolation réseau du sandbox n'y est pas nécessaire.
+          SANDBOX_WITHOUT_NETWORK_ISOLATION: "1"
