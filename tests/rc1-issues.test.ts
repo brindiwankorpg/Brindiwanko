@@ -77,7 +77,7 @@ test('a number asked by an event is typed on the keyboard, erased with Backspace
     replaceChildren(...nodes: Node[]): void { this.children = nodes; }
     querySelectorAll(): Node[] { return []; }
   }
-  stub(t, 'document', { createElement: () => new Node(), querySelector: () => null, documentElement: {} });
+  stub(t, 'document', { createElement: () => new Node(), createTextNode: () => new Node(), getElementById: () => null, querySelector: () => null, documentElement: {} });
   const { input, press } = keyboard(t);
   const { MessageWindow } = await import('../client/ui/message.js');
   const sounds: string[] = [];

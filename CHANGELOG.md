@@ -36,6 +36,19 @@
 
 ---
 
+<a id="fr-unreleased"></a>
+
+## 🚧 Non publié
+
+- 🔢 **Saisie d'un nombre au clavier** ([#2](https://github.com/brindiwankorpg/Brindiwanko/issues/2)) — la commande `Saisie d’un nombre` accepte les chiffres du clavier et du pavé numérique (`Verr. num.` activé) : ils entrent par la droite, comme sur une calculatrice, et `Retour arrière` efface le dernier. Les flèches et les boutons ▲/▼ fonctionnent comme avant.
+- 🔒 **E-mails dans le journal en développement** ([#5](https://github.com/brindiwankorpg/Brindiwanko/issues/5)) — sans `SMTP_URL` et hors production, le journal ne montre plus que l'adresse masquée, l'objet et la présence d'un lien. `MAIL_LOG_CONTENT=1` y écrit de nouveau les e-mails entiers, pour essayer « Mot de passe oublié ? » en local.
+- 🙈 **Fichiers `.env` ignorés par Git** ([#1](https://github.com/brindiwankorpg/Brindiwanko/issues/1)) — `.env` et `.env.*` (sauf `.env.example`), qui peuvent contenir des secrets.
+- 🧪 **Tests** — `3` tests de régression. Suite portée à **410** tests.
+
+<sub>📁 `.gitignore` · `client/engine/input.ts` · `client/ui/message.ts` · `client/game.ts` · `server/mail.ts` · `server/config.ts` · `server/index.ts` · `server/admin/admin-routes.ts` · `README.md` · `tests/rc1-issues.test.ts`</sub>
+
+---
+
 <a id="fr-rc-1"></a>
 
 ## ✅ 1.0.0-rc.1 &nbsp;<sub>06/12/2026</sub>
@@ -601,6 +614,19 @@ La bêta 2 a été préparée en 6 lots de corrections, du plus récent au plus 
 <sub>✅ released</sub>
 
 </div>
+
+---
+
+<a id="en-unreleased"></a>
+
+## 🚧 Unreleased
+
+- 🔢 **Numbers typed on the keyboard** ([#2](https://github.com/brindiwankorpg/Brindiwanko/issues/2)) — the `Input number` command accepts the digits of the keyboard and of the numpad (`Num Lock` on): they enter from the right, as on a calculator, and `Backspace` erases the last one. The arrows and the ▲/▼ buttons work as before.
+- 🔒 **E-mails in the development log** ([#5](https://github.com/brindiwankorpg/Brindiwanko/issues/5)) — without `SMTP_URL` and outside production, the log only shows the masked address, the subject and whether there is a link. `MAIL_LOG_CONTENT=1` writes whole e-mails there again, to try "Forgotten password?" locally.
+- 🙈 **`.env` files ignored by Git** ([#1](https://github.com/brindiwankorpg/Brindiwanko/issues/1)) — `.env` and `.env.*` (except `.env.example`), which may hold secrets.
+- 🧪 **Tests** — `3` regression tests. Suite raised to **410** tests.
+
+<sub>📁 `.gitignore` · `client/engine/input.ts` · `client/ui/message.ts` · `client/game.ts` · `server/mail.ts` · `server/config.ts` · `server/index.ts` · `server/admin/admin-routes.ts` · `README.md` · `tests/rc1-issues.test.ts`</sub>
 
 ---
 

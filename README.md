@@ -341,6 +341,7 @@ Toutes les variables d'environnement sont facultatives :
 | `UV_THREADPOOL_SIZE` | `4` | Nombre de threads de Node.js (hachage des mots de passe, compression, fichiers) ; la moitié d'entre eux au plus peut hacher des mots de passe en même temps. `8` est conseillé sur un serveur public (à définir dans l'environnement du processus, avant le démarrage de Node.js). |
 | `MAX_CHARACTERS` | `4` | Nombre maximal de personnages par compte. |
 | `SMTP_URL` / `MAIL_FROM` | — | Serveur SMTP sortant et adresse d'expéditeur, utilisés pour les e-mails de réinitialisation de mot de passe, les avis de changement d'adresse et les liens de confirmation d'adresse (envoyés à l'inscription et à chaque changement ; une adresse non confirmée ne bloque rien). |
+| `MAIL_LOG_CONTENT` | — | Sans `SMTP_URL` et hors production, le journal du serveur ne montre qu'un résumé des e-mails (adresse masquée, objet). `1` : y écrire les e-mails entiers, liens de réinitialisation de mot de passe compris, pour essayer cette fonction en local. |
 
 ---
 
@@ -1003,6 +1004,7 @@ All environment variables are optional:
 | `UV_THREADPOOL_SIZE` | `4` | Number of Node.js threads (password hashing, compression, files); at most half of them can hash passwords at the same time. `8` is advised on a public server (set it in the process environment, before Node.js starts). |
 | `MAX_CHARACTERS` | `4` | Maximum number of characters per account. |
 | `SMTP_URL` / `MAIL_FROM` | — | Outgoing SMTP server and sender address, used for password reset emails, address-change notices and address confirmation links (sent at sign-up and after each change; an unconfirmed address blocks nothing). |
+| `MAIL_LOG_CONTENT` | — | Without `SMTP_URL` and outside production, the server log only shows a summary of each email (masked address, subject). `1`: write whole emails there, password reset links included, to try the feature locally. |
 
 ---
 
