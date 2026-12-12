@@ -9,7 +9,7 @@
 #### Ce qui change dans Brindiwanko, de la version la plus récente à la plus ancienne
 
 [![Version](https://img.shields.io/badge/version-1.0.0--rc.1-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-407%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-410%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 **🇫🇷 Français** &nbsp;·&nbsp; [🇬🇧 English version](#en-top) &nbsp;·&nbsp; [📖 README](README.md)
@@ -26,11 +26,12 @@
 
 | | Version | Date | En une phrase |
 | :---: | :--- | :---: | :--- |
+| 🚧 | [**Non publié**](#fr-unreleased) | — | Nombres saisis au clavier, e-mails masqués dans le journal en développement et fichiers `.env` ignorés par Git. |
 | ✅ | [**1.0.0-rc.1**](#fr-rc-1) | 06/12/2026 | Gains par point réparti réglables, réinitialisation auto des points et correctifs moteur/éditeur d'événements. |
 | ✅ | [**1.0.0-beta.2**](#fr-beta-2) | 29/11/2026 | Plus sûre et plus solide ; évènements, guildes et affichage sur téléphone corrigés. |
 | ✅ | [**1.0.0-beta.1**](#fr-beta-1) | 11/11/2026 | Première bêta du moteur et de son éditeur. |
 
-<sub>✅ publiée</sub>
+<sub>✅ publiée · 🚧 en préparation</sub>
 
 </div>
 
@@ -43,7 +44,17 @@
 - 🔢 **Saisie d'un nombre au clavier** ([#2](https://github.com/brindiwankorpg/Brindiwanko/issues/2)) — la commande `Saisie d’un nombre` accepte les chiffres du clavier et du pavé numérique (`Verr. num.` activé) : ils entrent par la droite, comme sur une calculatrice, et `Retour arrière` efface le dernier. Les flèches et les boutons ▲/▼ fonctionnent comme avant.
 - 🔒 **E-mails dans le journal en développement** ([#5](https://github.com/brindiwankorpg/Brindiwanko/issues/5)) — sans `SMTP_URL` et hors production, le journal ne montre plus que l'adresse masquée, l'objet et la présence d'un lien. `MAIL_LOG_CONTENT=1` y écrit de nouveau les e-mails entiers, pour essayer « Mot de passe oublié ? » en local.
 - 🙈 **Fichiers `.env` ignorés par Git** ([#1](https://github.com/brindiwankorpg/Brindiwanko/issues/1)) — `.env` et `.env.*` (sauf `.env.example`), qui peuvent contenir des secrets.
-- 🧪 **Tests** — `3` tests de régression. Suite portée à **410** tests.
+- 🧪 **Tests et documentation** — `3` tests de régression, suite portée à **410** tests ; nombre de tests et nouveau réglage ajoutés au README.
+
+### ⚠️ Avant de mettre à jour
+
+- 🔑 Pour suivre en local un lien « Mot de passe oublié ? » sans serveur SMTP, lancez maintenant le serveur avec `MAIL_LOG_CONTENT=1`. Rien ne change en production ni avec `SMTP_URL`.
+
+### 🆕 Nouveau réglage
+
+| Réglage | Où | Par défaut | Rôle |
+| :--- | :--- | :---: | :--- |
+| `MAIL_LOG_CONTENT` | Variable d'environnement | — | `1` : écrit les e-mails entiers dans le journal, en développement sans `SMTP_URL`. |
 
 <sub>📁 `.gitignore` · `client/engine/input.ts` · `client/ui/message.ts` · `client/game.ts` · `server/mail.ts` · `server/config.ts` · `server/index.ts` · `server/admin/admin-routes.ts` · `README.md` · `tests/rc1-issues.test.ts`</sub>
 
@@ -590,7 +601,7 @@ La bêta 2 a été préparée en 6 lots de corrections, du plus récent au plus 
 #### What changes in Brindiwanko, from the newest release to the oldest
 
 [![Version](https://img.shields.io/badge/version-1.0.0--rc.1-2563eb?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/tests-407%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/tests-410%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
 [🇫🇷 Version française](#fr-top) &nbsp;·&nbsp; **🇬🇧 English** &nbsp;·&nbsp; [📖 README](README.md#en-top)
@@ -607,11 +618,12 @@ La bêta 2 a été préparée en 6 lots de corrections, du plus récent au plus 
 
 | | Release | Date | In one sentence |
 | :---: | :--- | :---: | :--- |
+| 🚧 | [**Unreleased**](#en-unreleased) | — | Numbers typed on the keyboard, e-mails masked in the development log and `.env` files ignored by Git. |
 | ✅ | [**1.0.0-rc.1**](#en-rc-1) | 2026-12-06 | Configurable per-point stat gains, automatic point reset, and event engine & editor fixes. |
 | ✅ | [**1.0.0-beta.2**](#en-beta-2) | 2026-11-29 | Safer and sturdier; events, guilds and phone layout fixed. |
 | ✅ | [**1.0.0-beta.1**](#en-beta-1) | 2026-11-11 | First beta of the engine and its editor. |
 
-<sub>✅ released</sub>
+<sub>✅ released · 🚧 in preparation</sub>
 
 </div>
 
@@ -624,7 +636,17 @@ La bêta 2 a été préparée en 6 lots de corrections, du plus récent au plus 
 - 🔢 **Numbers typed on the keyboard** ([#2](https://github.com/brindiwankorpg/Brindiwanko/issues/2)) — the `Input number` command accepts the digits of the keyboard and of the numpad (`Num Lock` on): they enter from the right, as on a calculator, and `Backspace` erases the last one. The arrows and the ▲/▼ buttons work as before.
 - 🔒 **E-mails in the development log** ([#5](https://github.com/brindiwankorpg/Brindiwanko/issues/5)) — without `SMTP_URL` and outside production, the log only shows the masked address, the subject and whether there is a link. `MAIL_LOG_CONTENT=1` writes whole e-mails there again, to try "Forgotten password?" locally.
 - 🙈 **`.env` files ignored by Git** ([#1](https://github.com/brindiwankorpg/Brindiwanko/issues/1)) — `.env` and `.env.*` (except `.env.example`), which may hold secrets.
-- 🧪 **Tests** — `3` regression tests. Suite raised to **410** tests.
+- 🧪 **Tests and documentation** — `3` regression tests, suite raised to **410** tests; test count and new setting added to the README.
+
+### ⚠️ Before upgrading
+
+- 🔑 To follow a "Forgotten password?" link locally without an SMTP server, now start the server with `MAIL_LOG_CONTENT=1`. Nothing changes in production or with `SMTP_URL`.
+
+### 🆕 New setting
+
+| Setting | Where | Default | Purpose |
+| :--- | :--- | :---: | :--- |
+| `MAIL_LOG_CONTENT` | Environment variable | — | `1`: writes whole e-mails in the log, in development without `SMTP_URL`. |
 
 <sub>📁 `.gitignore` · `client/engine/input.ts` · `client/ui/message.ts` · `client/game.ts` · `server/mail.ts` · `server/config.ts` · `server/index.ts` · `server/admin/admin-routes.ts` · `README.md` · `tests/rc1-issues.test.ts`</sub>
 
