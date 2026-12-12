@@ -27,6 +27,7 @@ import { currentAccount, requireRoleApi } from '../auth/middleware.js';
 import type { ServerContext } from '../context.js';
 import { LOG_TYPES, sqlDate, type LogLine, type LogType } from '../db/admin.js';
 import { verifyCsrfHeader } from '../http/csrf.js';
+import { maskEmail } from '../mail.js';
 import { MAX_BAN_MINUTES, MAX_MUTE_MINUTES, MAX_REASON_LENGTH, Moderation, type SanctionResult } from './moderation.js';
 import { backupsDirOf, dataDirOf, restorePathOf } from '../paths.js';
 import { backupTime, inspectBackup, listBackups, prepareRestore, SQLITE_HEADER, stripSecretsInWorker, uploadsRestorePathOf } from '../db/backups.js';
@@ -643,10 +644,4 @@ export function adminRouter(ctx: ServerContext): Router {
   });
 
   return router;
-}
-
-/** `alice@example.com` → `a***@example.com`. */
-export function maskEmail(email: string): string {
-  const at = email.lastIndexOf('@');
-  return at > 0 ? `${email[0]}***${email.slice(at)}` : '***';
 }

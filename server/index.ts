@@ -46,7 +46,7 @@ if (!sandboxNetworkIsolated()) {
 }
 if (!config.production && config.publicUrl) {
   console.warn(
-    `[brindiwanko] PUBLIC_URL is set (${config.publicUrl}) but NODE_ENV is not "production": cookies are not Secure${config.smtpUrl ? '' : ' and, without SMTP_URL, "forgotten password" links are written in this log'} (set NODE_ENV=production on a public server)`,
+    `[brindiwanko] PUBLIC_URL is set (${config.publicUrl}) but NODE_ENV is not "production": cookies are not Secure${!config.smtpUrl && config.mailLogContent ? ' and, with MAIL_LOG_CONTENT=1, "forgotten password" links are written in this log' : ''} (set NODE_ENV=production on a public server)`,
   );
 }
 

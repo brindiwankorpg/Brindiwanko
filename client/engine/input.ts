@@ -10,6 +10,9 @@
  * Keyboard mapping: arrows or the physical W/A/S/D keys (Z/Q/S/D on AZERTY)
  * move; Enter, Space or the physical Z key (QWERTY) confirm; Escape or X cancel.
  * Movement uses physical key codes so both layouts work without settings.
+ *
+ * While a number is asked (`numberEntry`), the digit keys and Backspace are read
+ * with `takeTyped()`; the numpad then types digits instead of moving.
  */
 import type { Direction } from '../../shared/settings.js';
 
@@ -25,6 +28,15 @@ const ACTION_CODES = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyZ']);
 const CANCEL_CODES = new Set(['Escape', 'KeyX', 'Numpad0']);
 const NAV_BUTTON: Record<Direction, Button> = { 8: 'up', 2: 'down', 4: 'left', 6: 'right' };
 
+/**
+ * Digit typed by a key, or `null`. The numpad gives digits with Num Lock on only (arrows otherwise); the top
+ * row gives them without Shift too, where the layout prints other characters (AZERTY).
+ */
+function digitOf(e: KeyboardEvent): number | null {
+  const digit = /^\d$/.exec(e.key)?.[0] ?? /^Digit(\d)$/.exec(e.code)?.[1];
+  return digit === undefined ? null : Number(digit);
+}
+
 /** Collects input from every device. */
 export class Input {
   private readonly heldKeys: Direction[] = [];
@@ -37,6 +49,10 @@ export class Input {
    * before the next update runs; remembering it for one frame makes it count.
    */
   private tapped: Direction | 0 = 0;
+  /** A number is asked: digits are typed (see `takeTyped()`) instead of moving (numpad). */
+  numberEntry = false;
+  /** Digits typed since the last frame, `null` standing for Backspace. */
+  private typed: (number | null)[] = [];
   /** When `true`, keys are ignored (typing in a text field). */
   private suspended = false;
   /** Removes the window listeners once the game is over. */
@@ -65,6 +81,15 @@ export class Input {
 
   private onKeyDown(e: KeyboardEvent): void {
     if (this.suspended || this.isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (this.numberEntry) {
+      const digit = digitOf(e);
+      if (digit !== null || e.code === 'Backspace') {
+        // Only Backspace repeats: a digit key held a little long must not fill every box.
+        if (digit === null || !e.repeat) this.typed.push(digit);
+        e.preventDefault();
+        return;
+      }
+    }
     const d = MOVE_CODES[e.code];
     if (d) {
       if (!e.repeat) {
@@ -125,9 +150,17 @@ export class Input {
     return had;
   }
 
+  /** Returns and clears the digits typed while a number is asked, in order (`null`: Backspace). */
+  takeTyped(): (number | null)[] {
+    const typed = this.typed;
+    this.typed = [];
+    return typed;
+  }
+
   /** Drops pending presses (called once per frame after the UI and the map had their turn). */
   endFrame(): void {
     this.pressed.clear();
+    this.typed = [];
     this.tapped = 0;
   }
 
@@ -140,6 +173,7 @@ export class Input {
   clear(): void {
     this.heldKeys.length = 0;
     this.pressed.clear();
+    this.typed = [];
     this.heldButtons.clear();
     this.touchDirection = 0;
     this.tapped = 0;

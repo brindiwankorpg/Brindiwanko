@@ -1420,6 +1420,7 @@ export class Game implements MenuHost {
       if (this.chat.openOnTouch) this.chat.close();
       else this.toggleMainMenu();
     }
+    input.numberEntry = this.message.asksNumber;
     this.refreshFreeze();
     this.controller.update();
     input.endFrame();

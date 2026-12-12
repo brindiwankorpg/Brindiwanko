@@ -10,9 +10,9 @@
  *
  * A message may carry choices (a list shown once the text is typed out,
  * answered with the arrows and Action, or a click) or a number input (one
- * box per digit, changed with up/down, left/right to pick the digit, or the
- * small arrows with the mouse). The answer is the value `show()` resolves
- * with: the choice index (-2 when cancelled), the number, or 0.
+ * box per digit, typed on the keyboard, or changed with up/down, left/right to
+ * pick the digit, or the small arrows with the mouse). The answer is the value
+ * `show()` resolves with: the choice index (-2 when cancelled), the number, or 0.
  */
 import type { MessagePayload } from '../../shared/protocol.js';
 import type { UiAudio } from '../engine/audio.js';
@@ -71,6 +71,12 @@ export class MessageWindow {
   /** Tells whether a message is displayed or waiting. */
   get active(): boolean {
     return this.current !== null || this.queue.length > 0;
+  }
+
+  /** Tells whether a number is asked now (the keyboard then types digits). */
+  get asksNumber(): boolean {
+    const payload = this.current?.payload;
+    return this.asking && !payload?.choices?.length && Boolean(payload?.numberDigits);
   }
 
   /**
@@ -182,6 +188,18 @@ export class MessageWindow {
     this.choiceBox.replaceChildren(el('div', { className: 'number-input' }, [...boxes, ok]));
   }
 
+  /** A digit typed enters from the right, as on a calculator; `null` (Backspace) takes the last one back. */
+  private typeDigit(digit: number | null): void {
+    if (digit !== null && this.digits[0] !== 0) {
+      // Every box is taken.
+      this.audio.play('buzzer');
+      return;
+    }
+    this.digits = digit === null ? [0, ...this.digits.slice(0, -1)] : [...this.digits.slice(1), digit];
+    this.digitCursor = this.digits.length - 1;
+    this.audio.play('cursor');
+  }
+
   private numberValue(): number {
     return this.digits.reduce((n, d) => n * 10 + d, 0);
   }
@@ -202,7 +220,7 @@ export class MessageWindow {
     done.resolve(value);
   }
 
-  /** Arrow keys, Action and Cancel while choices or a number input are shown. */
+  /** Arrow keys, digits, Action and Cancel while choices or a number input are shown. */
   private updateAnswer(input: Input): void {
     const payload = this.current!.payload;
     if (payload.choices && payload.choices.length > 0) {
@@ -220,6 +238,11 @@ export class MessageWindow {
         else this.answer(cancel);
       }
       return;
+    }
+    const typed = input.takeTyped();
+    if (typed.length > 0) {
+      for (const digit of typed) this.typeDigit(digit);
+      this.renderDigits();
     }
     const n = this.digits.length;
     if (input.consume('left')) this.digitCursor = (this.digitCursor - 1 + n) % n;

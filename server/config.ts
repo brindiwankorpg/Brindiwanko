@@ -34,9 +34,11 @@
  * - `SMTP_URL` (mail server used to send the "forgotten password" e-mails, the
  *   notices of a changed address and the links confirming addresses, e.g.
  *   `smtps://user:password@smtp.example.org:465`; without it no e-mail is sent:
- *   in development the "forgotten password" link is written in the server log
+ *   in development a summary of each message is written in the server log
  *   instead, and addresses are not confirmed)
  * - `MAIL_FROM` (sender of those e-mails, e.g. `Brindiwanko <no-reply@example.org>`)
+ * - `MAIL_LOG_CONTENT` (set to `1`, in development without `SMTP_URL`, to write the whole e-mails in the
+ *   server log, "forgotten password" links included; ignored in production)
  */
 import { join } from 'node:path';
 import { PATHS, fromRoot } from './paths.js';
@@ -104,6 +106,8 @@ export const config = Object.freeze({
   smtpUrl: process.env.SMTP_URL || undefined,
   /** Sender of the e-mails. */
   mailFrom: process.env.MAIL_FROM || undefined,
+  /** In development without a mail server, whole e-mails (links included) are written in the server log. */
+  mailLogContent: boolFromEnv('MAIL_LOG_CONTENT'),
   /** Code protecting the registration of the first (administrator) account. */
   setupCode: process.env.SETUP_CODE || undefined,
   /** Session lifetime in milliseconds (30 days). */
