@@ -641,7 +641,7 @@ La Release Candidate **`1.0.0-rc.1`** est disponible depuis le 06/12/2026 ([page
 - 🧩 **Événements (direction au changement de page) :** lorsqu'un dialogue d'action fait basculer un événement vers une autre page (interrupteur local, interrupteur ou variable), la direction de la nouvelle page est désormais conservée au lieu d'être écrasée par l'ancienne orientation à la fin du dialogue.
 - 🗺️ **Éditeur d'événements :** consultation en lecture seule des événements existants sur une carte verrouillée par un autre administrateur ; curseur placé directement à l'intérieur des blocs composés insérés (`Condition`, `Boucle`, `Afficher des choix`) ; synchronisation automatique de `Jusqu’à (plage)` dans `Interrupteurs` et `Variables` ; champs de case masqués dans `Point de réapparition` en mode *Position actuelle du joueur* ; `Annulation` étendue aux 6 choix dans `Afficher des choix` ; indicateur `(K.O.)` dans le résumé de `Modifier les PV` ; et libellés distincts (`Interrupteur 1` / `Interrupteur 2`, `Case dans des variables`, `Position dans des variables`).
 - 🛡️ **Audit de sécurité et de robustesse de la RC 1 :** correction de toutes les anomalies relevées (1 critique, 12 hautes, 17 moyennes, 11 mineures) : doublon d'or/quête si le joueur se déconnecte en plein dialogue, ReDoS des SVG envoyés, sauvegardes piégées, rafale d'e-mails de changement d'adresse, plantage de la sandbox de scripts, atomicité des quêtes, zones de combat à travers les murs, comptage des dégâts, verrouillage des donjons, fuites d'invisibilité du staff, fuites de listeners côté client et bien d'autres (détail dans le [CHANGELOG.md](CHANGELOG.md#fr-rc-1)).
-- 🧪 **Tests & dépendances :** campagne complète sur les 9 catégories de commandes d'événements en navigateur, mise à jour de `nodemailer` (`^10.6.4`), **2 411 clés** i18n et suite portée à **407 tests automatisés**.
+- 🧪 **Tests & dépendances :** campagne complète sur les 9 catégories de commandes d'événements en navigateur, mise à jour de `nodemailer` (`^10.6.4`), **2 411 clés** i18n et suite portée à **410 tests automatisés**.
 
 > [!IMPORTANT]
 > **Mise à jour :**
@@ -700,7 +700,7 @@ La Release Candidate **`1.0.0-rc.1`** est disponible depuis le 06/12/2026 ([page
 
 > [!TIP]
 > 🎉 **RC 1 is out!** &nbsp;`1.0.0-rc.1` · 2026-12-06
-> What's inside: configurable per-point stat gains in the System tab with automatic point reset, event facing preserved across mid-dialogue page switches, read-only event inspection on locked maps, and event editor improvements (cursor inside inserted blocks, range sync, hidden cell fields in `Set respawn`, 6 cancel choices, K.O. summary and clearer labels). All of it is checked by **407 tests**.
+> What's inside: configurable per-point stat gains in the System tab with automatic point reset, event facing preserved across mid-dialogue page switches, read-only event inspection on locked maps, and event editor improvements (cursor inside inserted blocks, range sync, hidden cell fields in `Set respawn`, 6 cancel choices, K.O. summary and clearer labels). All of it is checked by **410 tests**.
 > 💾 Coming from beta 2? The database stays compatible *(open pages reload on their own for protocol `v7`)*. From beta 1, you need to start from a fresh database.
 > 👉 [Download RC 1](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-rc.1) · [What's new](#en-changelog) · [Full changelog](CHANGELOG.md#en-rc-1)
 
@@ -1306,7 +1306,7 @@ Release Candidate **`1.0.0-rc.1`** has been available since 2026-12-06 ([release
 - 🧩 **Events (facing across page switches):** when an action dialogue switches an event to another page (via a self-switch, switch or variable), the new page's direction is preserved instead of being overwritten by the previous facing when the dialogue ends.
 - 🗺️ **Event editor polish:** existing events on maps locked by another administrator can now be inspected read-only; inserting compound blocks (`If`, `Loop`, `Show choices`) places the cursor directly on the first inner empty slot; `Through (range)` stays synced on `Switches` and `Variables`; `Set respawn` hides destination cell fields in *Current player position* mode; `Show choices` cancel offers all 6 choices; `Change HP` summaries show `(K.O.)` when knockout is enabled; and condition/variable labels are now distinct (`Switch 1` / `Switch 2`, `Cell from variables`, `Position from variables`).
 - 🛡️ **RC 1 security and robustness audit:** every finding was fixed (1 critical, 12 high, 17 medium, 11 low): duplicated gold/quest when disconnecting mid-dialogue, SVG upload ReDoS, booby-trapped backups, e-mail change bursts, script sandbox crash, quest atomicity, area skills through walls, damage accounting, dungeon lockout, staff invisibility leaks, client listener leaks and more (details in [CHANGELOG.md](CHANGELOG.md#en-rc-1)).
-- 🧪 **Testing & dependencies:** full browser campaign covering all 9 event command categories, `nodemailer` updated (`^10.6.4`), **2,411** i18n keys and **407 automated tests**.
+- 🧪 **Testing & dependencies:** full browser campaign covering all 9 event command categories, `nodemailer` updated (`^10.6.4`), **2,411** i18n keys and **410 automated tests**.
 
 > [!IMPORTANT]
 > **Upgrading:**
