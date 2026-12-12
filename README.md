@@ -37,7 +37,7 @@
 
 > [!TIP]
 > 🎉 **La RC 1 est disponible !** &nbsp;`1.0.0-rc.1` · 06/12/2026
-> Au programme : gains par point de caractéristique configurables dans l'onglet Système avec réinitialisation automatique des points, conservation de la direction d'un événement lors d'un changement de page en cours de dialogue, consultation en lecture seule sur carte verrouillée, et améliorations de l'éditeur d'événements (curseur dans les blocs composés, synchronisation de plage, champs masqués dans `Point de réapparition`, 6 choix d'annulation, résumé K.O. et libellés clarifiés). Le tout est vérifié par **407 tests**.
+> Au programme : gains par point de caractéristique configurables dans l'onglet Système avec réinitialisation automatique des points, conservation de la direction d'un événement lors d'un changement de page en cours de dialogue, consultation en lecture seule sur carte verrouillée, et améliorations de l'éditeur d'événements (curseur dans les blocs composés, synchronisation de plage, champs masqués dans `Point de réapparition`, 6 choix d'annulation, résumé K.O. et libellés clarifiés). Le tout est vérifié par **410 tests**.
 > 💾 Vous venez de la bêta 2 ? La base de données reste compatible *(les pages déjà ouvertes se rechargent d'elles-mêmes en `v7`)*. Depuis la bêta 1, il faut repartir d'une base neuve.
 > 👉 [Télécharger la RC 1](https://github.com/brindiwankorpg/Brindiwanko/releases/tag/v1.0.0-rc.1) · [Les nouveautés](#fr-changelog) · [Le journal complet](CHANGELOG.md#fr-rc-1)
 
