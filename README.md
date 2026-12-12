@@ -13,7 +13,7 @@
   [![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
   [![Socket.io](https://img.shields.io/badge/Socket.io-4.x-0f172a?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
   [![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2B%20better--sqlite3-0369a1?style=for-the-badge&logo=sqlite&logoColor=white)](https://github.com/WiseLibs/better-sqlite3)
-  [![Tests](https://img.shields.io/badge/tests-407%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+  [![Tests](https://img.shields.io/badge/tests-410%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
   [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
   <br />
@@ -47,7 +47,7 @@
 
 > [!NOTE]
 > **Un projet écrit par une IA et validé par un humain**  
-> L'intégralité du code (serveur, client, éditeur, générateurs SVG et tests) a été écrite par une intelligence artificielle, sous une direction technique et artistique humaine. Elle est vérifiée par **407 tests automatisés** (`npm test`), par un test de charge qui simule de nombreux joueurs connectés en même temps et par des campagnes de tests menées dans un vrai navigateur. Comme pour tout logiciel, il est conseillé de relire le code et de faire des essais sur un serveur de préproduction avant d'ouvrir votre jeu au public.
+> L'intégralité du code (serveur, client, éditeur, générateurs SVG et tests) a été écrite par une intelligence artificielle, sous une direction technique et artistique humaine. Elle est vérifiée par **410 tests automatisés** (`npm test`), par un test de charge qui simule de nombreux joueurs connectés en même temps et par des campagnes de tests menées dans un vrai navigateur. Comme pour tout logiciel, il est conseillé de relire le code et de faire des essais sur un serveur de préproduction avant d'ouvrir votre jeu au public.
 
 ---
 
@@ -90,7 +90,7 @@ Brindiwanko/
 ├── views/        # Gabarits EJS des pages web (authentification, personnages, compte, admin)
 ├── locales/      # Dictionnaires de traduction fr.json et en.json (2 411 clés)
 ├── scripts/      # Pipeline de build, serveur dev, load-test, export démo, vérifications CI
-└── tests/        # Suite de 407 tests automatisés (node --test)
+└── tests/        # Suite de 410 tests automatisés (node --test)
 ```
 
 </details>
@@ -348,7 +348,7 @@ Toutes les variables d'environnement sont facultatives :
 ## 🧪 Tests et assurance qualité
 
 ```bash
-# Contrôles lexicaux, parité i18n (clés + {{placeholders}} + vues .ejs) et 407 tests
+# Contrôles lexicaux, parité i18n (clés + {{placeholders}} + vues .ejs) et 410 tests
 npm test
 
 # Vérification TypeScript stricte (serveur, client, outils)
@@ -676,7 +676,7 @@ La Release Candidate **`1.0.0-rc.1`** est disponible depuis le 06/12/2026 ([page
   [![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
   [![Socket.io](https://img.shields.io/badge/Socket.io-4.x-0f172a?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
   [![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2B%20better--sqlite3-0369a1?style=for-the-badge&logo=sqlite&logoColor=white)](https://github.com/WiseLibs/better-sqlite3)
-  [![Tests](https://img.shields.io/badge/tests-407%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
+  [![Tests](https://img.shields.io/badge/tests-410%20passed-15803d?style=for-the-badge&logo=node.js&logoColor=white)](tests/)
   [![License](https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge)](LICENSE)
 
   <br />
@@ -710,7 +710,7 @@ La Release Candidate **`1.0.0-rc.1`** est disponible depuis le 06/12/2026 ([page
 
 > [!NOTE]
 > **Written by AI, validated by a human**  
-> All of the code (server, client, editor, SVG generators and tests) was written by an AI under human technical and creative direction. It is checked by **407 automated tests** (`npm test`), a load test that simulates many players connected at once, and test campaigns run in a real browser. As with any software, review the code and try it on a staging server before opening your game to the public. Bug reports and pull requests are always welcome.
+> All of the code (server, client, editor, SVG generators and tests) was written by an AI under human technical and creative direction. It is checked by **410 automated tests** (`npm test`), a load test that simulates many players connected at once, and test campaigns run in a real browser. As with any software, review the code and try it on a staging server before opening your game to the public. Bug reports and pull requests are always welcome.
 
 ---
 
@@ -753,7 +753,7 @@ Brindiwanko/
 ├── views/        # EJS templates for account, auth, character, and admin pages
 ├── locales/      # Bilingual dictionaries en.json and fr.json (2,411 keys)
 ├── scripts/      # Build pipeline, dev watcher, load tester, demo export, CI checks
-└── tests/        # Automated suite of 407 tests (node --test)
+└── tests/        # Automated suite of 410 tests (node --test)
 ```
 
 </details>
@@ -1011,7 +1011,7 @@ All environment variables are optional:
 ## 🧪 Testing & quality assurance
 
 ```bash
-# Runs naming lint, i18n parity/placeholder/EJS checks, and all 407 tests
+# Runs naming lint, i18n parity/placeholder/EJS checks, and all 410 tests
 npm test
 
 # Strict TypeScript checks across server, client, and build tools
